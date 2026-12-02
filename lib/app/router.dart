@@ -11,6 +11,7 @@ import '../features/applications/presentation/application_list_screen.dart';
 import '../features/applications/presentation/pending_secret.dart';
 import '../features/audit_log/presentation/audit_log_screen.dart';
 import '../features/auth/domain/session.dart';
+import '../features/auth/presentation/admin_sign_up_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/password_recovery_screen.dart';
 import '../features/auth/presentation/password_reset_screen.dart';
@@ -67,10 +68,15 @@ const Set<String> publicRoutes = <String>{
   '/privacy',
   '/about',
   signUpRoute,
+  adminSignUpRoute,
 };
 
 /// UI-43 — where a person invited to a scope creates their account.
 const String signUpRoute = '/sign-up';
+
+/// UI-44 — where a person invited by a System Admin creates their
+/// administrator account.
+const String adminSignUpRoute = '/admin-sign-up';
 
 /// The one screen a restricted session (UI-30) is given.
 const String restrictedRoute = '/restricted';
@@ -141,7 +147,7 @@ String? redirectFor({
     Authenticated() when path == '/login' || path == '/login/two-factor' =>
       _returnTo(uri.queryParameters['from']),
     // Whoever is signed in has an account already.
-    Authenticated() when path == signUpRoute => '/',
+    Authenticated() when path == signUpRoute || path == adminSignUpRoute => '/',
     // AF-07d: a screen this role is not offered answers plainly. Sending them
     // home instead would be the redirect loop the flow rules out, and would
     // also lie about why they did not arrive.
@@ -238,6 +244,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         // FR-RG-16: on the web start-up has already taken the invitation
         // link's code out of the address, to prefill the form once.
         builder: (context, state) => SignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
+        ),
+      ),
+      GoRoute(
+        path: adminSignUpRoute,
+        // FR-RG-16: as on `/sign-up`.
+        builder: (context, state) => AdminSignUpScreen(
           initialCode:
               state.uri.queryParameters['code'] ??
               ref.read(entryLinkProvider).invitationCode,

@@ -632,4 +632,36 @@ void main() {
     // Then
     expect(redirect, '/');
   });
+
+  // UI-44 — as UI-43: the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingAdminSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/admin-sign-up');
+
+    // Then
+    expect(redirect, isNull);
+    expect(publicRoutes, contains(adminSignUpRoute));
+  });
+
+  test('GivenAnyRole_WhenVisitingAdminSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(
+        session: session,
+        location: '/admin-sign-up?code=ABCD',
+      );
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
+  });
 }
