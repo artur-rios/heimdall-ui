@@ -30,8 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - A scope's sign-in settings choose its registration mode — Closed, Invite only, Open with invites or Open without
-  invites — instead of the self-registration switch, and also set the scope's invitation link. Google sign-in cannot
-  be on while the scope is Closed, nor Closed while it is on. A scope from an older API that does not send
+  invites — instead of the self-registration switch, and also set the scope's invitation link. A change that stops
+  self-registration or invitations asks first and says what stops: sign-ups not yet confirmed, pending invitations,
+  or both. Google sign-in cannot be on while the scope is Closed, nor Closed while it is on. A scope from an older API that does not send
   `registrationMode` is shown as Open without invites when its self-registration flag is on and as Closed otherwise
   (#227).
 - The generated API client is regenerated for heimdall-api #316 (registration invitations, registration modes and

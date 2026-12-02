@@ -189,40 +189,65 @@ class _ScopeSignInSettingsScreenState
     await _controller.setGoogleSignIn(enabled);
   }
 
-  /// UI-41 step 2 — closing, and opening self-registration (from Closed or
-  /// Invite only) without a verification link, each ask first with UI-31's
-  /// wording (AF-31f, AF-31g); moving between the two open modes does not ask;
-  /// any other choice sends at once, and a cancelled dialog sends nothing
-  /// (AF-41d).
+  /// UI-41 step 2 (ruling P9) — a change asks first when it takes something
+  /// away, and says what: leaving a mode that opens self-registration strands
+  /// the sign-ups not yet confirmed (AF-31g); leaving one that accepts
+  /// invitations stops the pending ones, which the API keeps but refuses. A
+  /// change that also opens self-registration with no verification link asks
+  /// AF-31f's question, with the loss ahead of it, in one dialog. Anything
+  /// else sends at once, and a cancelled dialog sends nothing (AF-41d).
   Future<void> _chooseMode(Scope scope, RegistrationMode mode) async {
-    if (mode == scope.registrationMode) {
+    final from = scope.registrationMode;
+
+    if (mode == from) {
       return;
     }
 
-    if (mode == RegistrationMode.closed) {
+    final strandsSignUps =
+        from.opensSelfRegistration && !mode.opensSelfRegistration;
+    final stopsInvitations =
+        from.acceptsInvitations && !mode.acceptsInvitations;
+    final losses = <String>[
+      if (mode == RegistrationMode.closed)
+        'New sign-ups will be refused.'
+      else if (strandsSignUps)
+        'Self-registration will close: only people with an invitation code '
+            'can sign up.',
+      if (strandsSignUps)
+        'People who have signed up but have not yet followed the link in '
+            'their email will not be able to finish, and will need to sign '
+            'up again once it reopens.',
+      if (stopsInvitations)
+        'Pending invitations stop working until invitations are accepted '
+            'again.',
+    ];
+    final opensWithoutLink =
+        mode.opensSelfRegistration &&
+        !from.opensSelfRegistration &&
+        scope.emailVerificationUrl == null;
+
+    if (opensWithoutLink) {
       final confirmed = await showConfirm(
         context: context,
-        title: 'Close registration?',
-        message:
-            'New sign-ups will be refused. People who have signed up but '
-            'have not yet followed the link in their email will not be able '
-            'to finish, and will need to sign up again once it reopens.',
-        confirmLabel: 'Close',
+        title: 'Open self-registration?',
+        message: <String>[
+          ...losses,
+          "Sign-up confirmation emails will link to Heimdall's default "
+              "page, not your application's. Open self-registration anyway?",
+        ].join(' '),
+        confirmLabel: 'Open',
       );
 
       if (!confirmed || !mounted) {
         return;
       }
-    } else if (mode.opensSelfRegistration &&
-        !scope.registrationMode.opensSelfRegistration &&
-        scope.emailVerificationUrl == null) {
+    } else if (strandsSignUps || stopsInvitations) {
+      final closing = mode == RegistrationMode.closed;
       final confirmed = await showConfirm(
         context: context,
-        title: 'Open self-registration?',
-        message:
-            "Sign-up confirmation emails will link to Heimdall's default "
-            "page, not your application's. Open self-registration anyway?",
-        confirmLabel: 'Open',
+        title: closing ? 'Close registration?' : 'Change registration?',
+        message: losses.join(' '),
+        confirmLabel: closing ? 'Close' : 'Change',
       );
 
       if (!confirmed || !mounted) {

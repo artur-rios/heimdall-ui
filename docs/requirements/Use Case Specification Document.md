@@ -1861,10 +1861,24 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
    are off."): a segmented control when
    medium or expanded, a list of radio options when compact. The **Google Sign-In** switch (UI-15)
    stays beside it.
-2. The user chooses a mode. Choosing **Closed** asks first, with the confirmation that closing
-   self-registration asked (UI-31). Opening self-registration (choosing Open with invites or Open
-   without invites from Closed or Invite only) while the scope has no verification link asks first,
-   as UI-31 asks it; moving between the two open modes does not. Any other choice sends at once.
+2. The user chooses a mode. A change that takes something away asks first, and says what it takes:
+   - leaving a mode that opens self-registration for one that does not: "People who have signed up
+     but have not yet followed the link in their email will not be able to finish, and will need to
+     sign up again once it reopens.";
+   - leaving a mode that accepts invitations for one that does not: "Pending invitations stop working
+     until invitations are accepted again." (the API keeps them, and refuses them until the mode
+     accepts invitations again);
+   - both, when both apply (Open with invites to Closed).
+
+   The confirmation is titled "Close registration?" with **Close** when the new mode is Closed, and
+   opens with "New sign-ups will be refused."; otherwise it is titled "Change registration?" with
+   **Change**, and Open with invites or Open without invites to Invite only opens with
+   "Self-registration will close: only people with an invitation code can sign up." So Open with
+   invites or Open without invites to Invite only, and Open with invites to Open without invites, ask
+   too. Opening self-registration (choosing Open with invites or Open without invites from Closed or
+   Invite only) while the scope has no verification link asks first, as UI-31 asks it, in one
+   dialog with any loss ahead of its question (Invite only to Open without invites); moving between
+   the two open modes does not ask it. Any other choice sends at once.
 3. The client calls `PUT /api/scopes/{id}/registration-mode` with the mode; the control settles on
    the confirmed mode and the scope state reflects it. Both controls are disabled while the request,
    or the email links' save, is outstanding.

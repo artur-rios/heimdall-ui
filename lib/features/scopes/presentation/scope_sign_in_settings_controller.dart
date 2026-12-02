@@ -129,8 +129,8 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
   );
 
   /// UI-41 — sets how people join the scope (FR-RG-04). The screen asks
-  /// first before closing it, or opening self-registration with no
-  /// verification link; by the time this runs the person has agreed. The
+  /// first when the change takes something away, or opens self-registration
+  /// with no verification link; by the time this runs the person has agreed. The
   /// answer is the confirmed mode, merged with the privacy settings already
   /// known.
   Future<void> setRegistrationMode(RegistrationMode mode) => _write(

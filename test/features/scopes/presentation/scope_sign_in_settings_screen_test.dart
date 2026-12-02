@@ -664,7 +664,8 @@ void main() {
     );
   });
 
-  // AF-41c — the state moved under the user: the API's words, and the control
+  // AF-41c — the state moved under the user: Google sign-in was turned on
+  // elsewhere, so closing is refused with the API's words, and the control
   // stays on the confirmed mode.
   testWidgets('GivenAConflict_WhenTheModeIsSet_ThenTheApiMessageShows', (
     tester,
@@ -675,7 +676,9 @@ void main() {
     await pump(tester);
 
     // When
-    await choose(tester, RegistrationMode.inviteOnly);
+    await choose(tester, RegistrationMode.closed);
+    await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+    await tester.pumpAndSettle();
 
     // Then
     expect(
@@ -838,19 +841,20 @@ void main() {
     },
   );
 
-  // Self-registration is already open, so nothing opens and nothing asks.
+  // Self-registration is already open, so nothing opens; and Open with
+  // invites takes nothing away from Open without invites, so nothing asks.
   testWidgets(
     'GivenAnOpenModeWithNoLink_WhenTheOtherOpenModeIsChosen_ThenItDoesNotAsk',
     (tester) async {
       // Given
-      const openWithInvites = Scope(
+      const openWithoutInvites = Scope(
         id: 'scope-1',
         name: 'Acme',
         description: 'The first tenant',
         selfRegistrationEnabled: true,
-        registrationMode: RegistrationMode.openWithInvites,
+        registrationMode: RegistrationMode.openWithoutInvites,
       );
-      answerGetWith(const Success<Scope>(openWithInvites));
+      answerGetWith(const Success<Scope>(openWithoutInvites));
       answerModeWith(
         const Success<Scope>(
           Scope(
@@ -858,21 +862,21 @@ void main() {
             name: 'Acme',
             description: 'The first tenant',
             selfRegistrationEnabled: true,
-            registrationMode: RegistrationMode.openWithoutInvites,
+            registrationMode: RegistrationMode.openWithInvites,
           ),
         ),
       );
       await pump(tester);
 
       // When
-      await choose(tester, RegistrationMode.openWithoutInvites);
+      await choose(tester, RegistrationMode.openWithInvites);
 
       // Then
-      expect(find.text('Open self-registration?'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
       verify(
         () => repository.setRegistrationMode(
           id: 'scope-1',
-          mode: RegistrationMode.openWithoutInvites,
+          mode: RegistrationMode.openWithInvites,
         ),
       ).called(1);
     },
@@ -956,6 +960,167 @@ void main() {
     expect(segments(tester).selected, <RegistrationMode>{
       RegistrationMode.closed,
     });
+  });
+
+  // Ruling P9 — the confirmation names what the change takes away: leaving a
+  // mode that opens self-registration strands pending sign-ups; leaving one
+  // that accepts invitations stops pending invitations (the API does not
+  // revoke them). Every scope here has a verification link, so the "no
+  // verification link" question (AF-31f) never joins in.
+  group('UI-41 step 2 — what each change takes away', () {
+    const strandedSignUps =
+        'People who have signed up but have not yet followed the link in '
+        'their email will not be able to finish, and will need to sign up '
+        'again once it reopens.';
+    const stoppedInvitations =
+        'Pending invitations stop working until invitations are accepted '
+        'again.';
+    const refused = 'New sign-ups will be refused.';
+    const selfRegistrationCloses =
+        'Self-registration will close: only people with an invitation code '
+        'can sign up.';
+
+    Scope at(RegistrationMode mode) => Scope(
+      id: 'scope-1',
+      name: 'Acme',
+      description: 'The first tenant',
+      selfRegistrationEnabled: mode.opensSelfRegistration,
+      registrationMode: mode,
+      emailVerificationUrl: 'https://acme.example/verify-email',
+    );
+
+    // (from, to) → null when it sends at once, else (title, message, label).
+    const closed = RegistrationMode.closed;
+    const inviteOnly = RegistrationMode.inviteOnly;
+    const withInvites = RegistrationMode.openWithInvites;
+    const withoutInvites = RegistrationMode.openWithoutInvites;
+    const table =
+        <(RegistrationMode, RegistrationMode), (String, String, String)?>{
+          (closed, inviteOnly): null,
+          (closed, withInvites): null,
+          (closed, withoutInvites): null,
+          (inviteOnly, closed): (
+            'Close registration?',
+            '$refused $stoppedInvitations',
+            'Close',
+          ),
+          (inviteOnly, withInvites): null,
+          (inviteOnly, withoutInvites): (
+            'Change registration?',
+            stoppedInvitations,
+            'Change',
+          ),
+          (withInvites, closed): (
+            'Close registration?',
+            '$refused $strandedSignUps $stoppedInvitations',
+            'Close',
+          ),
+          (withInvites, inviteOnly): (
+            'Change registration?',
+            '$selfRegistrationCloses $strandedSignUps',
+            'Change',
+          ),
+          (withInvites, withoutInvites): (
+            'Change registration?',
+            stoppedInvitations,
+            'Change',
+          ),
+          (withoutInvites, closed): (
+            'Close registration?',
+            '$refused $strandedSignUps',
+            'Close',
+          ),
+          (withoutInvites, inviteOnly): (
+            'Change registration?',
+            '$selfRegistrationCloses $strandedSignUps',
+            'Change',
+          ),
+          (withoutInvites, withInvites): null,
+        };
+
+    for (final MapEntry(key: (from, to), value: asked) in table.entries) {
+      final outcome = asked == null ? 'ItIsSentAtOnce' : 'ItAsksWhatIsLost';
+      String named(RegistrationMode mode) =>
+          '${mode.name[0].toUpperCase()}${mode.name.substring(1)}';
+
+      testWidgets('Given${named(from)}_When${named(to)}IsChosen_Then$outcome', (
+        tester,
+      ) async {
+        // Given
+        answerGetWith(Success<Scope>(at(from)));
+        answerModeWith(Success<Scope>(at(to)));
+        await pump(tester);
+
+        // When
+        await choose(tester, to);
+
+        // Then
+        if (asked case (final title, final message, final label)?) {
+          expect(find.text(title), findsOneWidget);
+          expect(find.text(message), findsOneWidget);
+          verifyNoModeWasSent();
+          await tester.tap(find.widgetWithText(FilledButton, label));
+          await tester.pumpAndSettle();
+        } else {
+          expect(find.byType(AlertDialog), findsNothing);
+        }
+        verify(() => repository.setRegistrationMode(id: 'scope-1', mode: to))
+            .called(1);
+      });
+    }
+
+    testWidgets('GivenAChangeWarning_WhenCancelled_ThenNothingIsSent', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(Success<Scope>(at(withInvites)));
+      await pump(tester);
+      await choose(tester, inviteOnly);
+
+      // When
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      // Then
+      verifyNoModeWasSent();
+      expect(segments(tester).selected, <RegistrationMode>{withInvites});
+    });
+
+    // Invite only → Open without invites with no verification link: both
+    // questions at once. AF-31f's dialog stays as it is, with the loss
+    // ahead of it.
+    testWidgets(
+      'GivenInviteOnlyWithNoLink_WhenOpenWithoutInvitesIsChosen_ThenOneDialogSaysBoth',
+      (tester) async {
+        // Given
+        answerGetWith(const Success<Scope>(_googleOff));
+        answerModeWith(const Success<Scope>(_open));
+        await pump(tester);
+
+        // When
+        await choose(tester, withoutInvites);
+
+        // Then
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Open self-registration?'), findsOneWidget);
+        expect(
+          find.text(
+            '$stoppedInvitations Sign-up confirmation emails will link to '
+            "Heimdall's default page, not your application's. Open "
+            'self-registration anyway?',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Open'));
+        await tester.pumpAndSettle();
+        verify(
+          () => repository.setRegistrationMode(
+            id: 'scope-1',
+            mode: withoutInvites,
+          ),
+        ).called(1);
+      },
+    );
   });
 
   // AF-31c / AF-41e
