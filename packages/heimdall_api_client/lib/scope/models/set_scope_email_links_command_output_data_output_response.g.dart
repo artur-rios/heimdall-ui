@@ -29,7 +29,7 @@ _$SetScopeEmailLinksCommandOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : SetScopeEmailLinksCommandOutput.fromJson(
+        : SetScopeEmailLinksCommandOutput$Response.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

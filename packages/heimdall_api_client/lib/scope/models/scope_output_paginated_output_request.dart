@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'scope_output.dart';
+import 'scope_output_request.dart';
 
 part 'scope_output_paginated_output_request.g.dart';
 
@@ -50,7 +50,7 @@ class ScopeOutputPaginatedOutput$Request {
   final DateTime? timestamp;
 
   @JsonKey(includeIfNull: false)
-  final List<ScopeOutput>? data;
+  final List<ScopeOutput$Request>? data;
 
   @JsonKey(
     disallowNullValue: true,

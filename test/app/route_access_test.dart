@@ -111,6 +111,21 @@ void main() {
     },
   );
 
+  test(
+    'GivenEachRole_WhenAskingForSystemSettings_ThenOnlyASystemAdminMayReachIt',
+    () {
+      // Given / When / Then
+      for (final path in <String>[
+        '/system-settings',
+        '/system-settings/invitations',
+      ]) {
+        expect(roleMayReach(role: Role.systemAdmin, path: path), isTrue);
+        expect(roleMayReach(role: Role.scopeAdmin, path: path), isFalse);
+        expect(roleMayReach(role: Role.user, path: path), isFalse);
+      }
+    },
+  );
+
   // The health screen is gone: /health is a route nobody has built, so the
   // guard no longer has an opinion about it (the console shows API health).
   test('GivenAnyRole_WhenAskingHealth_ThenTheGuardHasNoRuleForIt', () {

@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'set_google_sign_in_command_output.dart';
+import 'set_google_sign_in_command_output_response.dart';
 
 part 'set_google_sign_in_command_output_data_output_response.g.dart';
 
@@ -42,7 +42,7 @@ class SetGoogleSignInCommandOutputDataOutput$Response {
   final bool? success;
 
   @JsonKey(includeIfNull: false)
-  final SetGoogleSignInCommandOutput? data;
+  final SetGoogleSignInCommandOutput$Response? data;
 
   static DateTime? _read_timestamp(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

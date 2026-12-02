@@ -10,7 +10,13 @@ part 'register_command.g.dart';
   disallowUnrecognizedKeys: true,
 )
 class RegisterCommand {
-  const RegisterCommand({this.name, this.email, this.password, this.scopeId});
+  const RegisterCommand({
+    this.name,
+    this.email,
+    this.password,
+    this.scopeId,
+    this.invitationCode,
+  });
 
   factory RegisterCommand.fromJson(Map<String, Object?> json) =>
       _$RegisterCommandFromJson(json);
@@ -26,6 +32,9 @@ class RegisterCommand {
 
   @JsonKey(includeIfNull: false)
   final String? scopeId;
+
+  @JsonKey(includeIfNull: false)
+  final String? invitationCode;
 
   Map<String, Object?> toJson() => _$RegisterCommandToJson(this);
 }

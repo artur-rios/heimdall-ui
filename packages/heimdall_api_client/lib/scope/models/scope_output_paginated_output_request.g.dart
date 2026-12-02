@@ -39,7 +39,7 @@ ScopeOutputPaginatedOutput$Request _$ScopeOutputPaginatedOutput$RequestFromJson(
       json['timestamp'],
     ),
     data: (json['data'] as List<dynamic>?)
-        ?.map((e) => ScopeOutput.fromJson(e as Map<String, dynamic>))
+        ?.map((e) => ScopeOutput$Request.fromJson(e as Map<String, dynamic>))
         .toList(),
     pageNumber: ScopeOutputPaginatedOutput$Request._read_pageNumber(
       json['pageNumber'],

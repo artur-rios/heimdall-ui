@@ -1149,6 +1149,7 @@ void main() {
         'owners',
         'sign-in-settings',
         'pending-registrations',
+        'invitations',
         'persons',
         'applications',
         'permissions',
@@ -1174,6 +1175,10 @@ void main() {
         '/scopes/$s/google-users/$r',
       ],
       '/system-admins/$r': <String>['/', '/system-admins', '/system-admins/$r'],
+      '/system-settings/invitations': <String>[
+        '/system-settings',
+        '/system-settings/invitations',
+      ],
     };
 
     // When

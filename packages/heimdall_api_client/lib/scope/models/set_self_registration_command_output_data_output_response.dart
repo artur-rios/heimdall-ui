@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'set_self_registration_command_output.dart';
+import 'set_self_registration_command_output_response.dart';
 
 part 'set_self_registration_command_output_data_output_response.g.dart';
 
@@ -44,7 +44,7 @@ class SetSelfRegistrationCommandOutputDataOutput$Response {
   final bool? success;
 
   @JsonKey(includeIfNull: false)
-  final SetSelfRegistrationCommandOutput? data;
+  final SetSelfRegistrationCommandOutput$Response? data;
 
   static DateTime? _read_timestamp(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

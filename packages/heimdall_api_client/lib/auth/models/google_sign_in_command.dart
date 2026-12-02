@@ -10,7 +10,12 @@ part 'google_sign_in_command.g.dart';
   disallowUnrecognizedKeys: true,
 )
 class GoogleSignInCommand {
-  const GoogleSignInCommand({this.scopeId, this.idToken, this.nonce});
+  const GoogleSignInCommand({
+    this.scopeId,
+    this.idToken,
+    this.nonce,
+    this.invitationCode,
+  });
 
   factory GoogleSignInCommand.fromJson(Map<String, Object?> json) =>
       _$GoogleSignInCommandFromJson(json);
@@ -23,6 +28,9 @@ class GoogleSignInCommand {
 
   @JsonKey(includeIfNull: false)
   final String? nonce;
+
+  @JsonKey(includeIfNull: false)
+  final String? invitationCode;
 
   Map<String, Object?> toJson() => _$GoogleSignInCommandToJson(this);
 }

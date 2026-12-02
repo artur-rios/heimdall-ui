@@ -338,6 +338,33 @@ void main() {
     }
   });
 
+  test('GivenUnauthenticated_WhenVisitingAbout_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/about');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenAnyRole_WhenVisitingAbout_ThenNoRedirect', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: '/about');
+
+      // Then
+      expect(redirect, isNull, reason: role.name);
+    }
+  });
+
   /// A subject-rights-only session (UI-30) holding [role].
   Authenticated restricted({Role role = Role.systemAdmin}) => Authenticated(
     token: testToken('jwt'),
@@ -384,6 +411,17 @@ void main() {
 
     // When
     final redirect = redirectFor(session: session, location: '/privacy');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenARestrictedSession_WhenVisitingAbout_ThenNoRedirect', () {
+    // Given
+    final session = restricted();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/about');
 
     // Then
     expect(redirect, isNull);
@@ -549,5 +587,104 @@ void main() {
 
     // Then
     expect(redirect, isNull);
+  });
+
+  // UI-43 — the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/sign-up');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  // A signed-in person has an account already, so sign-up sends them home,
+  // as sign-in does.
+  test('GivenAnyRole_WhenVisitingSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: '/sign-up');
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
+  });
+
+  test('GivenAuthenticatedFromALink_WhenVisitingSignUp_ThenRedirectsHome', () {
+    // Given
+    final session = authenticated;
+
+    // When
+    final redirect = redirectFor(
+      session: session,
+      location: '/sign-up?from=%2Fscopes',
+    );
+
+    // Then
+    expect(redirect, '/');
+  });
+
+  // UI-44 — as UI-43: the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingAdminSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/admin-sign-up');
+
+    // Then
+    expect(redirect, isNull);
+    expect(publicRoutes, contains(adminSignUpRoute));
+  });
+
+  test('GivenAnyRole_WhenVisitingAdminSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(
+        session: session,
+        location: '/admin-sign-up?code=ABCD',
+      );
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
+  });
+
+  // UI-30 ahead of the sign-up redirect: a restricted session is sent to its
+  // own screen, as it is from every other page it may not use.
+  test('GivenARestrictedSession_WhenVisitingEitherSignUp_ThenRestricted', () {
+    for (final location in <String>['/sign-up', '/admin-sign-up?code=ABCD']) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: const Principal(
+          id: 'id',
+          email: 'a@b.c',
+          role: Role.user,
+          subjectRightsOnly: true,
+        ),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: location);
+
+      // Then
+      expect(redirect, restrictedRoute, reason: location);
+    }
   });
 }

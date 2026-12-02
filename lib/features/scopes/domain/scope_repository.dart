@@ -1,5 +1,6 @@
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
+import '../../registration/domain/registration_mode.dart';
 import 'scope.dart';
 
 /// The scope operations the interface depends on.
@@ -68,14 +69,25 @@ abstract interface class ScopeRepository {
     required bool enabled,
   });
 
-  /// Sets the links the scope's verification and password-reset emails point
-  /// at. Both are sent every time: the API treats the body as the whole state,
-  /// so a link left out — or `null` — is cleared and Heimdall's default
-  /// applies again.
+  /// Sets how people join a scope (UI-41, FR-RG-04).
+  ///
+  /// Returns the scope as the API now holds it. Closing a scope while Google
+  /// Sign-In is on, like turning it on while the scope is closed, answers
+  /// `409` with the API's reason.
+  Future<Result<Scope>> setRegistrationMode({
+    required String id,
+    required RegistrationMode mode,
+  });
+
+  /// Sets the links the scope's verification, password-reset and invitation
+  /// emails point at. All three are sent every time: the API treats the body
+  /// as the whole state, so a link left out — or `null` — is cleared and
+  /// Heimdall's default applies again.
   Future<Result<Scope>> setEmailLinks({
     required String id,
     required String? emailVerificationUrl,
     required String? passwordResetUrl,
+    required String? registrationInvitationUrl,
   });
 
   /// Logically deletes a scope. The record is hidden, not erased. The API

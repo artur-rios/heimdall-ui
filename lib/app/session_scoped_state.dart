@@ -7,6 +7,7 @@ import '../features/applications/presentation/owner_names.dart';
 import '../features/applications/presentation/pending_secret.dart';
 import '../features/audit_log/presentation/audit_log_controller.dart';
 import '../features/auth/presentation/email_verification_controller.dart';
+import '../features/auth/presentation/sign_up_controller.dart';
 import '../features/auth/presentation/verification_banner.dart';
 import '../features/data_rights/presentation/restricted_session_controller.dart';
 import '../features/erasure_requests/presentation/erasure_request_list_controller.dart';
@@ -23,6 +24,9 @@ import '../features/persons/presentation/scope_admin_picker_controller.dart';
 import '../features/persons/presentation/scope_members.dart';
 import '../features/profile/presentation/profile_controller.dart';
 import '../features/profile/presentation/two_factor_controller.dart';
+import '../features/registration/presentation/invitation_list_controller.dart';
+import '../features/registration/presentation/send_invitations_controller.dart';
+import '../features/registration/presentation/system_settings_controller.dart';
 import '../features/scope_invitations/presentation/scope_invitations_controller.dart';
 import '../features/scopes/presentation/pending_registration_list_controller.dart';
 import '../features/scopes/presentation/scope_create_controller.dart';
@@ -65,6 +69,8 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   scopeSignInSettingsControllerProvider,
   pendingRegistrationListControllerProvider,
   scopeInvitationsControllerProvider,
+  invitationListControllerProvider,
+  sendInvitationsControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,
   personListControllerProvider,
@@ -82,6 +88,8 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   erasureRequestListControllerProvider,
   auditLogControllerProvider,
   restrictedSessionControllerProvider,
+  systemSettingsControllerProvider,
+  signUpControllerProvider,
   // Holds no secret, only the flag that one is pending; resetting it also
   // drops the unload guard that follows it.
   pendingSecretProvider,

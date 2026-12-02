@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'scope_output.dart';
+import 'scope_output_response.dart';
 
 part 'scope_output_paginated_output_response.g.dart';
 
@@ -48,7 +48,7 @@ class ScopeOutputPaginatedOutput$Response {
   final bool? success;
 
   @JsonKey(includeIfNull: false)
-  final List<ScopeOutput>? data;
+  final List<ScopeOutput$Response>? data;
 
   @JsonKey(
     disallowNullValue: true,

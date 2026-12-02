@@ -16,6 +16,8 @@ import 'package:retrofit/retrofit.dart'
         Headers,
         Query;
 
+import 'models/check_invitation_code_request.dart'
+    show CheckInvitationCodeRequest;
 import 'models/confirm_two_factor_auth_command.dart'
     show ConfirmTwoFactorAuthCommand;
 import 'models/confirm_two_factor_auth_command_output_data_output_response.dart'
@@ -37,6 +39,8 @@ import 'models/google_sign_in_command_output_data_output_response.dart'
     show GoogleSignInCommandOutputDataOutput$Response;
 import 'models/google_sign_out_command_output_data_output_response.dart'
     show GoogleSignOutCommandOutputDataOutput$Response;
+import 'models/invitation_code_check_output_data_output_response.dart'
+    show InvitationCodeCheckOutputDataOutput$Response;
 import 'models/lift_processing_restriction_command.dart'
     show LiftProcessingRestrictionCommand;
 import 'models/lift_processing_restriction_command_output_data_output_response.dart'
@@ -54,9 +58,14 @@ import 'models/regenerate_recovery_codes_command.dart'
     show RegenerateRecoveryCodesCommand;
 import 'models/regenerate_recovery_codes_command_output_data_output_response.dart'
     show RegenerateRecoveryCodesCommandOutputDataOutput$Response;
+import 'models/register_admin_command.dart' show RegisterAdminCommand;
+import 'models/register_admin_command_output_data_output_response.dart'
+    show RegisterAdminCommandOutputDataOutput$Response;
 import 'models/register_command.dart' show RegisterCommand;
 import 'models/register_command_output_data_output_response.dart'
     show RegisterCommandOutputDataOutput$Response;
+import 'models/registration_mode_output_data_output_response.dart'
+    show RegistrationModeOutputDataOutput$Response;
 import 'models/request_erasure_command.dart' show RequestErasureCommand;
 import 'models/request_erasure_command_output_data_output_response.dart'
     show RequestErasureCommandOutputDataOutput$Response;
@@ -231,15 +240,29 @@ abstract class AuthClient {
     );
   }
 
-  /// Registers a password `User` in a scope that has opened self-registration (UC-47,
-  /// FR-SR-03…FR-SR-09). Open to anonymous callers — someone without an account cannot hold a
-  /// token.
+  /// Registers a password `User` in a scope, as the scope's registration mode allows (FR-RI-20): through a
+  /// confirmation link where the scope is open to self-registration (UC-47, FR-SR-03…FR-SR-09), or at once with
+  /// an `invitationCode` where it accepts invitations (UC-68, FR-RI-21). Open to anonymous callers —
+  /// someone without an account cannot hold a token.
   ///
-  /// Answers 202 with the same message whether the address was free or taken (AF-47b), and in the
-  /// same time: a pending registration is written and its link mailed, or the holder told of the
-  /// attempt, after the response, by `RegistrationDispatcher`. No `User` exists until
-  /// that link is followed (UC-14, FR-SR-07). A missing, deleted or closed scope answers 403
-  /// (AF-47a); a malformed request 400 (AF-47c). Neither says anything about an address.
+  ///
+  /// Without a code (UC-47) it answers 202 with the same message whether the address was free or taken
+  ///                     (AF-47b), and in the same time: a pending registration is written and its link mailed, or the holder
+  ///                     told of the attempt, after the response, by `RegistrationDispatcher`. No `User` exists until
+  ///                     that link is followed (UC-14, FR-SR-07). An `InviteOnly` scope answers 403 "This scope accepts
+  ///                     registrations by invitation only." (AF-47n), so a client knows to ask for a code.
+  ///
+  /// With a code (UC-68) the request is decided before it is answered. 201 "Your account is ready. You can
+  ///                     sign in now." with the new person's `personId`: the `User` exists with its address already
+  ///                     verified, and the code is spent, in one transaction. Every failure of the code — malformed, unknown,
+  ///                     used, revoked, expired, exhausted, another scope's or Heimdall's, another address's, spent by a
+  ///                     concurrent registration, or given to an `OpenWithoutInvites` scope — answers 400 "This invitation
+  ///                     code is not valid." (AF-68b); another address is charged one of the code's five wrong-address attempts
+  ///                     first (FR-RI-11). An address already held in the scope answers 409 "This address already has an
+  ///                     account. Sign in instead." and the code is not spent (AF-68c).
+  ///
+  /// A missing, deleted or closed scope answers 403 "This instance is not accepting new accounts." with or
+  ///                     without a code (AF-47a, AF-68a); a malformed request 400 (AF-47c, AF-68d).
   ///
   /// **Anonymous** — no bearer token required.
   @POST('/api/auth/register')
@@ -253,6 +276,66 @@ abstract class AuthClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Body() required RegisterCommand body,
+  });
+  Future<RegisterAdminCommandOutputDataOutput$Response>
+  _authRegisterAdminWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required RegisterAdminCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/admin-registration",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return RegisterAdminCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Registers a `SystemAdmin` with a Heimdall invitation code a System Admin sent to the address (UC-69,
+  /// FR-RI-22). Open to anonymous callers — the code is the caller's whole authority — and rate-limited with the
+  /// other anonymous authentication endpoints.
+  ///
+  /// 201 "Your account is ready. You can sign in now." with the new administrator's `personId`: a
+  /// `SystemAdmin` with its address already verified and no scope exists, and the code is spent, in one
+  /// transaction. While Heimdall's registration mode is `Closed` it answers 403 "Sign-up is closed." and
+  /// the code is not looked at (AF-69a). A missing code, and every failure of one — malformed, unknown, used,
+  /// revoked, expired, exhausted, a scope's, another address's (charged one of the code's five wrong-address
+  /// attempts first, FR-RI-11), or spent by a concurrent registration — answers 400 "This invitation code is
+  /// not valid." (AF-69b). An address a live `ScopeAdmin` or `SystemAdmin` holds answers 409 "This
+  /// address already has an account. Sign in instead." and the code is not spent (AF-69c). A malformed name,
+  /// email or password answers 400 with UC-06 path b's message (AF-69d).
+  ///
+  /// **Anonymous** — no bearer token required.
+  @POST('/api/auth/admin-registration')
+  @Headers({'Content-Type': 'application/json'})
+  Future<RegisterAdminCommandOutputDataOutput$Response> authRegisterAdmin({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required RegisterAdminCommand body,
   });
   Future<ResetPasswordCommandOutputDataOutput$Response>
   _authResetPasswordWithOptions({
@@ -501,6 +584,10 @@ abstract class AuthClient {
   /// claim must equal it exactly (AF-25g, FR-GO-20), a client-side check that the token it
   /// presents was issued for its own sign-in request; when it is absent or empty, nothing is
   /// compared. Whether a token is accepted rests on its signature, issuer, audience and expiry.
+  /// `invitationCode` is optional too, and asked of a sign-up alone, by the scope's
+  /// registration mode (FR-RI-23): an `InviteOnly` scope requires the code mailed to the
+  /// Google account's address, an `OpenWithInvites` scope takes one, an
+  /// `OpenWithoutInvites` scope refuses one. A code that creates a Google User is spent.
   ///
   /// The 401 flows answer alike (AF-25a, AF-25d, AF-25g) with "Google authentication failed.",
   /// as UC-11's do, so an anonymous caller cannot use the endpoint to learn which Google accounts
@@ -509,8 +596,13 @@ abstract class AuthClient {
   /// token does not carry `email_verified: true` creates nothing and answers 403 "Google
   /// sign-up requires a verified email address." (AF-25f, FR-GO-07), before the address is
   /// compared with the scope's; a Google User that already exists signs in whatever the claim
-  /// says. AF-25c (409) is named, and it discloses nothing: the caller has proved the address is
-  /// theirs, and Google vouches for it.
+  /// says. A sign-up to an `InviteOnly` scope without a code answers 403 "This scope accepts
+  /// registrations by invitation only." (AF-25h); a code that is not valid — for whatever cause,
+  /// a wrong address charged first (FR-RI-11) — or any code given to an `OpenWithoutInvites`
+  /// scope answers 400 "This invitation code is not valid." (AF-25i). Both come before AF-25c (409),
+  /// which is named, and discloses nothing: the caller has proved the address is theirs, and
+  /// Google vouches for it. A code given with it is not spent. A Google User that already exists
+  /// signs in with or without a code, which is then neither checked nor spent.
   ///
   /// **Anonymous** — no bearer token required.
   @POST('/api/auth/google')
@@ -1604,6 +1696,105 @@ abstract class AuthClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
   });
+  Future<InvitationCodeCheckOutputDataOutput$Response>
+  _authCheckInvitationCodeWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required CheckInvitationCodeRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/invitations/check",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return InvitationCodeCheckOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Says whether an invitation code would be accepted for a target now (UC-67, FR-RI-18): `valid` with
+  /// the invitation's `expiresAt`, or `valid: false` and nothing else, alike for every cause —
+  /// unknown, used, revoked, expired, exhausted, another target's, or a target that does not accept
+  /// invitations. No `scopeId` names Heimdall. Open to anonymous callers, by `POST` so the code
+  /// stays out of access logs; it charges no wrong-address attempt and never returns the address.
+  ///
+  /// **Anonymous** — no bearer token required.
+  @POST('/api/auth/invitations/check')
+  @Headers({'Content-Type': 'application/json'})
+  Future<InvitationCodeCheckOutputDataOutput$Response> authCheckInvitationCode({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required CheckInvitationCodeRequest body,
+  });
+  Future<RegistrationModeOutputDataOutput$Response>
+  _authGetRegistrationModeWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? scopeId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/registration-mode",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (scopeId != null) "scopeId": scopeId,
+      },
+      cancelToken: cancelToken,
+    );
+    return RegistrationModeOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Looks up a target's registration mode (FR-RI-19) so a sign-up page knows whether to ask for a code: a
+  /// scope's, `Closed` for a scope that is missing or logically deleted alike, or Heimdall's when no
+  /// `scopeId` is given. Open to anonymous callers; it reveals nothing about any person.
+  ///
+  /// **Anonymous** — no bearer token required.
+  @GET('/api/auth/registration-mode')
+  Future<RegistrationModeOutputDataOutput$Response> authGetRegistrationMode({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The scope's public id; none looks up Heimdall's mode.
+    @Query('scopeId') String? scopeId,
+  });
 }
 
 class _AuthClientWithOptions extends _AuthClient {
@@ -1678,6 +1869,31 @@ class _AuthClientWithOptions extends _AuthClient {
             body: body,
           )
         : _authRegisterWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<RegisterAdminCommandOutputDataOutput$Response> authRegisterAdmin({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required RegisterAdminCommand body,
+  }) {
+    return options == null
+        ? super.authRegisterAdmin(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _authRegisterAdminWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
@@ -2265,6 +2481,56 @@ class _AuthClientWithOptions extends _AuthClient {
             extra: extra,
             cancelToken: cancelToken,
             options: options,
+          );
+  }
+
+  @override
+  Future<InvitationCodeCheckOutputDataOutput$Response> authCheckInvitationCode({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required CheckInvitationCodeRequest body,
+  }) {
+    return options == null
+        ? super.authCheckInvitationCode(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _authCheckInvitationCodeWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<RegistrationModeOutputDataOutput$Response> authGetRegistrationMode({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? scopeId,
+  }) {
+    return options == null
+        ? super.authGetRegistrationMode(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
+          )
+        : _authGetRegistrationModeWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
           );
   }
 }

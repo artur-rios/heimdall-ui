@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'set_scope_email_links_command_output.dart';
+import 'set_scope_email_links_command_output_response.dart';
 
 part 'set_scope_email_links_command_output_data_output_response.g.dart';
 
@@ -43,7 +43,7 @@ class SetScopeEmailLinksCommandOutputDataOutput$Response {
   final bool? success;
 
   @JsonKey(includeIfNull: false)
-  final SetScopeEmailLinksCommandOutput? data;
+  final SetScopeEmailLinksCommandOutput$Response? data;
 
   static DateTime? _read_timestamp(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

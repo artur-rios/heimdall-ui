@@ -26,13 +26,21 @@ abstract interface class EntryBrowser {
 /// What the address the application was opened at carried, once taken out of
 /// it.
 class EntryLink {
-  const EntryLink({this.resetToken, this.verificationToken});
+  const EntryLink({
+    this.resetToken,
+    this.verificationToken,
+    this.invitationCode,
+  });
 
   /// The token of a `/password-reset?token=…` link.
   final String? resetToken;
 
   /// The token of a `/verify-email?token=…` link.
   final String? verificationToken;
+
+  /// The code of a `/sign-up?code=…` or `/admin-sign-up?code=…` invitation
+  /// link (FR-RG-16).
+  final String? invitationCode;
 }
 
 /// The query parameter a calling application names the target scope with.
@@ -48,6 +56,9 @@ const String scopeParameter = 'scope';
 /// - `?token=…` on `/password-reset` or `/verify-email` is a credential. It is
 ///   kept in memory for the screen, and leaves the address, so it is not left
 ///   in the history entry or sent as the Referer of every later request.
+/// - `?code=…` on `/sign-up` or `/admin-sign-up` is an invitation code. It is
+///   kept in memory to prefill the form once, and leaves the address for the
+///   same reasons, so a later visit without the link opens an empty field.
 /// - The session token builds before per-tab sessions kept in local storage,
 ///   and the raw key it was encrypted with beside it, are removed.
 ///
@@ -87,7 +98,11 @@ EntryLink takeEntryLink(EntryBrowser browser) {
     }
   }
 
-  if (scope != null || token != null) {
+  final takesCode = route == 'sign-up' || route == 'admin-sign-up';
+  final code = takesCode ? query.remove('code') : null;
+  final invitationCode = code == null || code.isEmpty ? null : code.first;
+
+  if (scope != null || token != null || code != null) {
     browser.replaceAddress(
       Uri(
         scheme: address.scheme,
@@ -104,6 +119,7 @@ EntryLink takeEntryLink(EntryBrowser browser) {
   return EntryLink(
     resetToken: resetToken,
     verificationToken: verificationToken,
+    invitationCode: invitationCode,
   );
 }
 
@@ -111,7 +127,8 @@ EntryLink takeEntryLink(EntryBrowser browser) {
 ///
 /// A link token is single-use. Once the API has taken it, a later visit to
 /// the same screen in this tab (back and forward, say) must not offer or send
-/// it again, so each screen forgets its token when it is done with it.
+/// it again, so each screen forgets its token when it is done with it. An
+/// invitation code prefills its form once, and is forgotten as it does.
 class EntryLinkController extends Notifier<EntryLink> {
   EntryLinkController([this._taken = const EntryLink()]);
 
@@ -123,14 +140,30 @@ class EntryLinkController extends Notifier<EntryLink> {
   /// The reset token has set a password.
   void forgetResetToken() {
     if (state.resetToken != null) {
-      state = EntryLink(verificationToken: state.verificationToken);
+      state = EntryLink(
+        verificationToken: state.verificationToken,
+        invitationCode: state.invitationCode,
+      );
     }
   }
 
   /// The API has answered the verification token, either way.
   void forgetVerificationToken() {
     if (state.verificationToken != null) {
-      state = EntryLink(resetToken: state.resetToken);
+      state = EntryLink(
+        resetToken: state.resetToken,
+        invitationCode: state.invitationCode,
+      );
+    }
+  }
+
+  /// The invitation code has prefilled the sign-up form.
+  void forgetInvitationCode() {
+    if (state.invitationCode != null) {
+      state = EntryLink(
+        resetToken: state.resetToken,
+        verificationToken: state.verificationToken,
+      );
     }
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/config/app_config.dart';
 import 'package:heimdall_ui/core/network/dio_client.dart';
@@ -13,6 +14,7 @@ import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/presentation/login_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -64,6 +66,7 @@ void main() {
     ThemeData? theme,
     AppConfig config = withoutGoogle,
     GoogleSignInAvailability google = GoogleSignInAvailability.interactive,
+    String? scopeId,
   }) async {
     useWindow(tester, size);
 
@@ -72,7 +75,7 @@ void main() {
         overrides: <Override>[
           appConfigProvider.overrideWithValue(config),
           authRepositoryProvider.overrideWithValue(repository),
-          scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+          scopeSourceProvider.overrideWithValue(FixedScopeSource(scopeId)),
           tokenStoreProvider.overrideWithValue(store),
           sessionExpiryTimerProvider.overrideWithValue(idleExpiryTimer),
           googleSignInGatewayProvider.overrideWithValue(
@@ -360,6 +363,215 @@ void main() {
     // Then
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Privacy notice'), findsOneWidget);
+  });
+
+  testWidgets('GivenTheLoginScreen_WhenAboutIsTapped_ThenItOpensAbout', (
+    tester,
+  ) async {
+    // Given
+    final router = GoRouter(
+      routes: <RouteBase>[
+        GoRoute(path: '/', builder: (context, state) => const LoginScreen()),
+        GoRoute(
+          path: '/about',
+          builder: (context, state) => const Text('about page'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    useWindow(tester, const Size(400, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appConfigProvider.overrideWithValue(withoutGoogle),
+          authRepositoryProvider.overrideWithValue(repository),
+          scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+          tokenStoreProvider.overrideWithValue(store),
+          sessionExpiryTimerProvider.overrideWithValue(idleExpiryTimer),
+          googleSignInGatewayProvider.overrideWithValue(
+            _FakeGoogleSignInGateway(GoogleSignInAvailability.interactive),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: buildLightTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.tap(find.widgetWithText(TextButton, 'About'));
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.text('about page'), findsOneWidget);
+  });
+
+  // UI-43 — the sign-up page is offered only where an invitation can be
+  // used.
+  for (final mode in <RegistrationMode>[
+    RegistrationMode.inviteOnly,
+    RegistrationMode.openWithInvites,
+  ]) {
+    testWidgets(
+      'GivenAScopeAcceptingInvitations_WhenRendered_ThenSignUpIsLinked '
+      '${mode.name}',
+      (tester) async {
+        // Given
+        when(() => repository.registrationMode(scopeId: 'scope-id'))
+            .thenAnswer((_) async => Success<RegistrationMode>(mode));
+
+        // When
+        await pump(tester, scopeId: 'scope-id');
+
+        // Then
+        expect(
+          find.widgetWithText(
+            TextButton,
+            'Have an invitation? Create an account',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+
+  for (final mode in <RegistrationMode>[
+    RegistrationMode.closed,
+    RegistrationMode.openWithoutInvites,
+  ]) {
+    testWidgets(
+      'GivenAScopeRefusingInvitations_WhenRendered_ThenSignUpIsNotLinked '
+      '${mode.name}',
+      (tester) async {
+        // Given
+        when(() => repository.registrationMode(scopeId: 'scope-id'))
+            .thenAnswer((_) async => Success<RegistrationMode>(mode));
+
+        // When
+        await pump(tester, scopeId: 'scope-id');
+
+        // Then
+        expect(
+          find.text('Have an invitation? Create an account'),
+          findsNothing,
+        );
+      },
+    );
+  }
+
+  testWidgets('GivenNoScope_WhenRendered_ThenNoModeIsAskedAndNoLinkShown', (
+    tester,
+  ) async {
+    // Given / When
+    await pump(tester);
+
+    // Then
+    verifyNever(
+      () => repository.registrationMode(scopeId: any(named: 'scopeId')),
+    );
+    expect(find.text('Have an invitation? Create an account'), findsNothing);
+  });
+
+  testWidgets('GivenAnUnreadableMode_WhenRendered_ThenSignUpIsNotLinked', (
+    tester,
+  ) async {
+    // Given
+    when(() => repository.registrationMode(scopeId: 'scope-id')).thenAnswer(
+      (_) async => const FailureResult<RegistrationMode>(
+        Failure(kind: FailureKind.network, errors: <String>[]),
+      ),
+    );
+
+    // When
+    await pump(tester, scopeId: 'scope-id');
+
+    // Then
+    expect(find.text('Have an invitation? Create an account'), findsNothing);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+  });
+
+  testWidgets('GivenTheSignUpLink_WhenTapped_ThenSignUpOpens', (tester) async {
+    // Given
+    when(() => repository.registrationMode(scopeId: 'scope-id')).thenAnswer(
+      (_) async => const Success<RegistrationMode>(RegistrationMode.inviteOnly),
+    );
+    final router = GoRouter(
+      routes: <RouteBase>[
+        GoRoute(path: '/', builder: (context, state) => const LoginScreen()),
+        GoRoute(
+          path: '/sign-up',
+          builder: (context, state) => const Text('sign-up page'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    useWindow(tester, const Size(400, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appConfigProvider.overrideWithValue(withoutGoogle),
+          authRepositoryProvider.overrideWithValue(repository),
+          scopeSourceProvider.overrideWithValue(
+            const FixedScopeSource('scope-id'),
+          ),
+          tokenStoreProvider.overrideWithValue(store),
+          sessionExpiryTimerProvider.overrideWithValue(idleExpiryTimer),
+          googleSignInGatewayProvider.overrideWithValue(
+            _FakeGoogleSignInGateway(GoogleSignInAvailability.interactive),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: buildLightTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Have an invitation? Create an account'),
+    );
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.text('sign-up page'), findsOneWidget);
+  });
+
+  // UI-43 step 5 — the sign-up ends here, and the screen says why.
+  testWidgets('GivenAnAccountJustCreated_WhenRendered_ThenItIsReady', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LoginScreen)),
+    );
+
+    // When
+    container.read(sessionControllerProvider.notifier).noteAccountCreated();
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(
+      find.text('Your account is ready. You can sign in now.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('GivenNoAccountJustCreated_WhenRendered_ThenNothingIsSaid', (
+    tester,
+  ) async {
+    // Given / When
+    await pump(tester);
+
+    // Then
+    expect(
+      find.text('Your account is ready. You can sign in now.'),
+      findsNothing,
+    );
   });
 
   testWidgets('GivenCompactWidth_WhenRendered_ThenTheFormIsShown', (

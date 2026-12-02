@@ -41,6 +41,10 @@ import 'models/set_scope_email_links_command.dart'
     show SetScopeEmailLinksCommand;
 import 'models/set_scope_email_links_command_output_data_output_response.dart'
     show SetScopeEmailLinksCommandOutputDataOutput$Response;
+import 'models/set_scope_registration_mode_command.dart'
+    show SetScopeRegistrationModeCommand;
+import 'models/set_scope_registration_mode_command_output_data_output_response.dart'
+    show SetScopeRegistrationModeCommandOutputDataOutput$Response;
 import 'models/set_self_registration_command.dart'
     show SetSelfRegistrationCommand;
 import 'models/set_self_registration_command_output_data_output_response.dart'
@@ -533,6 +537,79 @@ abstract class ScopeClient {
     @Path('id') required String id,
     @Body() required SetGoogleSignInCommand body,
   });
+  Future<SetScopeRegistrationModeCommandOutputDataOutput$Response>
+  _scopeSetRegistrationModeWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required SetScopeRegistrationModeCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/scopes/" + _pathSegment(id) + "/registration-mode",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return SetScopeRegistrationModeCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Sets how anonymous callers may register in a scope (UC-62, FR-RI-04): `Closed`,
+  /// `InviteOnly`, `OpenWithInvites` or `OpenWithoutInvites`, by name. Same actors as
+  /// the Google Sign-In toggle (UC-24); a scope whose Google sign-in is on cannot be closed (AF-62d).
+  ///
+  /// **Requires role:** System Admin or Scope Admin.
+  @PUT('/api/scopes/{id}/registration-mode')
+  @Headers({'Content-Type': 'application/json'})
+  Future<SetScopeRegistrationModeCommandOutputDataOutput$Response>
+  scopeSetRegistrationMode({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('id') required String id,
+    @Body() required SetScopeRegistrationModeCommand body,
+  });
   Future<SetSelfRegistrationCommandOutputDataOutput$Response>
   _scopeSetSelfRegistrationWithOptions({
     Map<String, Object?> extra = const {
@@ -577,8 +654,10 @@ abstract class ScopeClient {
     );
   }
 
-  /// Opens or closes anonymous self-registration for a scope (UC-47 toggle, FR-SR-02). Same
-  /// actors and refusals as the Google Sign-In toggle (UC-24).
+  /// Opens or closes anonymous self-registration for a scope (UC-47 toggle, FR-SR-02), kept for
+  /// clients that predate the registration mode: `true` sets `OpenWithoutInvites` and
+  /// `false``Closed`, under UC-62's rules. Same actors and refusals as the Google
+  /// Sign-In toggle (UC-24).
   ///
   /// **Requires role:** System Admin or Scope Admin.
   @PUT('/api/scopes/{id}/self-registration')
@@ -649,10 +728,12 @@ abstract class ScopeClient {
     );
   }
 
-  /// Sets the base links the scope's verification and password-reset emails point at. A client
-  /// system with its own screens for those steps points its users there; a link left out, or
-  /// sent as null or empty, is cleared and the global one applies again. Same actors and
-  /// refusals as the self-registration toggle.
+  /// Sets the base links the scope's verification, password-reset and invitation emails point at
+  /// (FR-SR-10). A client system with its own screens for those steps points its users there; a
+  /// verification or password-reset link left out, or sent as null or empty, is cleared and the
+  /// global one applies again. The invitation link is cleared only by an explicit null or empty
+  /// value: left out, the stored one is kept. Same actors and refusals as the self-registration
+  /// toggle.
   ///
   /// **Requires role:** System Admin or Scope Admin.
   @PUT('/api/scopes/{id}/email-links')
@@ -1081,6 +1162,45 @@ class _ScopeClientWithOptions extends _ScopeClient {
             body: body,
           )
         : _scopeSetGoogleSignInWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          );
+  }
+
+  @override
+  Future<SetScopeRegistrationModeCommandOutputDataOutput$Response>
+  scopeSetRegistrationMode({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required SetScopeRegistrationModeCommand body,
+  }) {
+    return options == null
+        ? super.scopeSetRegistrationMode(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          )
+        : _scopeSetRegistrationModeWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

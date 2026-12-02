@@ -3,6 +3,8 @@ import 'package:heimdall_api_client/api.dart';
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import '../../../core/storage/token_store.dart';
+import '../../registration/data/registration_mode_wire.dart';
+import '../../registration/domain/registration_mode.dart';
 import '../domain/auth_repository.dart';
 import '../domain/two_factor.dart';
 
@@ -208,10 +210,15 @@ class ApiAuthRepository implements AuthRepository {
   Future<Result<AuthToken>> signInWithGoogle({
     required String idToken,
     String? scopeId,
+    String? invitationCode,
   }) async {
     try {
       final response = await _client.authGoogleSignIn(
-        body: GoogleSignInCommand(idToken: idToken, scopeId: scopeId),
+        body: GoogleSignInCommand(
+          idToken: idToken,
+          scopeId: scopeId,
+          invitationCode: invitationCode,
+        ),
       );
 
       if (response.success != true) {
@@ -244,6 +251,133 @@ class ApiAuthRepository implements AuthRepository {
       return FailureResult<AuthToken>(failureFromRequest(error, stackTrace));
     }
   }
+
+  @override
+  Future<Result<void>> register({
+    required String name,
+    required String email,
+    required String password,
+    required String scopeId,
+    required String invitationCode,
+  }) async {
+    try {
+      final response = await _client.authRegister(
+        body: RegisterCommand(
+          name: name,
+          email: email,
+          password: password,
+          scopeId: scopeId,
+          invitationCode: invitationCode,
+        ),
+      );
+
+      return _outcome(response.success, response.errors);
+    } catch (error, stackTrace) {
+      // AF-68a…AF-68c: a closed or invite-only scope (403), a code that is
+      // not valid (400) and a taken address (409) each keep their kind and
+      // the API's own words.
+      return FailureResult<void>(failureFromRequest(error, stackTrace));
+    }
+  }
+
+  @override
+  Future<Result<void>> registerAdmin({
+    required String name,
+    required String email,
+    required String password,
+    required String invitationCode,
+  }) async {
+    try {
+      final response = await _client.authRegisterAdmin(
+        body: RegisterAdminCommand(
+          name: name,
+          email: email,
+          password: password,
+          invitationCode: invitationCode,
+        ),
+      );
+
+      return _outcome(response.success, response.errors);
+    } catch (error, stackTrace) {
+      return FailureResult<void>(failureFromRequest(error, stackTrace));
+    }
+  }
+
+  @override
+  Future<Result<InvitationCodeCheck>> checkInvitationCode({
+    required String code,
+    String? scopeId,
+  }) async {
+    try {
+      final response = await _client.authCheckInvitationCode(
+        body: CheckInvitationCodeRequest(code: code, scopeId: scopeId),
+      );
+
+      if (response.success != true) {
+        return FailureResult<InvitationCodeCheck>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: response.errors ?? const <String>[],
+          ),
+        );
+      }
+
+      final data = response.data;
+      final valid = data?.valid;
+
+      if (data == null || valid == null) {
+        return const FailureResult<InvitationCodeCheck>(_incompleteResponse);
+      }
+
+      return Success<InvitationCodeCheck>(
+        InvitationCodeCheck(valid: valid, expiresAt: data.expiresAt),
+      );
+    } catch (error, stackTrace) {
+      return FailureResult<InvitationCodeCheck>(
+        failureFromRequest(error, stackTrace),
+      );
+    }
+  }
+
+  @override
+  Future<Result<RegistrationMode>> registrationMode({String? scopeId}) async {
+    try {
+      final response = await _client.authGetRegistrationMode(scopeId: scopeId);
+
+      if (response.success != true) {
+        return FailureResult<RegistrationMode>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: response.errors ?? const <String>[],
+          ),
+        );
+      }
+
+      final mode = response.data?.mode;
+
+      if (mode == null) {
+        return const FailureResult<RegistrationMode>(_incompleteResponse);
+      }
+
+      return Success<RegistrationMode>(registrationModeFromWire(mode));
+    } catch (error, stackTrace) {
+      // An unknown mode lands here too, as an unexpected response.
+      return FailureResult<RegistrationMode>(
+        failureFromRequest(error, stackTrace),
+      );
+    }
+  }
+
+  /// A command whose answer carries nothing the interface reads: only whether
+  /// it succeeded, and the API's words when it did not.
+  Result<void> _outcome(bool? success, List<String>? errors) => success == true
+      ? const Success<void>(null)
+      : FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: errors ?? const <String>[],
+          ),
+        );
 
   @override
   Future<Result<void>> signOutFromGoogle() async {

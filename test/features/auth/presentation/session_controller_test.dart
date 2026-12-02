@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/core/entry/entry_link.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/scope/scope_source.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
@@ -33,7 +34,14 @@ class _BrokenTokenStore implements TokenStore {
 
 /// Google's half, faked. No test reaches Google's SDK.
 class _FakeGoogleSignInGateway implements GoogleSignInGateway {
-  _FakeGoogleSignInGateway({this.signOutError, this.signOutHangs = false});
+  _FakeGoogleSignInGateway({
+    this.signOutError,
+    this.signOutHangs = false,
+    this.attempt = const GoogleSignInCancelled(),
+  });
+
+  /// What Google's own flow produces when run.
+  final GoogleSignInAttempt attempt;
 
   int signOuts = 0;
 
@@ -56,8 +64,7 @@ class _FakeGoogleSignInGateway implements GoogleSignInGateway {
       const Stream<GoogleIdTokenObtained>.empty();
 
   @override
-  Future<GoogleSignInAttempt> obtainIdToken() async =>
-      const GoogleSignInCancelled();
+  Future<GoogleSignInAttempt> obtainIdToken() async => attempt;
 
   @override
   Future<void> signOut() async {
@@ -1482,6 +1489,140 @@ void main() {
         .called(1);
   });
 
+  // UI-43 — a sign-up by invitation ends on the sign-in screen, which says
+  // the account is ready.
+  test(
+    'GivenNoSession_WhenAnAccountIsCreated_ThenTheSignInScreenIsTold',
+    () async {
+      // Given
+      final container = containerWith();
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      controller.noteAccountCreated();
+
+      // Then
+      final state = container.read(sessionControllerProvider);
+      expect((state as Unauthenticated).accountCreated, isTrue);
+      expect(state.sessionExpired, isFalse);
+    },
+  );
+
+  // A session already up is not ended by a sign-up finishing elsewhere.
+  test('GivenASession_WhenAnAccountIsCreated_ThenTheSessionStays', () async {
+    // Given
+    await store.write(tokenFor(_systemAdminJwt));
+    final container = containerWith();
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+
+    // When
+    controller.noteAccountCreated();
+
+    // Then
+    expect(container.read(sessionControllerProvider), isA<Authenticated>());
+  });
+
+  test(
+    'GivenADeliberateSignOut_WhenSignedOut_ThenNoAccountIsCalledNew',
+    () async {
+      // Given
+      await store.write(tokenFor(_systemAdminJwt));
+      final container = containerWith();
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      await controller.signOut();
+
+      // Then
+      final state = container.read(sessionControllerProvider);
+      expect((state as Unauthenticated).accountCreated, isFalse);
+    },
+  );
+
+  // FR-RG-15 — the code typed on `/sign-up` goes with Google's ID token, so
+  // the first exchange can create the Google User by invitation.
+  test(
+    'GivenAnInvitationCode_WhenAGoogleTokenIsExchanged_ThenTheCodeIsSent',
+    () async {
+      // Given
+      when(
+        () => repository.signInWithGoogle(
+          idToken: any(named: 'idToken'),
+          scopeId: any(named: 'scopeId'),
+          invitationCode: any(named: 'invitationCode'),
+        ),
+      ).thenAnswer((_) async => Success<AuthToken>(tokenFor(_systemAdminJwt)));
+      final container = testContainer(
+        store: store,
+        overrides: <Override>[
+          authRepositoryProvider.overrideWithValue(repository),
+          scopeSourceProvider.overrideWithValue(
+            const FixedScopeSource('scope-public-id'),
+          ),
+          googleSignInGatewayProvider.overrideWithValue(
+            _FakeGoogleSignInGateway(),
+          ),
+        ],
+      );
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      await controller.exchangeGoogleIdToken(
+        'id-token',
+        invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+      );
+
+      // Then
+      verify(
+        () => repository.signInWithGoogle(
+          idToken: 'id-token',
+          scopeId: 'scope-public-id',
+          invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+        ),
+      ).called(1);
+    },
+  );
+
+  test('GivenAnInvitationCode_WhenGoogleIsRunHere_ThenTheCodeIsSent', () async {
+    // Given
+    when(
+      () => repository.signInWithGoogle(
+        idToken: any(named: 'idToken'),
+        scopeId: any(named: 'scopeId'),
+        invitationCode: any(named: 'invitationCode'),
+      ),
+    ).thenAnswer((_) async => Success<AuthToken>(tokenFor(_systemAdminJwt)));
+    final container = testContainer(
+      store: store,
+      overrides: <Override>[
+        authRepositoryProvider.overrideWithValue(repository),
+        scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+        googleSignInGatewayProvider.overrideWithValue(
+          _FakeGoogleSignInGateway(
+            attempt: const GoogleIdTokenObtained('id-token'),
+          ),
+        ),
+      ],
+    );
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+
+    // When
+    await controller.signInWithGoogle(invitationCode: 'abcd efgh');
+
+    // Then
+    verify(
+      () => repository.signInWithGoogle(
+        idToken: 'id-token',
+        invitationCode: 'abcd efgh',
+      ),
+    ).called(1);
+  });
+
   test('GivenNoChallenge_WhenACodeIsResent_ThenNothingIsSent', () async {
     // Given
     final container = containerWith();
@@ -1500,6 +1641,84 @@ void main() {
       () => repository.resendSecondFactorCode(
         challengeToken: any(named: 'challengeToken'),
       ),
+    );
+  });
+  // AF-43h — an invitation link's code is for a visitor with no account.
+  // Whoever holds a session is sent away from both sign-up pages before
+  // either can take the code, so it goes when the session begins; a later
+  // visit after signing out must not be prefilled with it.
+  ProviderContainer containerWithEntryCode() => testContainer(
+    store: store,
+    overrides: <Override>[
+      authRepositoryProvider.overrideWithValue(repository),
+      scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+      entryLinkProvider.overrideWith(
+        () => EntryLinkController(
+          const EntryLink(
+            resetToken: 'reset-token',
+            invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+          ),
+        ),
+      ),
+    ],
+  );
+
+  test(
+    'GivenAnEntryCode_WhenASessionIsRestored_ThenTheCodeIsForgotten',
+    () async {
+      // Given
+      await store.write(tokenFor(_systemAdminJwt));
+      final container = containerWithEntryCode();
+      container.read(entryLinkProvider);
+
+      // When
+      await container.read(sessionControllerProvider.notifier).restore();
+
+      // Then
+      expect(container.read(sessionControllerProvider), isA<Authenticated>());
+      expect(container.read(entryLinkProvider).invitationCode, isNull);
+      expect(container.read(entryLinkProvider).resetToken, 'reset-token');
+    },
+  );
+
+  test('GivenAnEntryCode_WhenSignedIn_ThenTheCodeIsForgotten', () async {
+    // Given
+    when(
+      () => repository.login(
+        email: 'a@b.c',
+        password: 'secret',
+        scopeId: any(named: 'scopeId'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<LoginOutcome>(LoggedIn(tokenFor(_systemAdminJwt))),
+    );
+    final container = containerWithEntryCode();
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+    expect(
+      container.read(entryLinkProvider).invitationCode,
+      'ABCD-EFGH-JKMN-PQRS',
+    );
+
+    // When
+    await controller.signIn(email: 'a@b.c', password: 'secret');
+
+    // Then
+    expect(container.read(entryLinkProvider).invitationCode, isNull);
+  });
+
+  test('GivenAnEntryCode_WhenNoSessionIsRestored_ThenTheCodeIsKept', () async {
+    // Given
+    final container = containerWithEntryCode();
+
+    // When
+    await container.read(sessionControllerProvider.notifier).restore();
+
+    // Then
+    expect(container.read(sessionControllerProvider), isA<Unauthenticated>());
+    expect(
+      container.read(entryLinkProvider).invitationCode,
+      'ABCD-EFGH-JKMN-PQRS',
     );
   });
 }

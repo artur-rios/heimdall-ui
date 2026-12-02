@@ -504,6 +504,16 @@ class _Links extends StatelessWidget {
                   path: 'pending-registrations',
                   subtitle: null,
                 ),
+              // UI-42 — under the same rule: a deleted scope has no
+              // invitations to manage, and a Scope Admin manages only the
+              // scopes they own.
+              if (showPendingRegistrations)
+                (
+                  label: 'Invitations',
+                  icon: Icons.mail_outline,
+                  path: 'invitations',
+                  subtitle: scope.registrationMode.label,
+                ),
               (
                 label: 'Permissions',
                 icon: Icons.key_outlined,

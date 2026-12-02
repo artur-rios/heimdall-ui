@@ -4,16 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/entry/entry_link.dart';
 import '../core/ids/public_id.dart';
+import '../features/about/presentation/about_screen.dart';
 import '../features/applications/presentation/application_create_screen.dart';
 import '../features/applications/presentation/application_detail_screen.dart';
 import '../features/applications/presentation/application_list_screen.dart';
 import '../features/applications/presentation/pending_secret.dart';
 import '../features/audit_log/presentation/audit_log_screen.dart';
 import '../features/auth/domain/session.dart';
+import '../features/auth/presentation/admin_sign_up_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/password_recovery_screen.dart';
 import '../features/auth/presentation/password_reset_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/auth/presentation/sign_up_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/data_rights/presentation/restricted_session_screen.dart';
@@ -31,6 +34,9 @@ import '../features/persons/presentation/system_admin_list_screen.dart';
 import '../features/privacy/presentation/privacy_notice_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/profile/presentation/security_screen.dart';
+import '../features/registration/domain/registration_invitation.dart';
+import '../features/registration/presentation/invitations_screen.dart';
+import '../features/registration/presentation/system_settings_screen.dart';
 import '../features/scopes/presentation/pending_registration_list_screen.dart';
 import '../features/scopes/presentation/scope_create_screen.dart';
 import '../features/scopes/presentation/scope_detail_screen.dart';
@@ -50,7 +56,8 @@ const String notFoundRoute = '/not-found';
 /// opened from an emailed link by someone who, by definition, cannot sign in.
 /// The privacy notice is here because Google's consent screen links to it, and
 /// the person reading it there has not signed in yet. The not-found screen is
-/// here because a link to nothing is that whoever follows it.
+/// here because a link to nothing is that whoever follows it. Sign-up is here
+/// because whoever signs up has no account yet.
 const Set<String> publicRoutes = <String>{
   notFoundRoute,
   '/login',
@@ -59,7 +66,17 @@ const Set<String> publicRoutes = <String>{
   '/password-reset',
   '/verify-email',
   '/privacy',
+  '/about',
+  signUpRoute,
+  adminSignUpRoute,
 };
+
+/// UI-43 — where a person invited to a scope creates their account.
+const String signUpRoute = '/sign-up';
+
+/// UI-44 — where a person invited by a System Admin creates their
+/// administrator account.
+const String adminSignUpRoute = '/admin-sign-up';
 
 /// The one screen a restricted session (UI-30) is given.
 const String restrictedRoute = '/restricted';
@@ -67,7 +84,10 @@ const String restrictedRoute = '/restricted';
 /// What a restricted session may reach besides [restrictedRoute]: the public
 /// pages that are of use to a signed-in person. The privacy notice is the one
 /// that matters here — it says what the rights on that screen are.
-const Set<String> _restrictedSessionPublicRoutes = <String>{'/privacy'};
+const Set<String> _restrictedSessionPublicRoutes = <String>{
+  '/privacy',
+  '/about',
+};
 
 /// Decides where a caller in [session] asking for [location] should end up, or
 /// `null` when they may stay.
@@ -126,6 +146,8 @@ String? redirectFor({
     Authenticated() when path == restrictedRoute => '/',
     Authenticated() when path == '/login' || path == '/login/two-factor' =>
       _returnTo(uri.queryParameters['from']),
+    // Whoever is signed in has an account already.
+    Authenticated() when path == signUpRoute || path == adminSignUpRoute => '/',
     // AF-07d: a screen this role is not offered answers plainly. Sending them
     // home instead would be the redirect loop the flow rules out, and would
     // also lie about why they did not arrive.
@@ -217,6 +239,26 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
               ref.read(entryLinkProvider).verificationToken,
         ),
       ),
+      GoRoute(
+        path: signUpRoute,
+        // FR-RG-16: on the web start-up has already taken the invitation
+        // link's code out of the address, to prefill the form once.
+        builder: (context, state) => SignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
+        ),
+      ),
+      GoRoute(
+        path: adminSignUpRoute,
+        // FR-RG-16: as on `/sign-up`.
+        builder: (context, state) => AdminSignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
+        ),
+      ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
       GoRoute(
         path: '/privacy',
         builder: (context, state) => const PrivacyNoticeScreen(),
@@ -342,6 +384,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
               GoRoute(
+                path: 'invitations',
+                builder: (context, state) => InvitationsScreen(
+                  target: ScopeTarget(state.pathParameters['scopeId']!),
+                ),
+              ),
+              GoRoute(
                 path: 'persons',
                 builder: (context, state) =>
                     PersonListScreen(scopeId: state.pathParameters['scopeId']!),
@@ -381,6 +429,17 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/audit-log',
         builder: (context, state) => const AuditLogScreen(),
+      ),
+      GoRoute(
+        path: '/system-settings',
+        builder: (context, state) => const SystemSettingsScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'invitations',
+            builder: (context, state) =>
+                const InvitationsScreen(target: HeimdallTarget()),
+          ),
+        ],
       ),
       GoRoute(
         path: restrictedRoute,

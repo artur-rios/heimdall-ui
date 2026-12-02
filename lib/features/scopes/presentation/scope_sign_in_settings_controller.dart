@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
 import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
 import '../../home/presentation/dashboard_controller.dart';
+import '../../registration/domain/registration_mode.dart';
 import '../domain/email_link.dart';
 import '../domain/scope.dart';
 import '../domain/scope_repository.dart';
 import 'scope_list_controller.dart';
 
-/// Which of UI-31's three writes is outstanding.
-enum SignInSettingsAction { googleSignIn, selfRegistration, emailLinks }
+/// Which of the screen's three writes is outstanding: UI-31's Google Sign-In
+/// and email links, and UI-41's registration mode.
+enum SignInSettingsAction { googleSignIn, registrationMode, emailLinks }
 
 /// How far UI-31's screen has got.
 sealed class SignInSettingsState {
@@ -38,7 +40,7 @@ final class SignInSettingsLoaded extends SignInSettingsState {
     this.scope, {
     this.inFlight,
     this.googleSignInFailure,
-    this.selfRegistrationFailure,
+    this.registrationModeFailure,
     this.linksFailure,
     this.linksSaved = false,
   });
@@ -53,8 +55,8 @@ final class SignInSettingsLoaded extends SignInSettingsState {
   /// AF-15a / AF-31c — the API refused the Google Sign-In toggle.
   final Failure? googleSignInFailure;
 
-  /// AF-31c — the API refused the self-registration toggle.
-  final Failure? selfRegistrationFailure;
+  /// AF-41c / AF-41e — the API refused the registration mode.
+  final Failure? registrationModeFailure;
 
   /// AF-31d — the API refused the links.
   final Failure? linksFailure;
@@ -80,8 +82,8 @@ scopeSignInSettingsControllerProvider =
       String
     >(ScopeSignInSettingsController.new);
 
-/// UI-31 — one scope's ways in: Google Sign-In, self-registration, and the
-/// links its emails point at.
+/// UI-31 and UI-41 — one scope's ways in: Google Sign-In, its registration
+/// mode, and the links its emails point at.
 class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
     with BuildEpoch<SignInSettingsState> {
   ScopeSignInSettingsController(this.arg);
@@ -113,9 +115,12 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
     );
   }
 
-  /// UI-15, now on this screen. The toggle's output carries neither the
-  /// privacy settings nor self-registration, so both are kept from the scope
-  /// already known rather than read as cleared.
+  /// UI-15, now on this screen. The toggle's output carries no privacy
+  /// settings, so they are kept from the scope already known rather than read
+  /// as cleared. It does carry self-registration and the registration mode,
+  /// but an API older than the registration modes leaves them out, which would
+  /// read as Closed; the toggle changes neither, so they are kept from the
+  /// known scope too.
   Future<void> setGoogleSignIn(bool enabled) => _write(
     SignInSettingsAction.googleSignIn,
     (repository) => repository.setGoogleSignIn(id: arg, enabled: enabled),
@@ -123,28 +128,34 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
         answer.withPrivacySettingsOf(known).withSelfRegistrationOf(known),
   );
 
-  /// Opens or closes self-registration. The screen asks first (AF-31f,
-  /// AF-31g); by the time this runs the person has agreed.
-  Future<void> setSelfRegistration(bool enabled) => _write(
-    SignInSettingsAction.selfRegistration,
-    (repository) => repository.setSelfRegistration(id: arg, enabled: enabled),
+  /// UI-41 — sets how people join the scope (FR-RG-04). The screen asks
+  /// first when the change takes something away, or opens self-registration
+  /// with no verification link; by the time this runs the person has agreed. The
+  /// answer is the confirmed mode, merged with the privacy settings already
+  /// known.
+  Future<void> setRegistrationMode(RegistrationMode mode) => _write(
+    SignInSettingsAction.registrationMode,
+    (repository) => repository.setRegistrationMode(id: arg, mode: mode),
     merge: (answer, known) => answer.withPrivacySettingsOf(known),
   );
 
-  /// Saves both links, trimmed, with an empty one as `null` (a clear), which
-  /// the generated client leaves out of the body. Nothing is sent when neither
-  /// differs from what the API holds.
+  /// Saves the three links, trimmed, with an empty one as `null` (a clear).
+  /// The API treats the body as the whole state, so all three go every time.
+  /// Nothing is sent when none differs from what the API holds.
   Future<void> saveEmailLinks({
     required String? emailVerificationUrl,
     required String? passwordResetUrl,
+    required String? registrationInvitationUrl,
   }) async {
     final current = state;
     final verification = normalizeEmailLink(emailVerificationUrl);
     final reset = normalizeEmailLink(passwordResetUrl);
+    final invitation = normalizeEmailLink(registrationInvitationUrl);
 
     if (current is SignInSettingsLoaded &&
         verification == current.scope.emailVerificationUrl &&
-        reset == current.scope.passwordResetUrl) {
+        reset == current.scope.passwordResetUrl &&
+        invitation == current.scope.registrationInvitationUrl) {
       acknowledgeLinks();
 
       return;
@@ -156,6 +167,7 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
         id: arg,
         emailVerificationUrl: verification,
         passwordResetUrl: reset,
+        registrationInvitationUrl: invitation,
       ),
       merge: (answer, known) => answer.withPrivacySettingsOf(known),
     );
@@ -169,7 +181,7 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
         loaded.scope,
         inFlight: loaded.inFlight,
         googleSignInFailure: loaded.googleSignInFailure,
-        selfRegistrationFailure: loaded.selfRegistrationFailure,
+        registrationModeFailure: loaded.registrationModeFailure,
       );
     }
   }
@@ -194,9 +206,9 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
       googleSignInFailure: action == SignInSettingsAction.googleSignIn
           ? null
           : current.googleSignInFailure,
-      selfRegistrationFailure: action == SignInSettingsAction.selfRegistration
+      registrationModeFailure: action == SignInSettingsAction.registrationMode
           ? null
-          : current.selfRegistrationFailure,
+          : current.registrationModeFailure,
       linksFailure: action == SignInSettingsAction.emailLinks
           ? null
           : current.linksFailure,
@@ -215,15 +227,33 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
       ref.markHomeDataStale();
     }
 
+    // AF-41c — a 409 to a switch means the scope moved under the user (the
+    // Google switch or the mode changed elsewhere): it is read again, the
+    // controls still waiting, so they settle on the truth beside the API's
+    // message. A refused links save keeps what is typed instead (AF-31d), and
+    // a scope that cannot be read again stays the one last confirmed.
+    var known = current.scope;
+
+    if (result.failureOrNull?.kind == FailureKind.conflict &&
+        action != SignInSettingsAction.emailLinks) {
+      final fresh = await ref.read(scopeRepositoryProvider).getById(arg);
+
+      if (!isCurrent(epoch)) {
+        return;
+      }
+
+      known = fresh.valueOrNull ?? known;
+    }
+
     state = result.fold(
       onSuccess: (answer) => SignInSettingsLoaded(
         merge(answer, current.scope),
         googleSignInFailure: action == SignInSettingsAction.googleSignIn
             ? null
             : current.googleSignInFailure,
-        selfRegistrationFailure: action == SignInSettingsAction.selfRegistration
+        registrationModeFailure: action == SignInSettingsAction.registrationMode
             ? null
-            : current.selfRegistrationFailure,
+            : current.registrationModeFailure,
         linksFailure: action == SignInSettingsAction.emailLinks
             ? null
             : current.linksFailure,
@@ -231,13 +261,13 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
       ),
       // The scope on screen stays the one the API last confirmed.
       onFailure: (failure) => SignInSettingsLoaded(
-        current.scope,
+        known,
         googleSignInFailure: action == SignInSettingsAction.googleSignIn
             ? failure
             : current.googleSignInFailure,
-        selfRegistrationFailure: action == SignInSettingsAction.selfRegistration
+        registrationModeFailure: action == SignInSettingsAction.registrationMode
             ? failure
-            : current.selfRegistrationFailure,
+            : current.registrationModeFailure,
         linksFailure: action == SignInSettingsAction.emailLinks
             ? failure
             : current.linksFailure,

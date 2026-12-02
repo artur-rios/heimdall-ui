@@ -29,7 +29,7 @@ _$SetSelfRegistrationCommandOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : SetSelfRegistrationCommandOutput.fromJson(
+        : SetSelfRegistrationCommandOutput$Response.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

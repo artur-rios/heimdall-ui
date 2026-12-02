@@ -27,7 +27,7 @@ ScopeOutputDataOutput$Response _$ScopeOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : ScopeOutput.fromJson(json['data'] as Map<String, dynamic>),
+        : ScopeOutput$Response.fromJson(json['data'] as Map<String, dynamic>),
   );
 }
 

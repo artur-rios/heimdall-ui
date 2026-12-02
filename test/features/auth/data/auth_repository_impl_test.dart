@@ -5,6 +5,7 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/auth/data/auth_repository_impl.dart';
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/two_factor.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 
 import '../../../support/stub_adapter.dart';
 
@@ -2583,4 +2584,346 @@ void main() {
       expect(result.failureOrNull?.kind, FailureKind.network);
     },
   );
+
+  group('invitations', () {
+    const accountReady = StubAnswer(
+      status: 201,
+      body: <String, dynamic>{
+        'success': true,
+        'messages': <String>['Your account is ready. You can sign in now.'],
+        'errors': <String>[],
+        'data': <String, dynamic>{'personId': 'person-1'},
+      },
+    );
+
+    StubAnswer refusedWith(int status, String message) => StubAnswer(
+      status: status,
+      body: <String, dynamic>{
+        'success': false,
+        'errors': <String>[message],
+      },
+    );
+
+    StubAnswer modeAnswer(String mode) => StubAnswer(
+      status: 200,
+      body: <String, dynamic>{
+        'success': true,
+        'errors': <String>[],
+        'data': <String, dynamic>{'mode': mode},
+      },
+    );
+
+    Future<Result<void>> registerIn(ApiAuthRepository repository) =>
+        repository.register(
+          name: 'Ada Lovelace',
+          email: 'ada@example.com',
+          password: 'correct horse battery',
+          scopeId: 'scope-1',
+          invitationCode: 'abcd efgh-ijkl-mnop',
+        );
+
+    Future<Result<void>> registerAdminIn(ApiAuthRepository repository) =>
+        repository.registerAdmin(
+          name: 'Grace Hopper',
+          email: 'grace@example.com',
+          password: 'correct horse battery',
+          invitationCode: 'ABCD-EFGH-IJKL-MNOP',
+        );
+
+    test(
+      'GivenAnInvitation_WhenRegistering_ThenTheCodeTravelsAsTyped',
+      () async {
+        // Given
+        repository = repositoryAnswering(accountReady);
+
+        // When
+        await registerIn(repository);
+
+        // Then
+        expect(adapter.methods.single, 'POST');
+        expect(adapter.paths.single, '/api/auth/register');
+        expect(adapter.requests.single, <String, dynamic>{
+          'name': 'Ada Lovelace',
+          'email': 'ada@example.com',
+          'password': 'correct horse battery',
+          'scopeId': 'scope-1',
+          'invitationCode': 'abcd efgh-ijkl-mnop',
+        });
+      },
+    );
+
+    test(
+      'GivenACreatedAccount_WhenRegistering_ThenSuccessIsReturned',
+      () async {
+        // Given
+        repository = repositoryAnswering(accountReady);
+
+        // When
+        final result = await registerIn(repository);
+
+        // Then
+        expect(result, isA<Success<void>>());
+      },
+    );
+
+    test(
+      'GivenAnInviteOnlyScope_WhenRegistering_ThenForbiddenCarriesTheApiErrors',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          refusedWith(
+            403,
+            'This scope accepts registrations by invitation only.',
+          ),
+        );
+
+        // When
+        final result = await registerIn(repository);
+
+        // Then
+        expect(result.failureOrNull?.kind, FailureKind.forbidden);
+        expect(result.failureOrNull?.errors, <String>[
+          'This scope accepts registrations by invitation only.',
+        ]);
+      },
+    );
+
+    test(
+      'GivenAnInvalidCode_WhenRegistering_ThenValidationCarriesTheApiErrors',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          refusedWith(400, 'This invitation code is not valid.'),
+        );
+
+        // When
+        final result = await registerIn(repository);
+
+        // Then
+        expect(result.failureOrNull?.kind, FailureKind.validation);
+        expect(result.failureOrNull?.errors, <String>[
+          'This invitation code is not valid.',
+        ]);
+      },
+    );
+
+    test(
+      'GivenATakenAddress_WhenRegistering_ThenConflictCarriesTheApiErrors',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          refusedWith(
+            409,
+            'This address already has an account. Sign in instead.',
+          ),
+        );
+
+        // When
+        final result = await registerIn(repository);
+
+        // Then
+        expect(result.failureOrNull?.kind, FailureKind.conflict);
+        expect(result.failureOrNull?.errors, <String>[
+          'This address already has an account. Sign in instead.',
+        ]);
+      },
+    );
+
+    test('GivenAHeimdallInvitation_WhenRegisteringAnAdmin_ThenTheAdminEndpointGetsIt', () async {
+      // Given
+      repository = repositoryAnswering(accountReady);
+
+      // When
+      final result = await registerAdminIn(repository);
+
+      // Then
+      expect(result.isSuccess, isTrue);
+      expect(adapter.methods.single, 'POST');
+      expect(adapter.paths.single, '/api/auth/admin-registration');
+      expect(adapter.requests.single, <String, dynamic>{
+        'name': 'Grace Hopper',
+        'email': 'grace@example.com',
+        'password': 'correct horse battery',
+        'invitationCode': 'ABCD-EFGH-IJKL-MNOP',
+      });
+    });
+
+    test('GivenClosedSignUp_WhenRegisteringAnAdmin_ThenForbiddenCarriesTheApiErrors', () async {
+      // Given
+      repository = repositoryAnswering(refusedWith(403, 'Sign-up is closed.'));
+
+      // When
+      final result = await registerAdminIn(repository);
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.forbidden);
+      expect(result.failureOrNull?.errors, <String>['Sign-up is closed.']);
+    });
+
+    test(
+      'GivenATakenAddress_WhenRegisteringAnAdmin_ThenConflictIsReturned',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          refusedWith(
+            409,
+            'This address already has an account. Sign in instead.',
+          ),
+        );
+
+        // When
+        final result = await registerAdminIn(repository);
+
+        // Then
+        expect(result.failureOrNull?.kind, FailureKind.conflict);
+      },
+    );
+
+    test(
+      'GivenACodeAndAScope_WhenChecked_ThenBothTravelAndTheAnswerIsMapped',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          const StubAnswer(
+            status: 200,
+            body: <String, dynamic>{
+              'success': true,
+              'errors': <String>[],
+              'data': <String, dynamic>{
+                'valid': true,
+                'expiresAt': '2026-12-09T09:00:00Z',
+              },
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.checkInvitationCode(
+          code: 'abcd efgh-ijkl-mnop',
+          scopeId: 'scope-1',
+        );
+
+        // Then
+        expect(adapter.methods.single, 'POST');
+        expect(adapter.paths.single, '/api/auth/invitations/check');
+        expect(adapter.requests.single, <String, dynamic>{
+          'code': 'abcd efgh-ijkl-mnop',
+          'scopeId': 'scope-1',
+        });
+        expect(result.valueOrNull?.valid, isTrue);
+        expect(result.valueOrNull?.expiresAt, DateTime.utc(2026, 12, 9, 9));
+      },
+    );
+
+    test(
+      'GivenNoScope_WhenACodeIsChecked_ThenAHeimdallCodeIsAskedAbout',
+      () async {
+        // Given
+        repository = repositoryAnswering(
+          const StubAnswer(
+            status: 200,
+            body: <String, dynamic>{
+              'success': true,
+              'errors': <String>[],
+              'data': <String, dynamic>{'valid': false, 'expiresAt': null},
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.checkInvitationCode(code: 'nope');
+
+        // Then
+        expect(adapter.requests.single, <String, dynamic>{'code': 'nope'});
+        expect(result.valueOrNull?.valid, isFalse);
+        expect(result.valueOrNull?.expiresAt, isNull);
+      },
+    );
+
+    test(
+      'GivenNoScope_WhenTheModeIsRead_ThenHeimdallsIsAskedWithoutAQuery',
+      () async {
+        // Given
+        repository = repositoryAnswering(modeAnswer('InviteOnly'));
+
+        // When
+        final result = await repository.registrationMode();
+
+        // Then
+        expect(adapter.methods.single, 'GET');
+        expect(adapter.paths.single, '/api/auth/registration-mode');
+        expect(adapter.queries.single, isEmpty);
+        expect(adapter.uris.single.hasQuery, isFalse);
+        expect(result.valueOrNull, RegistrationMode.inviteOnly);
+      },
+    );
+
+    test('GivenAScope_WhenTheModeIsRead_ThenTheScopeIsAskedAbout', () async {
+      // Given
+      repository = repositoryAnswering(modeAnswer('OpenWithoutInvites'));
+
+      // When
+      final result = await repository.registrationMode(scopeId: 'scope-1');
+
+      // Then
+      expect(adapter.queries.single, <String, dynamic>{'scopeId': 'scope-1'});
+      expect(result.valueOrNull, RegistrationMode.openWithoutInvites);
+    });
+
+    test(
+      'GivenAnUnknownMode_WhenTheModeIsRead_ThenAnUnexpectedResponseIsReturned',
+      () async {
+        // Given
+        repository = repositoryAnswering(modeAnswer('Lottery'));
+
+        // When
+        final result = await repository.registrationMode(scopeId: 'scope-1');
+
+        // Then
+        expect(result.isSuccess, isFalse);
+        expect(result.failureOrNull?.errors, <String>[
+          kUnexpectedResponseMessage,
+        ]);
+      },
+    );
+
+    test(
+      'GivenAnInvitationCode_WhenSigningInWithGoogle_ThenItTravelsInTheBody',
+      () async {
+        // Given
+        repository = repositoryAnswering(acceptedGoogleExchange);
+
+        // When
+        await repository.signInWithGoogle(
+          idToken: 'google-id-token',
+          scopeId: 'scope-1',
+          invitationCode: 'ABCD-EFGH-IJKL-MNOP',
+        );
+
+        // Then
+        expect(adapter.requests.single, <String, dynamic>{
+          'idToken': 'google-id-token',
+          'scopeId': 'scope-1',
+          'invitationCode': 'ABCD-EFGH-IJKL-MNOP',
+        });
+      },
+    );
+
+    test(
+      'GivenNoInvitationCode_WhenSigningInWithGoogle_ThenNoneTravels',
+      () async {
+        // Given
+        repository = repositoryAnswering(acceptedGoogleExchange);
+
+        // When
+        await repository.signInWithGoogle(
+          idToken: 'google-id-token',
+          scopeId: 'scope-1',
+        );
+
+        // Then
+        expect(adapter.requests.single.containsKey('invitationCode'), isFalse);
+      },
+    );
+  });
 }

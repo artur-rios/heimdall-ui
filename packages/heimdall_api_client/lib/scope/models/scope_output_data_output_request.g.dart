@@ -24,7 +24,7 @@ ScopeOutputDataOutput$Request _$ScopeOutputDataOutput$RequestFromJson(
     timestamp: ScopeOutputDataOutput$Request._read_timestamp(json['timestamp']),
     data: json['data'] == null
         ? null
-        : ScopeOutput.fromJson(json['data'] as Map<String, dynamic>),
+        : ScopeOutput$Request.fromJson(json['data'] as Map<String, dynamic>),
   );
 }
 

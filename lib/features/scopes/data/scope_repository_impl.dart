@@ -2,6 +2,8 @@ import 'package:heimdall_api_client/api.dart';
 
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
+import '../../registration/data/registration_mode_wire.dart';
+import '../../registration/domain/registration_mode.dart';
 import '../domain/scope.dart';
 import '../domain/scope_repository.dart';
 
@@ -40,7 +42,7 @@ class ApiScopeRepository implements ScopeRepository {
         );
       }
 
-      final items = (response.data ?? const <ScopeOutput>[])
+      final items = (response.data ?? const <ScopeOutput$Response>[])
           .map(scopeFromOutput)
           .toList(growable: false);
 
@@ -102,8 +104,13 @@ class ApiScopeRepository implements ScopeRepository {
           description: data.description ?? description,
           googleSignInEnabled: data.googleSignInEnabled ?? false,
           selfRegistrationEnabled: data.selfRegistrationEnabled ?? false,
+          registrationMode: _modeOf(
+            data.registrationMode,
+            data.selfRegistrationEnabled,
+          ),
           emailVerificationUrl: _link(data.emailVerificationUrl),
           passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
           ownerIds: data.ownerIds ?? ownerIds,
           createdAt: data.createdAt,
         ),
@@ -190,8 +197,13 @@ class ApiScopeRepository implements ScopeRepository {
           description: data.description ?? description,
           googleSignInEnabled: data.googleSignInEnabled ?? false,
           selfRegistrationEnabled: data.selfRegistrationEnabled ?? false,
+          registrationMode: _modeOf(
+            data.registrationMode,
+            data.selfRegistrationEnabled,
+          ),
           emailVerificationUrl: _link(data.emailVerificationUrl),
           passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
           defaultLegalBasis: defaultLegalBasis,
           privacyNoticeUri: privacyNoticeUri,
           ownerIds: data.ownerIds ?? const <String>[],
@@ -237,8 +249,14 @@ class ApiScopeRepository implements ScopeRepository {
           name: data.name ?? '',
           description: data.description ?? '',
           googleSignInEnabled: data.googleSignInEnabled ?? enabled,
+          selfRegistrationEnabled: data.selfRegistrationEnabled ?? false,
+          registrationMode: _modeOf(
+            data.registrationMode,
+            data.selfRegistrationEnabled,
+          ),
           emailVerificationUrl: _link(data.emailVerificationUrl),
           passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
           ownerIds: data.ownerIds ?? const <String>[],
           createdAt: data.createdAt,
           updatedAt: data.updatedAt,
@@ -285,8 +303,13 @@ class ApiScopeRepository implements ScopeRepository {
           description: data.description ?? '',
           googleSignInEnabled: data.googleSignInEnabled ?? false,
           selfRegistrationEnabled: data.selfRegistrationEnabled ?? enabled,
+          registrationMode: _modeOf(
+            data.registrationMode,
+            data.selfRegistrationEnabled ?? enabled,
+          ),
           emailVerificationUrl: _link(data.emailVerificationUrl),
           passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
           ownerIds: data.ownerIds ?? const <String>[],
           createdAt: data.createdAt,
           updatedAt: data.updatedAt,
@@ -298,10 +321,70 @@ class ApiScopeRepository implements ScopeRepository {
   }
 
   @override
+  Future<Result<Scope>> setRegistrationMode({
+    required String id,
+    required RegistrationMode mode,
+  }) async {
+    try {
+      final response = await _client.scopeSetRegistrationMode(
+        id: id,
+        body: SetScopeRegistrationModeCommand(
+          mode: registrationModeToWire(mode),
+        ),
+      );
+
+      if (response.success != true) {
+        return FailureResult<Scope>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: response.errors ?? const <String>[],
+          ),
+        );
+      }
+
+      final data = response.data;
+
+      if (data == null) {
+        return const FailureResult<Scope>(_incompleteResponse);
+      }
+
+      // Like the other settings endpoints', its output carries no privacy
+      // settings and no `isDeleted`: the controller keeps those it knows.
+      return Success<Scope>(
+        Scope(
+          id: data.id ?? id,
+          name: data.name ?? '',
+          description: data.description ?? '',
+          googleSignInEnabled: data.googleSignInEnabled ?? false,
+          selfRegistrationEnabled: data.selfRegistrationEnabled ?? false,
+          registrationMode: switch (data.registrationMode) {
+            final RegistrationModes answered => registrationModeFromWire(
+              answered,
+            ),
+            null => mode,
+          },
+          emailVerificationUrl: _link(data.emailVerificationUrl),
+          passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
+          ownerIds: data.ownerIds ?? const <String>[],
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+        ),
+      );
+    } catch (error, stackTrace) {
+      // FR-RG-05: closing a scope while Google Sign-In is on answers 409, in
+      // the API's own words, and an unknown mode in the answer is caught here
+      // as an unexpected response.
+      return FailureResult<Scope>(failureFromRequest(error, stackTrace));
+    }
+  }
+
+  @override
   Future<Result<Scope>> setEmailLinks({
     required String id,
     required String? emailVerificationUrl,
     required String? passwordResetUrl,
+    required String? registrationInvitationUrl,
   }) async {
     try {
       final response = await _client.scopeSetEmailLinks(
@@ -309,6 +392,7 @@ class ApiScopeRepository implements ScopeRepository {
         body: SetScopeEmailLinksCommand(
           emailVerificationUrl: emailVerificationUrl,
           passwordResetUrl: passwordResetUrl,
+          registrationInvitationUrl: registrationInvitationUrl,
         ),
       );
 
@@ -334,8 +418,13 @@ class ApiScopeRepository implements ScopeRepository {
           description: data.description ?? '',
           googleSignInEnabled: data.googleSignInEnabled ?? false,
           selfRegistrationEnabled: data.selfRegistrationEnabled ?? false,
+          registrationMode: _modeOf(
+            data.registrationMode,
+            data.selfRegistrationEnabled,
+          ),
           emailVerificationUrl: _link(data.emailVerificationUrl),
           passwordResetUrl: _link(data.passwordResetUrl),
+          registrationInvitationUrl: _link(data.registrationInvitationUrl),
           ownerIds: data.ownerIds ?? const <String>[],
           createdAt: data.createdAt,
           updatedAt: data.updatedAt,
@@ -396,15 +485,33 @@ const Failure _incompleteResponse = Failure(
 String? _link(String? value) =>
     (value == null || value.trim().isEmpty) ? null : value;
 
+/// The scope's registration mode as the API sent it.
+///
+/// An API from before registration modes sends only `selfRegistrationEnabled`,
+/// which is what an open scope without invitations was. A mode this client
+/// does not know throws (see [registrationModeFromWire]), which the caller's
+/// `catch` reports as an unexpected response.
+RegistrationMode _modeOf(RegistrationModes? mode, bool? selfRegistration) =>
+    mode != null
+    ? registrationModeFromWire(mode)
+    : (selfRegistration ?? false)
+    ? RegistrationMode.openWithoutInvites
+    : RegistrationMode.closed;
+
 /// Maps the generated output onto the domain entity.
-Scope scopeFromOutput(ScopeOutput output) => Scope(
+Scope scopeFromOutput(ScopeOutput$Response output) => Scope(
   id: output.id ?? '',
   name: output.name ?? '',
   description: output.description ?? '',
   googleSignInEnabled: output.googleSignInEnabled ?? false,
   selfRegistrationEnabled: output.selfRegistrationEnabled ?? false,
+  registrationMode: _modeOf(
+    output.registrationMode,
+    output.selfRegistrationEnabled,
+  ),
   emailVerificationUrl: _link(output.emailVerificationUrl),
   passwordResetUrl: _link(output.passwordResetUrl),
+  registrationInvitationUrl: _link(output.registrationInvitationUrl),
   defaultLegalBasis: output.defaultLegalBasis,
   privacyNoticeUri: output.privacyNoticeUri,
   isDeleted: output.isDeleted ?? false,

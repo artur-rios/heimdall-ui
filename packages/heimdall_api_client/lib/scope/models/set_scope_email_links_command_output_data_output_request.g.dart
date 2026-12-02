@@ -28,7 +28,7 @@ _$SetScopeEmailLinksCommandOutputDataOutput$RequestFromJson(
         ),
     data: json['data'] == null
         ? null
-        : SetScopeEmailLinksCommandOutput.fromJson(
+        : SetScopeEmailLinksCommandOutput$Request.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

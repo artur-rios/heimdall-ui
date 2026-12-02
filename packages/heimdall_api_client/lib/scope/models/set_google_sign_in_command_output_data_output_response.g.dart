@@ -28,7 +28,7 @@ _$SetGoogleSignInCommandOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : SetGoogleSignInCommandOutput.fromJson(
+        : SetGoogleSignInCommandOutput$Response.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );
