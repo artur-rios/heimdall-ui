@@ -448,4 +448,105 @@ void main() {
       );
     },
   );
+
+  test(
+    'GivenARateLimitWithAWait_WhenSentAgain_ThenNothingIsSentUntilItEnds',
+    () async {
+      // Given
+      answerSendWith(
+        const FailureResult<List<InvitationSendResult>>(_rateLimited),
+      );
+      final controller = controllerUnderTest();
+      await controller.send(
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+      );
+
+      // When
+      await controller.send(
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+      );
+
+      // Then
+      expect(currentState().paused, isTrue);
+      expect(currentState().failure, same(_rateLimited));
+      verify(
+        () => repository.send(
+          any(),
+          emails: any(named: 'emails'),
+          lifetime: any(named: 'lifetime'),
+        ),
+      ).called(1);
+    },
+  );
+
+  test('GivenAPause_WhenCleared_ThenThePauseAndItsReasonStay', () async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(_rateLimited),
+    );
+    final controller = controllerUnderTest();
+    await controller.send(
+      emails: <String>['ada@example.com'],
+      lifetime: const Duration(days: 7),
+    );
+
+    // When
+    controller.clear();
+
+    // Then
+    expect(currentState().paused, isTrue);
+    expect(currentState().failure, same(_rateLimited));
+  });
+
+  test('GivenARateLimitWithoutAWait_WhenSent_ThenNothingIsPaused', () async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(
+        Failure(kind: FailureKind.rateLimited, errors: <String>['Slow down.']),
+      ),
+    );
+    final controller = controllerUnderTest();
+
+    // When
+    await controller.send(
+      emails: <String>['ada@example.com'],
+      lifetime: const Duration(days: 7),
+    );
+
+    // Then
+    expect(currentState().paused, isFalse);
+  });
+
+  test('GivenAShortWait_WhenItEnds_ThenSendingIsOfferedAgain', () async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(
+        Failure(
+          kind: FailureKind.rateLimited,
+          errors: <String>['Slow down.'],
+          retryAfter: Duration(milliseconds: 1),
+        ),
+      ),
+    );
+    final controller = controllerUnderTest();
+    final subscription = container.listen(
+      sendInvitationsControllerProvider(_scope),
+      (_, _) {},
+    );
+    addTearDown(subscription.close);
+    await controller.send(
+      emails: <String>['ada@example.com'],
+      lifetime: const Duration(days: 7),
+    );
+    expect(currentState().paused, isTrue);
+
+    // When
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    // Then
+    expect(currentState().paused, isFalse);
+    expect(currentState().failure, isNotNull);
+  });
 }

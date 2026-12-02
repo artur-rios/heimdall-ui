@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/result/result.dart';
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
@@ -26,6 +27,9 @@ class SendInvitationsForm extends ConsumerStatefulWidget {
 }
 
 class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
+  /// The validity and hours fields' width on a window with room for it.
+  static const double _fieldMaxWidth = 280;
+
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final GlobalKey _resultsKey = GlobalKey();
   final TextEditingController _emails = TextEditingController();
@@ -53,23 +57,32 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
     super.dispose();
   }
 
-  /// Whether the target's mode accepts invitations, or `null` while it is
-  /// being read. A mode that could not be read is left to the API, which
-  /// answers `409` if it takes none (AF-42e).
+  /// Whether the target's mode accepts invitations, or `null` when that is
+  /// not known: still being read, or refused (a gone scope, one not the
+  /// user's), which the list below explains. A mode the API could not be
+  /// asked for is left to the API, which answers `409` if it takes none
+  /// (AF-42e).
   bool? _acceptsInvitations() => switch (widget.target) {
     ScopeTarget(:final scopeId) => switch (ref.watch(
       scopeDetailControllerProvider(scopeId),
     )) {
       ScopeDetailLoaded(:final scope) =>
         scope.registrationMode.acceptsInvitations,
-      ScopeDetailUnavailable() => true,
+      ScopeDetailUnavailable(:final failure) => _leftToTheApi(failure),
       ScopeDetailLoading() || ScopeDeleted() => null,
     },
     HeimdallTarget() => switch (ref.watch(systemSettingsControllerProvider)) {
       SystemSettingsLoaded(:final mode) => mode.acceptsInvitations,
-      SystemSettingsUnavailable() => true,
+      SystemSettingsUnavailable(:final failure) => _leftToTheApi(failure),
       SystemSettingsLoading() => null,
     },
+  };
+
+  /// `true` when reading the mode failed on the way rather than being
+  /// refused, `null` otherwise.
+  static bool? _leftToTheApi(Failure failure) => switch (failure.kind) {
+    FailureKind.network || FailureKind.server || FailureKind.unknown => true,
+    _ => null,
   };
 
   /// AF-42d, in the words that say how to turn invitations on for the target.
@@ -92,14 +105,18 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
         ? parseCustomValidityHours(_hours.text)
         : null;
 
+    final emails = parseInvitationAddresses(_emails.text);
+
     await _controller.send(
-      emails: parseInvitationAddresses(_emails.text),
+      emails: emails,
       lifetime: _validity.lifetime(customHours: customHours),
     );
 
     if (!mounted) {
       return;
     }
+
+    _keepWhatWasNotSent(emails);
 
     // The form may scroll inside its share of the screen: the outcome, below
     // the control, is brought into view.
@@ -112,11 +129,34 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
     });
   }
 
+  /// AF-42g — the addresses sent leave the field, so a second tap does not
+  /// invite them again; the others stay, one a line, to be corrected. With
+  /// none sent the text stays as typed.
+  void _keepWhatWasNotSent(List<String> emails) {
+    final results =
+        ref.read(sendInvitationsControllerProvider(widget.target)).results ??
+        const <InvitationSendResult>[];
+    final sent = <String>{
+      for (final result in results)
+        if (result.outcome == InvitationSendOutcome.sent)
+          result.email.trim().toLowerCase(),
+    };
+
+    if (sent.isEmpty) {
+      return;
+    }
+
+    _emails.text = emails
+        .where((email) => !sent.contains(email.toLowerCase()))
+        .join('\n');
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(sendInvitationsControllerProvider(widget.target));
     final accepts = _acceptsInvitations();
-    final enabled = accepts == true && !state.sending;
+    // Also held through a `429`'s wait (FR-UX-09).
+    final enabled = accepts == true && !state.sending && !state.paused;
 
     return Form(
       key: _formKey,
@@ -150,16 +190,22 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
             spacing: 12,
             runSpacing: 12,
             children: <Widget>[
-              SizedBox(
-                width: 180,
+              // At most this wide, and narrower when the window is: a fixed
+              // width overflows once the text is enlarged.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _fieldMaxWidth),
                 child: DropdownButtonFormField<InvitationValidity>(
                   initialValue: _validity,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Validity'),
                   items: <DropdownMenuItem<InvitationValidity>>[
                     for (final validity in InvitationValidity.values)
                       DropdownMenuItem<InvitationValidity>(
                         value: validity,
-                        child: Text(validity.label),
+                        child: Text(
+                          validity.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                   ],
                   onChanged: enabled
@@ -171,8 +217,8 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
                 ),
               ),
               if (_validity == InvitationValidity.custom)
-                SizedBox(
-                  width: 180,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _fieldMaxWidth),
                   child: TextFormField(
                     controller: _hours,
                     enabled: enabled,

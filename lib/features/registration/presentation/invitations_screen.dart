@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -119,53 +120,63 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
         builder: (context, constraints) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Text(
-                _targetLabel(),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            // Above the list, in at most half the height, scrolling within
-            // it: fifty outcomes would otherwise push the list off a compact
-            // window.
+            // Everything above the list scrolls as one within what the list
+            // leaves: doubled text, fifty outcomes or a keyboard would
+            // otherwise push the page past the window.
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              constraints: BoxConstraints(
+                maxHeight: constraints.maxHeight - _listShare(constraints),
+              ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: SendInvitationsForm(target: target),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  for (final status in <InvitationStatus?>[
-                    null,
-                    ...InvitationStatus.values,
-                  ])
-                    ChoiceChip(
-                      label: Text(status?.label ?? 'All'),
-                      selected: state.query.status == status,
-                      onSelected: busy
-                          ? null
-                          : (_) => _controller.setStatus(status),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: Text(
+                        _targetLabel(),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                     ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: SendInvitationsForm(target: target),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final status in <InvitationStatus?>[
+                            null,
+                            ...InvitationStatus.values,
+                          ])
+                            ChoiceChip(
+                              label: Text(status?.label ?? 'All'),
+                              selected: state.query.status == status,
+                              onSelected: busy
+                                  ? null
+                                  : (_) => _controller.setStatus(status),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (loaded?.revokeFailure case final failure?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: ErrorBanner(failure: failure),
+                      ),
+                    if (loaded?.notice case final notice?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: Notice(notice, icon: Icons.check_circle_outline),
+                      ),
+                  ],
+                ),
               ),
             ),
-            if (loaded?.revokeFailure case final failure?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: ErrorBanner(failure: failure),
-              ),
-            if (loaded?.notice case final notice?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: Notice(notice, icon: Icons.check_circle_outline),
-              ),
             Expanded(
               child: switch (state) {
                 // Nothing listed, or the listing failed: a panel, which the
@@ -183,6 +194,11 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       ),
     );
   }
+
+  /// The height the list keeps whatever is above it: half the body on a
+  /// short window, enough for a few rows and the pager on a tall one.
+  static double _listShare(BoxConstraints constraints) =>
+      math.min(constraints.maxHeight / 2, 320);
 
   Widget _list(InvitationListState state) {
     // AF-42m's sibling: the scope itself is gone, which retrying cannot mend.

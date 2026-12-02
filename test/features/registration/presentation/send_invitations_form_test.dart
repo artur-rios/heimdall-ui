@@ -124,11 +124,13 @@ void main() {
     InvitationTarget target = _scope,
     Size size = expandedWindow,
     ThemeData? theme,
+    double? textScale,
   }) async {
     await pumpApp(
       tester,
       size: size,
       theme: theme,
+      textScale: textScale,
       store: store,
       token: testToken(testJwt(role: 1)),
       overrides: <Override>[
@@ -423,10 +425,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Expires '), findsOneWidget);
-      // AF-42g — the text stays, to be corrected and sent again.
+      // AF-42g — what was not sent stays, to be corrected and sent again;
+      // what was sent goes, so a second tap does not send it again.
       expect(
         tester.widget<TextFormField>(addressesField).controller!.text,
-        'ada@example.com, grace@example.com, alan@example.com, not-an-address',
+        'grace@example.com\nalan@example.com\nnot-an-address',
       );
       // Outcomes are not errors.
       expect(find.byType(ErrorBanner), findsNothing);
@@ -576,6 +579,44 @@ void main() {
     expect(find.text('Too many requests.'), findsOneWidget);
     expect(find.text('Try again in 30 seconds.'), findsOneWidget);
     expect(find.text('Sent'), findsNothing);
+    // FR-UX-09 — held for the wait the API asked for, then offered again.
+    expect(sendEnabled(tester), isFalse);
+    await tester.tap(sendButton, warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 29));
+    expect(sendEnabled(tester), isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(sendEnabled(tester), isTrue);
+    expect(find.text('Try again in 30 seconds.'), findsOneWidget);
+    verify(
+      () => repository.send(
+        any(),
+        emails: any(named: 'emails'),
+        lifetime: any(named: 'lifetime'),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('GivenARateLimitWithoutAWait_WhenSent_ThenSendIsNotHeld', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(
+        Failure(
+          kind: FailureKind.rateLimited,
+          errors: <String>['Too many requests.'],
+        ),
+      ),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text('Too many requests.'), findsOneWidget);
+    expect(sendEnabled(tester), isTrue);
   });
 
   for (final (name, mode) in <(String, RegistrationMode)>[
@@ -762,4 +803,293 @@ void main() {
     expect(find.text(_scopeClosed), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'GivenSomeSentAndSomeNot_WhenSent_ThenOnlyTheUnsentStayInTheField',
+    (tester) async {
+      // Given
+      answerSendWith(
+        Success<List<InvitationSendResult>>(<InvitationSendResult>[
+          const InvitationSendResult(
+            email: 'grace@example.com',
+            outcome: InvitationSendOutcome.coolingDown,
+          ),
+          // The API may answer an address in its own case.
+          InvitationSendResult(
+            email: 'ada@example.com',
+            outcome: InvitationSendOutcome.sent,
+            expiresAt: DateTime.utc(2026, 12, 9, 9),
+          ),
+        ]),
+      );
+      await pump(tester);
+      await enterAddresses(tester, 'grace@example.com; Ada@Example.com');
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      expect(
+        tester.widget<TextFormField>(addressesField).controller!.text,
+        'grace@example.com',
+      );
+      expect(
+        find.text('Sent recently — try again in a few minutes'),
+        findsOneWidget,
+      );
+      expect(find.text('Sent'), findsOneWidget);
+    },
+  );
+
+  testWidgets('GivenEverySent_WhenSent_ThenTheFieldIsEmptiedAndResultsStay', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(tester.widget<TextFormField>(addressesField).controller!.text, '');
+    expect(find.text('ada@example.com'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
+  });
+
+  testWidgets('GivenNoneSent_WhenSent_ThenTheFieldIsKeptAsTyped', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(const Success<List<InvitationSendResult>>(_results));
+    await pump(tester);
+    await enterAddresses(tester, 'grace@example.com, alan@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(
+      tester.widget<TextFormField>(addressesField).controller!.text,
+      'grace@example.com, alan@example.com',
+    );
+  });
+
+  testWidgets('GivenAGoneScope_WhenOpened_ThenTheFormIsDisabledWithoutText', (
+    tester,
+  ) async {
+    // Given
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => const FailureResult<Scope>(
+        Failure(kind: FailureKind.notFound, errors: <String>['Not found.']),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(sendEnabled(tester), isFalse);
+    expect(find.text(_scopeClosed), findsNothing);
+  });
+
+  testWidgets('GivenAForbiddenScope_WhenOpened_ThenTheFormIsDisabled', (
+    tester,
+  ) async {
+    // Given
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => const FailureResult<Scope>(
+        Failure(kind: FailureKind.forbidden, errors: <String>['Forbidden.']),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(sendEnabled(tester), isFalse);
+    expect(find.text(_scopeClosed), findsNothing);
+  });
+
+  testWidgets('GivenTheScopeUnreachable_WhenOpened_ThenTheFormIsLeftToTheApi', (
+    tester,
+  ) async {
+    // Given
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => const FailureResult<Scope>(
+        Failure(kind: FailureKind.network, errors: <String>[]),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(sendEnabled(tester), isTrue);
+  });
+
+  testWidgets(
+    'GivenHeimdallsModeUnreachable_WhenOpened_ThenTheFormIsLeftToTheApi',
+    (tester) async {
+      // Given
+      when(() => settings.registrationMode()).thenAnswer(
+        (_) async => const FailureResult<RegistrationMode>(
+          Failure(kind: FailureKind.network, errors: <String>[]),
+        ),
+      );
+
+      // When
+      await pump(tester, target: const HeimdallTarget());
+
+      // Then
+      expect(sendEnabled(tester), isTrue);
+    },
+  );
+
+  testWidgets('GivenHeimdallsModeRefused_WhenOpened_ThenTheFormIsDisabled', (
+    tester,
+  ) async {
+    // Given
+    when(() => settings.registrationMode()).thenAnswer(
+      (_) async => const FailureResult<RegistrationMode>(
+        Failure(kind: FailureKind.forbidden, errors: <String>['Forbidden.']),
+      ),
+    );
+
+    // When
+    await pump(tester, target: const HeimdallTarget());
+
+    // Then
+    expect(sendEnabled(tester), isFalse);
+    expect(find.text(_heimdallClosed), findsNothing);
+  });
+
+  final pendingAda = RegistrationInvitation(
+    id: 'i1',
+    email: 'pending.person@example.com',
+    status: InvitationStatus.pending,
+    createdAt: DateTime.utc(2026, 12, 1, 9),
+    expiresAt: DateTime.utc(2026, 12, 8, 9),
+    invitedByName: 'Grace Hopper',
+  );
+
+  void listTwoPages() =>
+      when(
+        () => repository.list(
+          any(),
+          status: any(named: 'status'),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<RegistrationInvitation>>(
+          envelope.Page<RegistrationInvitation>(
+            items: <RegistrationInvitation>[pendingAda],
+            pageNumber: 1,
+            pageSize: 20,
+            totalItems: 21,
+            totalPages: 2,
+          ),
+        ),
+      );
+
+  for (final (name, size) in <(String, Size)>[
+    ('Compact', compactWindow),
+    ('Medium', mediumWindow),
+    ('Expanded', expandedWindow),
+  ]) {
+    for (final listed in <bool>[false, true]) {
+      testWidgets('GivenDoubledTextOnA${name}Window${listed ? 'AndAList' : ''}_'
+          'WhenCustomIsChosen_ThenNothingOverflows', (tester) async {
+        // Given
+        if (listed) {
+          listTwoPages();
+        }
+        await pump(tester, size: size, textScale: 2.0);
+        expect(tester.takeException(), isNull);
+
+        // When
+        await chooseValidity(tester, 'Custom');
+
+        // Then
+        expect(hoursField, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets(
+    'GivenDoubledTextAndAClosedScopeOnACompactWindow_WhenOpened_ThenNothingOverflows',
+    (tester) async {
+      // Given
+      scopeModeIs(RegistrationMode.closed);
+      listTwoPages();
+
+      // When
+      await pump(tester, size: compactWindow, textScale: 2.0);
+
+      // Then
+      expect(find.text(_scopeClosed), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final (name, size, keyboard) in <(String, Size, double)>[
+    ('APhone', const Size(360, 640), 280),
+    ('AShortDesktop', const Size(800, 400), 200),
+    ('ACompact', compactWindow, 340),
+  ]) {
+    for (final listed in <bool>[false, true]) {
+      testWidgets(
+        'Given${name}WindowWithTheKeyboardUp${listed ? 'AndAList' : ''}_'
+        'WhenTyping_ThenNothingOverflows',
+        (tester) async {
+          // Given
+          if (listed) {
+            listTwoPages();
+          }
+          await pump(tester, size: size);
+
+          // When
+          await tester.showKeyboard(addressesField);
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+          await tester.pumpAndSettle();
+          await tester.enterText(addressesField, 'ada@example.com');
+          await tester.pumpAndSettle();
+
+          // Then
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  testWidgets(
+    'GivenDoubledTextAndAKeyboardOnACompactWindow_WhenSent_ThenNothingOverflows',
+    (tester) async {
+      // Given
+      answerSendWith(const Success<List<InvitationSendResult>>(_results));
+      listTwoPages();
+      await pump(tester, size: compactWindow, textScale: 1.3);
+      await tester.showKeyboard(addressesField);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await enterAddresses(tester, 'grace@example.com');
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
