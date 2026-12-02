@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_detail_controller.dart';
@@ -29,6 +30,7 @@ const _acme = Scope(
   name: 'Acme',
   description: 'The first tenant',
   googleSignInEnabled: true,
+  registrationMode: RegistrationMode.inviteOnly,
   ownerIds: <String>['person-1'],
 );
 
@@ -326,7 +328,7 @@ void main() {
     // Then
     expect(find.text('Sign-in & sign-up'), findsOneWidget);
     expect(
-      find.text('Google on · Self-registration off · Default email links'),
+      find.text('Google on · Invite only · Default email links'),
       findsOneWidget,
     );
   });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/result/result.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
@@ -20,12 +21,14 @@ const _acme = Scope(
   name: 'Acme',
   description: 'The first tenant',
   selfRegistrationEnabled: true,
+  registrationMode: RegistrationMode.openWithoutInvites,
   defaultLegalBasis: 2,
   privacyNoticeUri: 'https://acme.example/privacy',
   emailVerificationUrl: 'https://acme.example/verify-email',
 );
 
-/// What the Google Sign-In endpoint answers: no self-registration, no privacy.
+/// What an older API's Google Sign-In endpoint answers: no self-registration
+/// or mode, and no privacy settings.
 const _toggledOn = Scope(
   id: 'scope-1',
   name: 'Acme',
@@ -87,11 +90,11 @@ void main() {
     ).thenAnswer((_) async => result);
   }
 
-  void answerSignUpWith(Result<Scope> result) {
+  void answerModeWith(Result<Scope> result) {
     when(
-      () => repository.setSelfRegistration(
+      () => repository.setRegistrationMode(
         id: any(named: 'id'),
-        enabled: any(named: 'enabled'),
+        mode: any(named: 'mode'),
       ),
     ).thenAnswer((_) async => result);
   }
@@ -106,6 +109,10 @@ void main() {
       ),
     ).thenAnswer((_) async => result);
   }
+
+  setUpAll(() {
+    registerFallbackValue(RegistrationMode.closed);
+  });
 
   setUp(() {
     repository = _MockScopeRepository();
@@ -153,20 +160,20 @@ void main() {
     expect(loaded().isReadOnly, isTrue);
   });
 
-  test('GivenADeletedScope_WhenSignUpOpened_ThenNoRequestIsMade', () async {
+  test('GivenADeletedScope_WhenTheModeIsSet_ThenNoRequestIsMade', () async {
     // Given
     answerGetWith(const Success<Scope>(_deleted));
     final controller = controllerUnderTest();
     await controller.load();
 
     // When
-    await controller.setSelfRegistration(true);
+    await controller.setRegistrationMode(RegistrationMode.inviteOnly);
 
     // Then
     verifyNever(
-      () => repository.setSelfRegistration(
+      () => repository.setRegistrationMode(
         id: any(named: 'id'),
-        enabled: any(named: 'enabled'),
+        mode: any(named: 'mode'),
       ),
     );
   });
@@ -185,17 +192,18 @@ void main() {
     final scope = loaded().scope;
     expect(scope.googleSignInEnabled, isTrue);
     expect(scope.selfRegistrationEnabled, isTrue);
+    expect(scope.registrationMode, RegistrationMode.openWithoutInvites);
     expect(scope.defaultLegalBasis, 2);
     expect(scope.privacyNoticeUri, 'https://acme.example/privacy');
     expect(staleMarksOf(container), 1);
   });
 
   test(
-    'GivenSignUpOn_WhenClosed_ThenTheApiIsAskedAndTheStateSettles',
+    'GivenAnOpenScope_WhenClosed_ThenTheApiIsAskedAndTheAnswerIsMerged',
     () async {
       // Given
       answerGetWith(const Success<Scope>(_acme));
-      answerSignUpWith(
+      answerModeWith(
         const Success<Scope>(
           Scope(id: 'scope-1', name: 'Acme', description: 'The first tenant'),
         ),
@@ -204,34 +212,88 @@ void main() {
       await controller.load();
 
       // When
-      await controller.setSelfRegistration(false);
+      await controller.setRegistrationMode(RegistrationMode.closed);
 
       // Then
       verify(
-        () => repository.setSelfRegistration(id: 'scope-1', enabled: false),
+        () => repository.setRegistrationMode(
+          id: 'scope-1',
+          mode: RegistrationMode.closed,
+        ),
       ).called(1);
+      expect(loaded().scope.registrationMode, RegistrationMode.closed);
       expect(loaded().scope.selfRegistrationEnabled, isFalse);
       expect(loaded().scope.privacyNoticeUri, 'https://acme.example/privacy');
+      expect(loaded().scope.defaultLegalBasis, 2);
       expect(loaded().isBusy, isFalse);
+      expect(staleMarksOf(container), 1);
     },
   );
 
-  // AF-31c
+  test('GivenAMode_WhenSet_ThenTheConfirmedModeIsShown', () async {
+    // Given
+    answerGetWith(const Success<Scope>(_acme));
+    answerModeWith(
+      const Success<Scope>(
+        Scope(
+          id: 'scope-1',
+          name: 'Acme',
+          description: 'The first tenant',
+          registrationMode: RegistrationMode.inviteOnly,
+        ),
+      ),
+    );
+    final controller = controllerUnderTest();
+    await controller.load();
+
+    // When
+    await controller.setRegistrationMode(RegistrationMode.inviteOnly);
+
+    // Then
+    expect(loaded().scope.registrationMode, RegistrationMode.inviteOnly);
+    expect(loaded().registrationModeFailure, isNull);
+  });
+
+  // AF-41c / AF-41e
   test(
-    'GivenARefusedSignUpToggle_WhenAttempted_ThenTheStateIsUnchanged',
+    'GivenARefusedMode_WhenSet_ThenTheFailureIsKeptAndTheModeIsUnchanged',
     () async {
       // Given
       answerGetWith(const Success<Scope>(_acme));
-      answerSignUpWith(const FailureResult<Scope>(_refused));
+      answerModeWith(const FailureResult<Scope>(_refused));
       final controller = controllerUnderTest();
       await controller.load();
 
       // When
-      await controller.setSelfRegistration(false);
+      await controller.setRegistrationMode(RegistrationMode.closed);
 
       // Then
-      expect(loaded().scope.selfRegistrationEnabled, isTrue);
-      expect(loaded().selfRegistrationFailure, same(_refused));
+      expect(
+        loaded().scope.registrationMode,
+        RegistrationMode.openWithoutInvites,
+      );
+      expect(loaded().registrationModeFailure, same(_refused));
+      expect(loaded().googleSignInFailure, isNull);
+      expect(staleMarksOf(container), 0);
+    },
+  );
+
+  test(
+    'GivenARefusedMode_WhenSetAgainSuccessfully_ThenTheFailureClears',
+    () async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+      answerModeWith(const FailureResult<Scope>(_refused));
+      final controller = controllerUnderTest();
+      await controller.load();
+      await controller.setRegistrationMode(RegistrationMode.closed);
+      answerModeWith(const Success<Scope>(_acme));
+
+      // When
+      await controller.setRegistrationMode(RegistrationMode.inviteOnly);
+
+      // Then
+      expect(loaded().registrationModeFailure, isNull);
     },
   );
 
@@ -240,16 +302,16 @@ void main() {
     answerGetWith(const Success<Scope>(_acme));
     final pending = Completer<Result<Scope>>();
     when(
-      () => repository.setSelfRegistration(
+      () => repository.setRegistrationMode(
         id: any(named: 'id'),
-        enabled: any(named: 'enabled'),
+        mode: any(named: 'mode'),
       ),
     ).thenAnswer((_) => pending.future);
     final controller = controllerUnderTest();
     await controller.load();
 
     // When
-    final first = controller.setSelfRegistration(false);
+    final first = controller.setRegistrationMode(RegistrationMode.closed);
     await controller.setGoogleSignIn(true);
     pending.complete(const Success<Scope>(_acme));
     await first;
@@ -263,7 +325,7 @@ void main() {
     );
   });
 
-  test('GivenChangedLinks_WhenSaved_ThenBothAreSentTrimmed', () async {
+  test('GivenChangedLinks_WhenSaved_ThenAllThreeAreSentTrimmed', () async {
     // Given
     answerGetWith(const Success<Scope>(_acme));
     answerLinksWith(const Success<Scope>(_acme));
@@ -274,6 +336,7 @@ void main() {
     await controller.saveEmailLinks(
       emailVerificationUrl: '  https://acme.example/verify-email  ',
       passwordResetUrl: ' https://acme.example/password-reset ',
+      registrationInvitationUrl: '  https://acme.example/join ',
     );
 
     // Then
@@ -282,34 +345,27 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: 'https://acme.example/verify-email',
         passwordResetUrl: 'https://acme.example/password-reset',
-        registrationInvitationUrl: null,
+        registrationInvitationUrl: 'https://acme.example/join',
       ),
     ).called(1);
     expect(loaded().linksSaved, isTrue);
   });
 
-  // The API replaces all three links at once, so the invitation link this
-  // screen does not edit yet goes back as the API holds it.
+  // FR-RG-06: the invitation link alone is a change worth sending.
   test(
-    'GivenAnInvitationLink_WhenTheOtherLinksAreSaved_ThenItIsSentBackUnchanged',
+    'GivenOnlyTheInvitationLinkChanged_WhenSaved_ThenTheRequestIsMade',
     () async {
       // Given
-      const withInvitationLink = Scope(
-        id: 'scope-1',
-        name: 'Acme',
-        description: 'The first tenant',
-        emailVerificationUrl: 'https://acme.example/verify-email',
-        registrationInvitationUrl: 'https://acme.example/join',
-      );
-      answerGetWith(const Success<Scope>(withInvitationLink));
-      answerLinksWith(const Success<Scope>(withInvitationLink));
+      answerGetWith(const Success<Scope>(_acme));
+      answerLinksWith(const Success<Scope>(_acme));
       final controller = controllerUnderTest();
       await controller.load();
 
       // When
       await controller.saveEmailLinks(
         emailVerificationUrl: 'https://acme.example/verify-email',
-        passwordResetUrl: 'https://acme.example/password-reset',
+        passwordResetUrl: null,
+        registrationInvitationUrl: 'https://acme.example/join',
       );
 
       // Then
@@ -317,12 +373,46 @@ void main() {
         () => repository.setEmailLinks(
           id: 'scope-1',
           emailVerificationUrl: 'https://acme.example/verify-email',
-          passwordResetUrl: 'https://acme.example/password-reset',
+          passwordResetUrl: null,
           registrationInvitationUrl: 'https://acme.example/join',
         ),
       ).called(1);
     },
   );
+
+  // The API replaces all three links at once: an emptied invitation link is a
+  // clear, sent as null.
+  test('GivenAnEmptiedInvitationLink_WhenSaved_ThenItIsSentAsNull', () async {
+    // Given
+    const withInvitationLink = Scope(
+      id: 'scope-1',
+      name: 'Acme',
+      description: 'The first tenant',
+      emailVerificationUrl: 'https://acme.example/verify-email',
+      registrationInvitationUrl: 'https://acme.example/join',
+    );
+    answerGetWith(const Success<Scope>(withInvitationLink));
+    answerLinksWith(const Success<Scope>(_acme));
+    final controller = controllerUnderTest();
+    await controller.load();
+
+    // When
+    await controller.saveEmailLinks(
+      emailVerificationUrl: 'https://acme.example/verify-email',
+      passwordResetUrl: null,
+      registrationInvitationUrl: '  ',
+    );
+
+    // Then
+    verify(
+      () => repository.setEmailLinks(
+        id: 'scope-1',
+        emailVerificationUrl: 'https://acme.example/verify-email',
+        passwordResetUrl: null,
+        registrationInvitationUrl: null,
+      ),
+    ).called(1);
+  });
 
   test('GivenAnEmptiedLink_WhenSaved_ThenItIsSentAsNull', () async {
     // Given
@@ -335,6 +425,7 @@ void main() {
     await controller.saveEmailLinks(
       emailVerificationUrl: '   ',
       passwordResetUrl: null,
+      registrationInvitationUrl: null,
     );
 
     // Then
@@ -358,6 +449,7 @@ void main() {
     await controller.saveEmailLinks(
       emailVerificationUrl: ' https://acme.example/verify-email ',
       passwordResetUrl: '   ',
+      registrationInvitationUrl: null,
     );
 
     // Then
@@ -387,6 +479,7 @@ void main() {
     await controller.saveEmailLinks(
       emailVerificationUrl: 'https://other.example/verify',
       passwordResetUrl: null,
+      registrationInvitationUrl: null,
     );
 
     // Then
@@ -414,6 +507,7 @@ void main() {
       await controller.saveEmailLinks(
         emailVerificationUrl: 'https://other.example/verify',
         passwordResetUrl: null,
+        registrationInvitationUrl: null,
       );
       expect(loaded().linksFailure, isNotNull);
 
@@ -421,6 +515,7 @@ void main() {
       await controller.saveEmailLinks(
         emailVerificationUrl: 'https://acme.example/verify-email',
         passwordResetUrl: null,
+        registrationInvitationUrl: null,
       );
 
       // Then
@@ -438,6 +533,7 @@ void main() {
     await controller.saveEmailLinks(
       emailVerificationUrl: null,
       passwordResetUrl: null,
+      registrationInvitationUrl: null,
     );
 
     // When

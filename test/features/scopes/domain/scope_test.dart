@@ -81,4 +81,21 @@ void main() {
       isFalse,
     );
   });
+
+  // FR-RG-06: the invitation link is the third of the scope's email links.
+  test('GivenOnlyAnInvitationLink_WhenAsked_ThenTheLinksAreCustom', () {
+    // Given
+    const scope = Scope(
+      id: 'x',
+      name: 'x',
+      description: '',
+      registrationInvitationUrl: 'https://acme.example/join',
+    );
+
+    // When
+    final custom = scope.hasCustomEmailLinks;
+
+    // Then
+    expect(custom, isTrue);
+  });
 }

@@ -7,27 +7,35 @@ import '../../../core/result/result.dart';
 import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/breakpoints.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../google_users/domain/google_user_repository.dart';
+import '../../registration/domain/registration_mode.dart';
 import '../domain/email_link.dart';
 import '../domain/scope.dart';
 import 'scope_sign_in_settings_controller.dart';
 
 /// The one-line state of a scope's ways in, for the scope detail's link to
-/// UI-31.
+/// UI-31: the registration mode reads as its label (UI-41).
 String signInSettingsSummary(Scope scope) => <String>[
   scope.googleSignInEnabled ? 'Google on' : 'Google off',
-  scope.selfRegistrationEnabled
-      ? 'Self-registration on'
-      : 'Self-registration off',
+  scope.registrationMode.label,
   scope.hasCustomEmailLinks ? 'Custom email links' : 'Default email links',
 ].join(' · ');
 
-/// UI-31 — how people get into one scope: Google Sign-In, self-registration,
-/// and where its emails send them.
+/// AF-41b — why Google Sign-In cannot be turned on: the API's own words.
+const String _googleBlockedByClosedReason =
+    "Open the scope's registration before enabling Google sign-in.";
+
+/// AF-41a — why the scope cannot be closed: the API's own words.
+const String _closedBlockedByGoogleReason =
+    'Turn off Google sign-in before closing registration.';
+
+/// UI-31 and UI-41 — how people get into one scope: Google Sign-In, its
+/// registration mode, and where its emails send them.
 class ScopeSignInSettingsScreen extends ConsumerStatefulWidget {
   const ScopeSignInSettingsScreen({required this.scopeId, super.key});
 
@@ -43,6 +51,7 @@ class _ScopeSignInSettingsScreenState
   var _formKey = GlobalKey<FormState>();
   final _verification = TextEditingController();
   final _reset = TextEditingController();
+  final _invitation = TextEditingController();
 
   /// The record the fields were last seeded from.
   Scope? _seeded;
@@ -63,6 +72,7 @@ class _ScopeSignInSettingsScreenState
   void dispose() {
     _verification.dispose();
     _reset.dispose();
+    _invitation.dispose();
     super.dispose();
   }
 
@@ -82,7 +92,8 @@ class _ScopeSignInSettingsScreenState
     final linksChanged =
         previous == null ||
         previous.emailVerificationUrl != scope.emailVerificationUrl ||
-        previous.passwordResetUrl != scope.passwordResetUrl;
+        previous.passwordResetUrl != scope.passwordResetUrl ||
+        previous.registrationInvitationUrl != scope.registrationInvitationUrl;
 
     if (!_editing || linksChanged) {
       _restore(scope);
@@ -92,6 +103,7 @@ class _ScopeSignInSettingsScreenState
   void _restore(Scope scope) {
     _verification.text = scope.emailVerificationUrl ?? '';
     _reset.text = scope.passwordResetUrl ?? '';
+    _invitation.text = scope.registrationInvitationUrl ?? '';
   }
 
   void _startEditing() {
@@ -125,7 +137,8 @@ class _ScopeSignInSettingsScreenState
   // sent.
   bool _differsFrom(Scope scope) =>
       normalizeEmailLink(_verification.text) != scope.emailVerificationUrl ||
-      normalizeEmailLink(_reset.text) != scope.passwordResetUrl;
+      normalizeEmailLink(_reset.text) != scope.passwordResetUrl ||
+      normalizeEmailLink(_invitation.text) != scope.registrationInvitationUrl;
 
   Future<void> _save() async {
     if (!validateAndReveal(_formKey)) {
@@ -135,6 +148,7 @@ class _ScopeSignInSettingsScreenState
     await _controller.saveEmailLinks(
       emailVerificationUrl: _verification.text,
       passwordResetUrl: _reset.text,
+      registrationInvitationUrl: _invitation.text,
     );
   }
 
@@ -175,10 +189,31 @@ class _ScopeSignInSettingsScreenState
     await _controller.setGoogleSignIn(enabled);
   }
 
-  /// AF-31f and AF-31g — opening without a verification link, and closing,
-  /// each ask first; a cancelled dialog sends nothing.
-  Future<void> _toggleSelfRegistration(Scope scope, bool enabled) async {
-    if (enabled && scope.emailVerificationUrl == null) {
+  /// UI-41 step 2 — closing, and opening self-registration without a
+  /// verification link, each ask first with UI-31's wording (AF-31f, AF-31g);
+  /// any other choice sends at once, and a cancelled dialog sends nothing
+  /// (AF-41d).
+  Future<void> _chooseMode(Scope scope, RegistrationMode mode) async {
+    if (mode == scope.registrationMode) {
+      return;
+    }
+
+    if (mode == RegistrationMode.closed) {
+      final confirmed = await showConfirm(
+        context: context,
+        title: 'Close registration?',
+        message:
+            'New sign-ups will be refused. People who have signed up but '
+            'have not yet followed the link in their email will not be able '
+            'to finish, and will need to sign up again once it reopens.',
+        confirmLabel: 'Close',
+      );
+
+      if (!confirmed || !mounted) {
+        return;
+      }
+    } else if (mode.opensSelfRegistration &&
+        scope.emailVerificationUrl == null) {
       final confirmed = await showConfirm(
         context: context,
         title: 'Open self-registration?',
@@ -193,23 +228,7 @@ class _ScopeSignInSettingsScreenState
       }
     }
 
-    if (!enabled) {
-      final confirmed = await showConfirm(
-        context: context,
-        title: 'Close self-registration?',
-        message:
-            'New sign-ups will be refused. People who have signed up but '
-            'have not yet followed the link in their email will not be able '
-            'to finish, and will need to sign up again once it reopens.',
-        confirmLabel: 'Close',
-      );
-
-      if (!confirmed || !mounted) {
-        return;
-      }
-    }
-
-    await _controller.setSelfRegistration(enabled);
+    await _controller.setRegistrationMode(mode);
   }
 
   @override
@@ -276,6 +295,15 @@ class _ScopeSignInSettingsScreenState
     final scope = state.scope;
     final locked = state.isBusy || state.isReadOnly;
     final editing = _editing && !state.isReadOnly;
+    // FR-RG-05: Google Sign-In and a Closed scope exclude each other. Only the
+    // change into the conflict is held back, so neither control can trap a
+    // scope in it.
+    final googleBlocked =
+        scope.registrationMode == RegistrationMode.closed &&
+        !scope.googleSignInEnabled;
+    final closedBlocked =
+        scope.googleSignInEnabled &&
+        scope.registrationMode != RegistrationMode.closed;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -309,11 +337,16 @@ class _ScopeSignInSettingsScreenState
                         subtitle: Text(
                           scope.googleSignInEnabled
                               ? 'People may sign in to this scope with Google.'
+                              : googleBlocked
+                              ? _googleBlockedByClosedReason
                               : 'Google sign-in is off for this scope.',
                         ),
                         value: scope.googleSignInEnabled,
-                        // AF-15c: disabled while a request is outstanding.
-                        onChanged: locked ? null : _toggleGoogleSignIn,
+                        // AF-15c: disabled while a request is outstanding;
+                        // AF-41b: and while the scope is Closed.
+                        onChanged: locked || googleBlocked
+                            ? null
+                            : _toggleGoogleSignIn,
                       ),
                       // AF-15a: the API's own strings, as returned.
                       if (state.googleSignInFailure
@@ -321,23 +354,28 @@ class _ScopeSignInSettingsScreenState
                         const SizedBox(height: 8),
                         ErrorBanner(failure: refusal),
                       ],
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Self-registration'),
-                        subtitle: const Text(
-                          'Lets people create their own account in this '
-                          "scope from your application's sign-up screen. "
-                          'Each one confirms by email before the account '
-                          'exists.',
-                        ),
-                        value: scope.selfRegistrationEnabled,
-                        onChanged: locked
+                      const SizedBox(height: 16),
+                      Text('Registration', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      _RegistrationModeChoice(
+                        selected: scope.registrationMode,
+                        closedBlocked: closedBlocked,
+                        onChosen: locked
                             ? null
-                            : (enabled) =>
-                                  _toggleSelfRegistration(scope, enabled),
+                            : (mode) => _chooseMode(scope, mode),
                       ),
-                      // AF-31c
-                      if (state.selfRegistrationFailure
+                      // AF-41a
+                      if (closedBlocked) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          _closedBlockedByGoogleReason,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      // AF-41c and AF-41e: the API's own strings.
+                      if (state.registrationModeFailure
                           case final refusal?) ...<Widget>[
                         const SizedBox(height: 8),
                         ErrorBanner(failure: refusal),
@@ -418,6 +456,24 @@ class _ScopeSignInSettingsScreenState
                             ).copyWith(helperMaxLines: 3),
                             validator: validateEmailLink,
                           ),
+                          const SizedBox(height: 16),
+                          // FR-RG-06
+                          TextFormField(
+                            controller: _invitation,
+                            readOnly: !editing,
+                            maxLength: emailLinkMaxLength,
+                            maxLengthEnforcement: MaxLengthEnforcement.none,
+                            keyboardType: TextInputType.url,
+                            decoration: recordFieldDecoration(
+                              context,
+                              label: 'Invitation link',
+                              editing: editing,
+                              helperText:
+                                  "Invitation emails. Leave empty to use Heimdall's "
+                                  'default.',
+                            ).copyWith(helperMaxLines: 3),
+                            validator: validateEmailLink,
+                          ),
                         ],
                       ),
                     ),
@@ -428,6 +484,85 @@ class _ScopeSignInSettingsScreenState
           ),
         ),
       ),
+    );
+  }
+}
+
+/// UI-41 step 1 — the four registration modes as one choice: a segmented
+/// control, each segment described in its tooltip and the chosen one's
+/// description beneath, when medium or expanded; a list of radio options,
+/// each with its description, when compact.
+class _RegistrationModeChoice extends StatelessWidget {
+  const _RegistrationModeChoice({
+    required this.selected,
+    required this.closedBlocked,
+    required this.onChosen,
+  });
+
+  /// The mode the API last confirmed.
+  final RegistrationMode selected;
+
+  /// AF-41a — Closed may not be chosen while Google Sign-In is on.
+  final bool closedBlocked;
+
+  /// `null` while nothing may be chosen: a request is outstanding, or the
+  /// scope is read-only.
+  final ValueChanged<RegistrationMode>? onChosen;
+
+  bool _enabled(RegistrationMode mode) =>
+      onChosen != null && !(closedBlocked && mode == RegistrationMode.closed);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chosen = onChosen;
+
+    if (context.breakpoint == Breakpoint.compact) {
+      return RadioGroup<RegistrationMode>(
+        groupValue: selected,
+        onChanged: (mode) {
+          if (mode != null && chosen != null) {
+            chosen(mode);
+          }
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (final mode in RegistrationMode.values)
+              RadioListTile<RegistrationMode>(
+                value: mode,
+                enabled: _enabled(mode),
+                contentPadding: EdgeInsets.zero,
+                title: Text(mode.label),
+                subtitle: Text(mode.description),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SegmentedButton<RegistrationMode>(
+          segments: <ButtonSegment<RegistrationMode>>[
+            for (final mode in RegistrationMode.values)
+              ButtonSegment<RegistrationMode>(
+                value: mode,
+                label: Text(mode.label),
+                tooltip: mode.description,
+                enabled: _enabled(mode),
+              ),
+          ],
+          selected: <RegistrationMode>{selected},
+          showSelectedIcon: false,
+          onSelectionChanged: chosen == null
+              ? null
+              : (selection) => chosen(selection.single),
+        ),
+        const SizedBox(height: 8),
+        Text(selected.description, style: theme.textTheme.bodyMedium),
+      ],
     );
   }
 }

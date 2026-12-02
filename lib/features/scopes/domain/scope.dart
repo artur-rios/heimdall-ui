@@ -73,16 +73,18 @@ class Scope {
 
   int get ownerCount => ownerIds.length;
 
-  /// Whether either email link overrides Heimdall's default.
+  /// Whether any of the three email links overrides Heimdall's default.
   bool get hasCustomEmailLinks =>
-      emailVerificationUrl != null || passwordResetUrl != null;
+      emailVerificationUrl != null ||
+      passwordResetUrl != null ||
+      registrationInvitationUrl != null;
 
   /// This scope, with the privacy settings of [other].
   ///
-  /// The update, Google Sign-In, self-registration and email-links endpoints
-  /// answer with outputs that do not carry those settings, so the record the
-  /// API returns from them is merged with the one already known rather than
-  /// read as having none.
+  /// The update, Google Sign-In, self-registration, registration-mode and
+  /// email-links endpoints answer with outputs that do not carry those
+  /// settings, so the record the API returns from them is merged with the one
+  /// already known rather than read as having none.
   Scope withPrivacySettingsOf(Scope other) => Scope(
     id: id,
     name: name,
