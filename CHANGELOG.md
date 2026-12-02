@@ -24,17 +24,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   complete. An invitation link's `code` prefills the form once and is removed from the address bar. The sign-in screen
   offers "Have an invitation? Create an account" where the scope accepts invitations, and shows "Your account is
   ready. You can sign in now." after a sign-up (#227).
-- UI-44, the first administrator's sign-up by invitation at `/admin-sign-up`, "Create your administrator account",
-  with no Google sign-up and "Sign-up is closed." while Heimdall is Closed (#227).
+- UI-44, an administrator's sign-up by Heimdall invitation at `/admin-sign-up` (the first System Admin is seeded),
+  "Create your administrator account", with no Google sign-up and "Sign-up is closed." while Heimdall is Closed
+  (#227).
 
 ### Changed
 
 - A scope's sign-in settings choose its registration mode — Closed, Invite only, Open with invites or Open without
   invites — instead of the self-registration switch, and also set the scope's invitation link. A change that stops
   self-registration or invitations asks first and says what stops: sign-ups not yet confirmed, pending invitations,
-  or both. Google sign-in cannot be on while the scope is Closed, nor Closed while it is on. A scope from an older API that does not send
-  `registrationMode` is shown as Open without invites when its self-registration flag is on and as Closed otherwise
-  (#227).
+  or both; after a conflict the scope is read again. Google sign-in cannot be on while the scope is Closed, nor
+  Closed while it is on. A scope from an older API that does not send `registrationMode` is shown as Open without
+  invites when its self-registration flag is on and as Closed otherwise (#227).
 - The generated API client is regenerated for heimdall-api #316 (registration invitations, registration modes and
   `GET /api/about`) (#227).
 - Flutter 3.47.7 → 3.50.1 (Dart 3.13.5 → 3.14.0) in CI, the container image and the Windows release workflow. The

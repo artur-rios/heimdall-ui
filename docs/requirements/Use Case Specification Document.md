@@ -1907,9 +1907,9 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
 - **AF-41b — Closed, Google refused.** While the scope is Closed, the **Google Sign-In** switch is
   disabled with the reason "Open the scope's registration before enabling Google sign-in."
 - **AF-41c — Conflict.** The API answers `409` to a mode or Google change (the state moved under the
-  user). The API's message is shown, and the client reads the scope again (`GET /api/scopes/{id}`), the
-  controls still waiting, so the mode and the Google switch show its current state; if it cannot be
-  read, they keep the state last confirmed.
+  user). The API's message is shown, and the client reads the scope again
+  (`GET /api/scopes/{id}`), the controls still waiting, so the mode and the Google switch show its
+  current state; if it cannot be read, they keep the state last confirmed.
 - **AF-41d — Cancelled.** Dismissing a confirmation sends nothing.
 - **AF-41e — Other failure.** The API's errors are shown in a banner; the control keeps the
   confirmed mode. A `403` is the refusal of UI-31's flows: the forbidden state.
@@ -1990,8 +1990,10 @@ disables the send form (FR-RG-09), and the list still shows the invitations it h
 - **AF-42f — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09);
   nothing is sent.
 - **AF-42g — Per-address outcomes.** `AlreadyRegistered`, `CoolingDown` and `Invalid` addresses are
-  reported beside the `Sent` ones; none of them is an error banner, and the send form keeps its
-  text so the user can correct and send again.
+  reported beside the `Sent` ones; none of them is an error banner. The **Email addresses** field
+  drops the `Sent` addresses, so a second send does not invite them again, and keeps the rest, one
+  per line, so the user can correct them and send again; it is emptied when every address was sent,
+  and keeps its text as typed when none was.
 - **AF-42h — Revoke conflict.** The API answers `409` to a revoke (the invitation was used, expired
   or revoked meanwhile): its message is shown and the list reloads, showing the true status.
 - **AF-42i — Revoke not found.** A `404` shows the API's message and the list reloads.
@@ -2054,9 +2056,11 @@ build or the address names, read from the scope source as `/login` reads it.
   (FR-UX-09).
 - **AF-43f — Transport failure.** "Could not reach the API. Check your connection and try again."
   with the form's input kept.
-- **AF-43g — Google sign-up.** Where the scope has Google sign-in on, the page offers it; the code
-  typed in the field goes with the Google ID token (`invitationCode` of the Google exchange, UC-25).
-  A refusal of the code is shown as in AF-43c. An existing Google user signs in as before.
+- **AF-43g — Google sign-up.** The page offers Google sign-up whenever the build is configured for
+  Google sign-in and the platform supports it, as `/login` does, whether or not the scope has Google
+  sign-in on: the API's answer decides. The code typed in the field goes with the Google ID token
+  (`invitationCode` of the Google exchange, UC-25). A refusal, of the code or of Google sign-in for
+  the scope, is shown as in AF-43c. An existing Google user signs in as before.
 - **AF-43h — Code prefilled once.** The prefilled code shows once; navigating away and back without
   the link leaves the field empty.
 
