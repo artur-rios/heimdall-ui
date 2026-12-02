@@ -1855,7 +1855,10 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
 **Main flow — a scope**
 
 1. The user opens **Sign-in & sign-up**. The **Ways in** card shows the four modes as one choice,
-   each with its label and a description, the confirmed mode selected: a segmented control when
+   each with its label and description, the confirmed mode selected (Closed: "Only the scope's owners
+   add people."; Invite only: "People join with an invitation code."; Open with invites: "Anyone can
+   sign up, and invitation codes also work."; Open without invites: "Anyone can sign up; invitations
+   are off."): a segmented control when
    medium or expanded, a list of radio options when compact. The **Google Sign-In** switch (UI-15)
    stays beside it.
 2. The user chooses a mode. Choosing **Closed** asks first, with the confirmation that closing
@@ -1926,9 +1929,10 @@ or has invitations to show.
 3. The user chooses **Send invitations**. The client calls
    `POST /api/scopes/{id}/registration-invitations` or `POST /api/system/registration-invitations`
    with `{ emails, lifetimeInSeconds }`, once however often the control is tapped.
-4. The screen shows one row per address, in the order given, with its outcome: **Sent** (with the
-   invitation's expiry), **AlreadyRegistered**, **CoolingDown** or **Invalid**, each in words the
-   user can read, the API's own outcome name being the key. Only **Sent** addresses receive an email.
+4. The screen shows one row per address, in the order given, with its outcome label: `Sent` reads
+   "Sent" (with the invitation's expiry), `AlreadyRegistered` reads "Already registered",
+   `CoolingDown` reads "Sent recently — try again in a few minutes", and `Invalid` reads "Not a valid
+   address". Only `Sent` addresses receive an email.
 5. When at least one address was **Sent**, the list below reloads.
 
 **Main flow — list and revoke**
@@ -1953,9 +1957,10 @@ or has invitations to show.
   addresses at a time." before any request is sent.
 - **AF-42c — Custom validity out of range.** A custom number of hours below 1 or above 720, or not a
   whole number, is refused with "Between 1 and 720 hours." before any request is sent.
-- **AF-42d — Mode does not accept invitations.** The form is disabled and says "This scope isn't
-  accepting invitations. Change its registration mode first." For Heimdall the text reads the same
-  with "Heimdall" for "This scope". The list still shows.
+- **AF-42d — Mode does not accept invitations.** The form is disabled. For a scope it says "This
+  scope isn't accepting invitations. Change its registration mode first."; for Heimdall the text
+  differs from the scope's and reads "Heimdall isn't accepting invitations. Set Heimdall sign-up to
+  Invite only first." The list still shows.
 - **AF-42e — Conflict on send.** The API answers `409` "Registration here doesn't accept
   invitations." (the mode changed meanwhile); its message is shown and nothing is listed as sent.
 - **AF-42f — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09);
@@ -1977,7 +1982,7 @@ or has invitations to show.
 ### UI-43: Sign up to a scope by invitation
 
 **Actor:** Anonymous
-**Traces to:** UC-67 (Check an Invitation Code), UC-68 (Register by Invitation), UC-25 (Google Sign-In: sign-up with a code)
+**Traces to:** UC-67 (Check an Invitation Code), UC-68 (Register by Invitation), UC-25 (Sign Up / Sign In via Google)
 **Precondition:** The visitor holds an invitation code sent to their address. The scope is the one the
 build or the address names, read from the scope source as `/login` reads it.
 
