@@ -1906,8 +1906,9 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
 **Actor:** System Admin, Scope Admin (owning the scope)
 **Traces to:** UC-64 (Send Registration Invitations), UC-65 (List Registration Invitations), UC-66 (Revoke a Registration Invitation)
 **Precondition:** The user may manage the target: for a scope, a System Admin or an owning Scope Admin;
-for Heimdall, a System Admin. The screen is offered only where the target's mode accepts invitations
-or has invitations to show.
+for Heimdall, a System Admin. The screen is offered whenever the user may manage the target (for a scope, while
+it is not read-only), whatever its mode; when the mode does not accept invitations, the screen says so and
+disables the send form (FR-RG-09), and the list still shows the invitations it has.
 
 **Placement**
 

@@ -368,11 +368,11 @@ the board is where an item's status changes as it moves.
 
 | Use case | Status | Issue |
 | --- | --- | --- |
-| UI-40: About | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
-| UI-41: Registration settings | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
-| UI-42: Registration invitations | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
-| UI-43: Sign up to a scope by invitation | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
-| UI-44: Sign up to Heimdall by invitation | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-40: About | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-41: Registration settings | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-42: Registration invitations | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-43: Sign up to a scope by invitation | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-44: Sign up to Heimdall by invitation | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
 
 ### Platform
 

@@ -7,8 +7,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- UI-40, About: an **About** screen at `/about`, last in the navigation, for every role and also signed out (without
+  the shell) and in a restricted session. It shows the application's version, the API's (read from `GET /api/about`;
+  "API version unavailable" when it cannot be read, the rest unaffected), the author, **Support the project** and
+  **Documentation**, whose links open in the browser (#227).
+- UI-41, a **System settings** destination for System Admins at `/system-settings`, where Heimdall's own sign-up is
+  set to Closed or Invite only (`GET` and `PUT /api/system/registration-mode`), with a link to Heimdall's invitations
+  (#227).
+- UI-42, registration invitations: an **Invitations** sub-page for a scope (`/scopes/:scopeId/invitations`, linked from
+  the scope's page to its owners and System Admins) and one for Heimdall (`/system-settings/invitations`). They send
+  invitations to 1 to 50 addresses at a time with a chosen validity and show each address's outcome, list the
+  invitations with a status filter and revoke pending ones after confirming (#227).
+- UI-43, sign-up by invitation at `/sign-up`: name, email, password and an invitation code, checked as soon as it is
+  complete. An invitation link's `code` prefills the form once and is removed from the address bar. The sign-in screen
+  offers "Have an invitation? Create an account" where the scope accepts invitations, and shows "Your account is
+  ready. You can sign in now." after a sign-up (#227).
+- UI-44, the first administrator's sign-up by invitation at `/admin-sign-up`, "Create your administrator account",
+  with no Google sign-up and "Sign-up is closed." while Heimdall is Closed (#227).
+
 ### Changed
 
+- A scope's sign-in settings choose its registration mode — Closed, Invite only, Open with invites or Open without
+  invites — instead of the self-registration switch, and also set the scope's invitation link. Google sign-in cannot
+  be on while the scope is Closed, nor Closed while it is on. A scope from an older API that does not send
+  `registrationMode` is shown as Open without invites when its self-registration flag is on and as Closed otherwise
+  (#227).
+- The generated API client is regenerated for heimdall-api #316 (registration invitations, registration modes and
+  `GET /api/about`) (#227).
 - Flutter 3.47.7 → 3.50.1 (Dart 3.13.5 → 3.14.0) in CI, the container image and the Windows release workflow. The
   SDK constraint stays `^3.13.5`. Flutter 3.50 deprecates `package:flutter/material.dart` in favour of the
   `material_ui` package, so the application depends on `material_ui` directly (1.8.0 → 1.11.0, until now only
