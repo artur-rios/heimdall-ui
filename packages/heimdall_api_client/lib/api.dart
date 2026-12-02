@@ -5,6 +5,7 @@ import 'package:dio/dio.dart' as transport;
 import 'exports.dart'
     as clients
     show
+        AboutClient,
         ApplicationClient,
         ApplicationCredentialClient,
         ApplicationTokenClient,
@@ -13,10 +14,12 @@ import 'exports.dart'
         GoogleUserClient,
         HealthCheckClient,
         PersonClient,
+        RegistrationInvitationClient,
         ScopeClient,
         ScopeInvitationClient,
         ScopePermissionClient,
-        SigningKeysClient;
+        SigningKeysClient,
+        SystemClient;
 
 export 'exports.dart';
 
@@ -33,6 +36,7 @@ final class Api {
   Api(this._client);
   final transport.Dio _client;
 
+  late final clients.AboutClient about = clients.AboutClient(_client);
   late final clients.ApplicationClient application = clients.ApplicationClient(
     _client,
   );
@@ -49,6 +53,8 @@ final class Api {
     _client,
   );
   late final clients.PersonClient person = clients.PersonClient(_client);
+  late final clients.RegistrationInvitationClient registrationInvitation =
+      clients.RegistrationInvitationClient(_client);
   late final clients.ScopeClient scope = clients.ScopeClient(_client);
   late final clients.ScopeInvitationClient scopeInvitation =
       clients.ScopeInvitationClient(_client);
@@ -57,4 +63,5 @@ final class Api {
   late final clients.SigningKeysClient signingKeys = clients.SigningKeysClient(
     _client,
   );
+  late final clients.SystemClient system = clients.SystemClient(_client);
 }

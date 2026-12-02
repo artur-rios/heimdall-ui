@@ -28,7 +28,7 @@ _$CreateScopeCommandOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : CreateScopeCommandOutput.fromJson(
+        : CreateScopeCommandOutput$Response.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

@@ -1,3 +1,5 @@
+import '../../registration/domain/registration_mode.dart';
+
 /// A scope as the API describes one.
 ///
 /// The generated output makes every field nullable because one shape serves
@@ -10,8 +12,10 @@ class Scope {
     required this.description,
     this.googleSignInEnabled = false,
     this.selfRegistrationEnabled = false,
+    this.registrationMode = RegistrationMode.closed,
     this.emailVerificationUrl,
     this.passwordResetUrl,
+    this.registrationInvitationUrl,
     this.defaultLegalBasis,
     this.privacyNoticeUri,
     this.isDeleted = false,
@@ -28,9 +32,12 @@ class Scope {
   /// on UI-31's screen.
   final bool googleSignInEnabled;
 
-  /// Whether people may create their own account in this scope (UC-47).
-  /// UI-31 toggles it.
+  /// Whether people may create their own account in this scope (UC-47), as
+  /// the API reports it: it follows from [registrationMode].
   final bool selfRegistrationEnabled;
+
+  /// How people join this scope (FR-RG-04). UI-41 sets it.
+  final RegistrationMode registrationMode;
 
   /// Where this scope's verification and sign-up confirmation emails link to,
   /// or `null` for Heimdall's default. UI-31 sets it.
@@ -39,6 +46,10 @@ class Scope {
   /// Where this scope's password-reset emails link to, or `null` for
   /// Heimdall's default. UI-31 sets it.
   final String? passwordResetUrl;
+
+  /// Where this scope's invitation emails link to, or `null` for Heimdall's
+  /// sign-up page (FR-RG-06).
+  final String? registrationInvitationUrl;
 
   /// The lawful basis the scope processes its users' data on, as the API's
   /// `LegalBases` value, or `null` for the deployment default (NFR-23).
@@ -78,8 +89,10 @@ class Scope {
     description: description,
     googleSignInEnabled: googleSignInEnabled,
     selfRegistrationEnabled: selfRegistrationEnabled,
+    registrationMode: registrationMode,
     emailVerificationUrl: emailVerificationUrl,
     passwordResetUrl: passwordResetUrl,
+    registrationInvitationUrl: registrationInvitationUrl,
     defaultLegalBasis: other.defaultLegalBasis,
     privacyNoticeUri: other.privacyNoticeUri,
     isDeleted: isDeleted,
@@ -88,18 +101,21 @@ class Scope {
     updatedAt: updatedAt,
   );
 
-  /// This scope, with the self-registration state of [other].
+  /// This scope, with the self-registration state and registration mode of
+  /// [other].
   ///
-  /// The Google Sign-In endpoint's output does not carry it, so its answer is
-  /// merged with the scope already known rather than read as "closed".
+  /// An older API's Google Sign-In endpoint does not carry them, so its answer
+  /// is merged with the scope already known rather than read as "closed".
   Scope withSelfRegistrationOf(Scope other) => Scope(
     id: id,
     name: name,
     description: description,
     googleSignInEnabled: googleSignInEnabled,
     selfRegistrationEnabled: other.selfRegistrationEnabled,
+    registrationMode: other.registrationMode,
     emailVerificationUrl: emailVerificationUrl,
     passwordResetUrl: passwordResetUrl,
+    registrationInvitationUrl: registrationInvitationUrl,
     defaultLegalBasis: defaultLegalBasis,
     privacyNoticeUri: privacyNoticeUri,
     isDeleted: isDeleted,

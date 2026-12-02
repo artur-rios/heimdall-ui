@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_api_client/api.dart';
 import 'package:heimdall_ui/core/result/result.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:heimdall_ui/features/scopes/data/scope_repository_impl.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 
@@ -404,6 +405,7 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: 'https://acme.example/verify-email',
         passwordResetUrl: null,
+        registrationInvitationUrl: null,
       );
 
       // Then
@@ -430,6 +432,7 @@ void main() {
       id: 'scope-1',
       emailVerificationUrl: 'nope',
       passwordResetUrl: null,
+      registrationInvitationUrl: null,
     );
 
     // Then
@@ -450,6 +453,7 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: null,
         passwordResetUrl: null,
+        registrationInvitationUrl: null,
       );
 
       // Then
@@ -1601,6 +1605,7 @@ void main() {
           id: 'scope-1',
           emailVerificationUrl: 'https://acme.example/verify-email',
           passwordResetUrl: 'https://acme.example/password-reset',
+          registrationInvitationUrl: null,
         );
 
     test('GivenEmailLinks_WhenSet_ThenTheyArePutToTheScope', () async {
@@ -1886,5 +1891,307 @@ void main() {
       // Then
       expect(result.failureOrNull?.kind, FailureKind.network);
     });
+  });
+
+  group('registration mode', () {
+    // SetScopeRegistrationModeCommandOutput: the scope's sign-in settings,
+    // without `isDeleted` or the privacy settings.
+    const modeSetFields = <String, dynamic>{
+      'id': 'scope-1',
+      'name': 'Acme',
+      'description': 'The first tenant',
+      'googleSignInEnabled': false,
+      'selfRegistrationEnabled': false,
+      'registrationMode': 'InviteOnly',
+      'emailVerificationUrl': null,
+      'passwordResetUrl': null,
+      'registrationInvitationUrl': 'https://acme.example/join',
+      'ownerIds': <String>['person-1'],
+      'createdAt': '2026-01-02T03:04:05.000Z',
+      'updatedAt': '2026-02-03T04:05:06.000Z',
+    };
+
+    const modeSet = StubAnswer(
+      status: 200,
+      body: <String, dynamic>{
+        'success': true,
+        'errors': <String>[],
+        'data': modeSetFields,
+      },
+    );
+
+    StubAnswer scopeWithMode(String? mode, {bool selfRegistration = false}) =>
+        StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              ...everyField,
+              'selfRegistrationEnabled': selfRegistration,
+              'registrationMode': ?mode,
+              'registrationInvitationUrl': 'https://globex.example/join',
+            },
+          },
+        );
+
+    test(
+      'GivenAScopeWithAMode_WhenRead_ThenTheModeAndInvitationLinkAreMapped',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          scopeWithMode('OpenWithInvites', selfRegistration: true),
+        );
+
+        // When
+        final result = await repository.getById('scope-9');
+
+        // Then
+        final scope = result.valueOrNull!;
+        expect(scope.registrationMode, RegistrationMode.openWithInvites);
+        expect(scope.selfRegistrationEnabled, isTrue);
+        expect(scope.registrationInvitationUrl, 'https://globex.example/join');
+      },
+    );
+
+    test('GivenEachWireMode_WhenRead_ThenItMapsToItsDomainMode', () async {
+      const wire = <String, RegistrationMode>{
+        'Closed': RegistrationMode.closed,
+        'InviteOnly': RegistrationMode.inviteOnly,
+        'OpenWithInvites': RegistrationMode.openWithInvites,
+        'OpenWithoutInvites': RegistrationMode.openWithoutInvites,
+      };
+
+      for (final MapEntry(key: value, value: mode) in wire.entries) {
+        // Given
+        final repository = repositoryAnswering(scopeWithMode(value));
+
+        // When
+        final result = await repository.getById('scope-9');
+
+        // Then
+        expect(result.valueOrNull?.registrationMode, mode, reason: value);
+      }
+    });
+
+    test(
+      'GivenAnUnknownMode_WhenRead_ThenAnUnexpectedResponseIsReturned',
+      () async {
+        // Given
+        final repository = repositoryAnswering(scopeWithMode('Lottery'));
+
+        // When
+        final result = await repository.getById('scope-9');
+
+        // Then
+        expect(result.isSuccess, isFalse);
+        expect(result.failureOrNull!.errors, <String>[
+          kUnexpectedResponseMessage,
+        ]);
+      },
+    );
+
+    test(
+      'GivenAnUnknownModeInAList_WhenListed_ThenAnUnexpectedResponseIsReturned',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          const StubAnswer(
+            status: 200,
+            body: <String, dynamic>{
+              'success': true,
+              'data': <Map<String, dynamic>>[
+                <String, dynamic>{...everyField, 'registrationMode': 'Lottery'},
+              ],
+              'pageNumber': 1,
+              'pageSize': 20,
+              'totalItems': 1,
+              'totalPages': 1,
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.list();
+
+        // Then
+        expect(result.failureOrNull!.errors, <String>[
+          kUnexpectedResponseMessage,
+        ]);
+      },
+    );
+
+    // An API from before registration modes sends only the flag.
+    test(
+      'GivenNoModeAndOpenSelfRegistration_WhenRead_ThenItIsOpenWithoutInvites',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          scopeWithMode(null, selfRegistration: true),
+        );
+
+        // When
+        final result = await repository.getById('scope-9');
+
+        // Then
+        expect(
+          result.valueOrNull?.registrationMode,
+          RegistrationMode.openWithoutInvites,
+        );
+      },
+    );
+
+    test('GivenNoModeAndNoSelfRegistration_WhenRead_ThenItIsClosed', () async {
+      // Given
+      final repository = repositoryAnswering(scopeWithMode(null));
+
+      // When
+      final result = await repository.getById('scope-9');
+
+      // Then
+      expect(result.valueOrNull?.registrationMode, RegistrationMode.closed);
+    });
+
+    test('GivenAMode_WhenSet_ThenItsWireValueIsPutToTheScope', () async {
+      // Given
+      final repository = repositoryAnswering(modeSet);
+
+      // When
+      await repository.setRegistrationMode(
+        id: 'scope-1',
+        mode: RegistrationMode.inviteOnly,
+      );
+
+      // Then
+      expect(adapter.methods.single, 'PUT');
+      expect(adapter.paths.single, '/api/scopes/scope-1/registration-mode');
+      expect(adapter.requests.single, <String, dynamic>{'mode': 'InviteOnly'});
+    });
+
+    test('GivenEachMode_WhenSet_ThenTheApiNameTravels', () async {
+      const wire = <RegistrationMode, String>{
+        RegistrationMode.closed: 'Closed',
+        RegistrationMode.inviteOnly: 'InviteOnly',
+        RegistrationMode.openWithInvites: 'OpenWithInvites',
+        RegistrationMode.openWithoutInvites: 'OpenWithoutInvites',
+      };
+
+      for (final MapEntry(key: mode, value: value) in wire.entries) {
+        // Given
+        final repository = repositoryAnswering(modeSet);
+
+        // When
+        await repository.setRegistrationMode(id: 'scope-1', mode: mode);
+
+        // Then
+        expect(adapter.requests.single, <String, dynamic>{'mode': value});
+      }
+    });
+
+    test('GivenAnAnswer_WhenModeSet_ThenTheScopeIsMapped', () async {
+      // Given
+      final repository = repositoryAnswering(modeSet);
+
+      // When
+      final result = await repository.setRegistrationMode(
+        id: 'scope-1',
+        mode: RegistrationMode.inviteOnly,
+      );
+
+      // Then
+      final scope = result.valueOrNull!;
+      expect(scope.id, 'scope-1');
+      expect(scope.name, 'Acme');
+      expect(scope.registrationMode, RegistrationMode.inviteOnly);
+      expect(scope.selfRegistrationEnabled, isFalse);
+      expect(scope.registrationInvitationUrl, 'https://acme.example/join');
+      expect(scope.ownerIds, <String>['person-1']);
+      expect(scope.updatedAt, DateTime.utc(2026, 2, 3, 4, 5, 6));
+    });
+
+    test(
+      'GivenGoogleSignInOn_WhenClosed_ThenTheConflictCarriesTheApiErrors',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          const StubAnswer(
+            status: 409,
+            body: <String, dynamic>{
+              'success': false,
+              'errors': <String>[
+                'Turn off Google sign-in before closing registration.',
+              ],
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.setRegistrationMode(
+          id: 'scope-1',
+          mode: RegistrationMode.closed,
+        );
+
+        // Then
+        expect(result.failureOrNull!.kind, FailureKind.conflict);
+        expect(result.failureOrNull!.errors, <String>[
+          'Turn off Google sign-in before closing registration.',
+        ]);
+      },
+    );
+
+    test('GivenAnUnknownModeInTheAnswer_WhenSet_ThenAnUnexpectedResponseIsReturned', () async {
+      // Given
+      final repository = repositoryAnswering(
+        StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            // Not const: the spread's mode is replaced.
+            'data': <String, dynamic>{...modeSetFields}
+              ..['registrationMode'] = 'Lottery',
+          },
+        ),
+      );
+
+      // When
+      final result = await repository.setRegistrationMode(
+        id: 'scope-1',
+        mode: RegistrationMode.inviteOnly,
+      );
+
+      // Then
+      expect(result.failureOrNull!.errors, <String>[
+        kUnexpectedResponseMessage,
+      ]);
+    });
+
+    test(
+      'GivenAnInvitationLink_WhenEmailLinksSet_ThenItTravelsWithTheOthers',
+      () async {
+        // Given
+        final repository = repositoryAnswering(modeSet);
+
+        // When
+        final result = await repository.setEmailLinks(
+          id: 'scope-1',
+          emailVerificationUrl: null,
+          passwordResetUrl: null,
+          registrationInvitationUrl: 'https://acme.example/join',
+        );
+
+        // Then
+        expect(adapter.paths.single, '/api/scopes/scope-1/email-links');
+        expect(adapter.requests.single, <String, dynamic>{
+          'registrationInvitationUrl': 'https://acme.example/join',
+        });
+        expect(
+          result.valueOrNull?.registrationInvitationUrl,
+          'https://acme.example/join',
+        );
+        expect(
+          result.valueOrNull?.registrationMode,
+          RegistrationMode.inviteOnly,
+        );
+      },
+    );
   });
 }

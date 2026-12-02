@@ -156,6 +156,11 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
         id: arg,
         emailVerificationUrl: verification,
         passwordResetUrl: reset,
+        // The API replaces all three links at once; the invitation link is
+        // sent back as it stands until this screen edits it too.
+        registrationInvitationUrl: current is SignInSettingsLoaded
+            ? current.scope.registrationInvitationUrl
+            : null,
       ),
       merge: (answer, known) => answer.withPrivacySettingsOf(known),
     );

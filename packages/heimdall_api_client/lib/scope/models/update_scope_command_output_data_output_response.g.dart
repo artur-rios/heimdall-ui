@@ -28,7 +28,7 @@ _$UpdateScopeCommandOutputDataOutput$ResponseFromJson(
     success: json['success'] as bool?,
     data: json['data'] == null
         ? null
-        : UpdateScopeCommandOutput.fromJson(
+        : UpdateScopeCommandOutput$Response.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

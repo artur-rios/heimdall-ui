@@ -2,7 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
-import 'scope_output.dart';
+import 'scope_output_request.dart';
 
 part 'scope_output_data_output_request.g.dart';
 
@@ -41,7 +41,7 @@ class ScopeOutputDataOutput$Request {
   final DateTime? timestamp;
 
   @JsonKey(includeIfNull: false)
-  final ScopeOutput? data;
+  final ScopeOutput$Request? data;
 
   static DateTime? _read_timestamp(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

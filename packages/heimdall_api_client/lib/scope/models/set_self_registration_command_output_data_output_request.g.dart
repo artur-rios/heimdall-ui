@@ -28,7 +28,7 @@ _$SetSelfRegistrationCommandOutputDataOutput$RequestFromJson(
         ),
     data: json['data'] == null
         ? null
-        : SetSelfRegistrationCommandOutput.fromJson(
+        : SetSelfRegistrationCommandOutput$Request.fromJson(
             json['data'] as Map<String, dynamic>,
           ),
   );

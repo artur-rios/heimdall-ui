@@ -159,6 +159,7 @@ void main() {
         id: any(named: 'id'),
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
+        registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
       ),
     ).thenAnswer((_) async => result);
   }
@@ -588,6 +589,7 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: 'https://acme.example/verify-email',
         passwordResetUrl: 'https://acme.example/password-reset',
+        registrationInvitationUrl: null,
       ),
     ).called(1);
     expect(find.text('Saved.'), findsOneWidget);
@@ -620,6 +622,7 @@ void main() {
         id: any(named: 'id'),
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
+        registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
       ),
     );
   });
@@ -651,6 +654,7 @@ void main() {
         id: any(named: 'id'),
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
+        registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
       ),
     );
   });

@@ -10,10 +10,13 @@ part 'register_command_output.g.dart';
   disallowUnrecognizedKeys: true,
 )
 class RegisterCommandOutput {
-  const RegisterCommandOutput();
+  const RegisterCommandOutput({this.personId});
 
   factory RegisterCommandOutput.fromJson(Map<String, Object?> json) =>
       _$RegisterCommandOutputFromJson(json);
+
+  @JsonKey(includeIfNull: false)
+  final String? personId;
 
   Map<String, Object?> toJson() => _$RegisterCommandOutputToJson(this);
 }

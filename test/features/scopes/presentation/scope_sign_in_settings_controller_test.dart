@@ -102,6 +102,7 @@ void main() {
         id: any(named: 'id'),
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
+        registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
       ),
     ).thenAnswer((_) async => result);
   }
@@ -281,10 +282,47 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: 'https://acme.example/verify-email',
         passwordResetUrl: 'https://acme.example/password-reset',
+        registrationInvitationUrl: null,
       ),
     ).called(1);
     expect(loaded().linksSaved, isTrue);
   });
+
+  // The API replaces all three links at once, so the invitation link this
+  // screen does not edit yet goes back as the API holds it.
+  test(
+    'GivenAnInvitationLink_WhenTheOtherLinksAreSaved_ThenItIsSentBackUnchanged',
+    () async {
+      // Given
+      const withInvitationLink = Scope(
+        id: 'scope-1',
+        name: 'Acme',
+        description: 'The first tenant',
+        emailVerificationUrl: 'https://acme.example/verify-email',
+        registrationInvitationUrl: 'https://acme.example/join',
+      );
+      answerGetWith(const Success<Scope>(withInvitationLink));
+      answerLinksWith(const Success<Scope>(withInvitationLink));
+      final controller = controllerUnderTest();
+      await controller.load();
+
+      // When
+      await controller.saveEmailLinks(
+        emailVerificationUrl: 'https://acme.example/verify-email',
+        passwordResetUrl: 'https://acme.example/password-reset',
+      );
+
+      // Then
+      verify(
+        () => repository.setEmailLinks(
+          id: 'scope-1',
+          emailVerificationUrl: 'https://acme.example/verify-email',
+          passwordResetUrl: 'https://acme.example/password-reset',
+          registrationInvitationUrl: 'https://acme.example/join',
+        ),
+      ).called(1);
+    },
+  );
 
   test('GivenAnEmptiedLink_WhenSaved_ThenItIsSentAsNull', () async {
     // Given
@@ -305,6 +343,7 @@ void main() {
         id: 'scope-1',
         emailVerificationUrl: null,
         passwordResetUrl: null,
+        registrationInvitationUrl: null,
       ),
     ).called(1);
   });
@@ -327,6 +366,7 @@ void main() {
         id: any(named: 'id'),
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
+        registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
       ),
     );
   });

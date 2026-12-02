@@ -45,7 +45,7 @@ _$ScopeOutputPaginatedOutput$ResponseFromJson(Map<String, dynamic> json) {
     ),
     success: json['success'] as bool?,
     data: (json['data'] as List<dynamic>?)
-        ?.map((e) => ScopeOutput.fromJson(e as Map<String, dynamic>))
+        ?.map((e) => ScopeOutput$Response.fromJson(e as Map<String, dynamic>))
         .toList(),
     pageNumber: ScopeOutputPaginatedOutput$Response._read_pageNumber(
       json['pageNumber'],

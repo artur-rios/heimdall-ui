@@ -11,11 +11,16 @@ SetScopeEmailLinksCommand _$SetScopeEmailLinksCommandFromJson(
 ) {
   $checkKeys(
     json,
-    allowedKeys: const ['emailVerificationUrl', 'passwordResetUrl'],
+    allowedKeys: const [
+      'emailVerificationUrl',
+      'passwordResetUrl',
+      'registrationInvitationUrl',
+    ],
   );
   return SetScopeEmailLinksCommand(
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
+    registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
   );
 }
 
@@ -24,4 +29,5 @@ Map<String, dynamic> _$SetScopeEmailLinksCommandToJson(
 ) => <String, dynamic>{
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
+  'registrationInvitationUrl': ?instance.registrationInvitationUrl,
 };

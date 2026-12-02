@@ -9,10 +9,10 @@ part of 'register_command_output.dart';
 RegisterCommandOutput _$RegisterCommandOutputFromJson(
   Map<String, dynamic> json,
 ) {
-  $checkKeys(json, allowedKeys: const []);
-  return RegisterCommandOutput();
+  $checkKeys(json, allowedKeys: const ['personId']);
+  return RegisterCommandOutput(personId: json['personId'] as String?);
 }
 
 Map<String, dynamic> _$RegisterCommandOutputToJson(
   RegisterCommandOutput instance,
-) => <String, dynamic>{};
+) => <String, dynamic>{'personId': ?instance.personId};

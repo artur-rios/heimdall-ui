@@ -486,7 +486,7 @@ void main() {
     /// key their schema does not declare, and a value of the wrong type.
     Object decodingError(Map<String, Object?> json) {
       try {
-        ScopeOutput.fromJson(json);
+        ScopeOutput$Response.fromJson(json);
       } catch (error) {
         return error;
       }
