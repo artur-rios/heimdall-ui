@@ -96,4 +96,17 @@ void main() {
     // Then
     expect(routes, isNot(contains('/audit-log')));
   });
+
+  for (final role in Role.values) {
+    test('GivenARole_WhenNavigationIsBuilt_ThenAboutIsLast: $role', () {
+      // Given
+      final principal = Principal(id: 'p', email: '', role: role);
+
+      // When
+      final routes = destinationsFor(principal).map((d) => d.route).toList();
+
+      // Then
+      expect(routes.last, '/about');
+    });
+  }
 }

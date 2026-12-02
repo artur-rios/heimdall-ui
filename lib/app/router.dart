@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/entry/entry_link.dart';
 import '../core/ids/public_id.dart';
+import '../features/about/presentation/about_screen.dart';
 import '../features/applications/presentation/application_create_screen.dart';
 import '../features/applications/presentation/application_detail_screen.dart';
 import '../features/applications/presentation/application_list_screen.dart';
@@ -59,6 +60,7 @@ const Set<String> publicRoutes = <String>{
   '/password-reset',
   '/verify-email',
   '/privacy',
+  '/about',
 };
 
 /// The one screen a restricted session (UI-30) is given.
@@ -67,7 +69,10 @@ const String restrictedRoute = '/restricted';
 /// What a restricted session may reach besides [restrictedRoute]: the public
 /// pages that are of use to a signed-in person. The privacy notice is the one
 /// that matters here — it says what the rights on that screen are.
-const Set<String> _restrictedSessionPublicRoutes = <String>{'/privacy'};
+const Set<String> _restrictedSessionPublicRoutes = <String>{
+  '/privacy',
+  '/about',
+};
 
 /// Decides where a caller in [session] asking for [location] should end up, or
 /// `null` when they may stay.
@@ -217,6 +222,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
               ref.read(entryLinkProvider).verificationToken,
         ),
       ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
       GoRoute(
         path: '/privacy',
         builder: (context, state) => const PrivacyNoticeScreen(),

@@ -242,9 +242,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         // consent screen names this page as the privacy policy. It
                         // stays when that control is hidden: what is held about a
                         // person does not depend on how they sign in.
-                        TextButton(
-                          onPressed: () => context.push('/privacy'),
-                          child: const Text('Privacy notice'),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          children: <Widget>[
+                            TextButton(
+                              onPressed: () => context.push('/privacy'),
+                              child: const Text('Privacy notice'),
+                            ),
+                            TextButton(
+                              onPressed: () => context.push('/about'),
+                              child: const Text('About'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

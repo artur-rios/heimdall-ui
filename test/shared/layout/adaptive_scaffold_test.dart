@@ -113,14 +113,14 @@ void main() {
         (name: 'TheKeyboardOpen', size: const Size(900, 800), keyboard: 380),
       ]) {
     testWidgets(
-      'Given${name}AndFiveDestinations_WhenRendered_ThenTheRailFitsAndTheLastCanBeTapped',
+      'Given${name}AndSixDestinations_WhenRendered_ThenTheRailFitsAndTheLastCanBeTapped',
       (tester) async {
         // Given
         final systemAdmin = destinationsFor(
           const Principal(id: 'p', email: '', role: Role.systemAdmin),
         );
-        expect(systemAdmin, hasLength(5));
-        expect(systemAdmin.last.label, 'Audit log');
+        expect(systemAdmin, hasLength(6));
+        expect(systemAdmin.last.label, 'About');
         var selected = -1;
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -148,13 +148,13 @@ void main() {
         expect(errors, isEmpty);
         final last = find.descendant(
           of: find.byType(NavigationRail),
-          matching: find.text('Audit log'),
+          matching: find.text('About'),
         );
         await tester.ensureVisible(last);
         await tester.pumpAndSettle();
         expect(last.hitTestable(), findsOneWidget);
         await tester.tap(last);
-        expect(selected, 4);
+        expect(selected, 5);
       },
     );
   }
@@ -163,7 +163,7 @@ void main() {
   // primary scroll view below it. A scrolling rail must not claim it, or the
   // body's list shares it and a keyboard scroll finds two positions.
   testWidgets(
-    'GivenFiveDestinationsAndAScrollableBody_WhenPageDownIsPressed_ThenOnlyTheBodyScrolls',
+    'GivenSixDestinationsAndAScrollableBody_WhenPageDownIsPressed_ThenOnlyTheBodyScrolls',
     (tester) async {
       // Given
       final systemAdmin = destinationsFor(

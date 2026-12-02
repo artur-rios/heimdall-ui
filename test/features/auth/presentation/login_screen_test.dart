@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/config/app_config.dart';
 import 'package:heimdall_ui/core/network/dio_client.dart';
@@ -360,6 +361,49 @@ void main() {
     // Then
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Privacy notice'), findsOneWidget);
+  });
+
+  testWidgets('GivenTheLoginScreen_WhenAboutIsTapped_ThenItOpensAbout', (
+    tester,
+  ) async {
+    // Given
+    final router = GoRouter(
+      routes: <RouteBase>[
+        GoRoute(path: '/', builder: (context, state) => const LoginScreen()),
+        GoRoute(
+          path: '/about',
+          builder: (context, state) => const Text('about page'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    useWindow(tester, const Size(400, 900));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appConfigProvider.overrideWithValue(withoutGoogle),
+          authRepositoryProvider.overrideWithValue(repository),
+          scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+          tokenStoreProvider.overrideWithValue(store),
+          sessionExpiryTimerProvider.overrideWithValue(idleExpiryTimer),
+          googleSignInGatewayProvider.overrideWithValue(
+            _FakeGoogleSignInGateway(GoogleSignInAvailability.interactive),
+          ),
+        ],
+        child: MaterialApp.router(
+          theme: buildLightTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.tap(find.widgetWithText(TextButton, 'About'));
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.text('about page'), findsOneWidget);
   });
 
   testWidgets('GivenCompactWidth_WhenRendered_ThenTheFormIsShown', (

@@ -338,6 +338,33 @@ void main() {
     }
   });
 
+  test('GivenUnauthenticated_WhenVisitingAbout_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/about');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenAnyRole_WhenVisitingAbout_ThenNoRedirect', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: '/about');
+
+      // Then
+      expect(redirect, isNull, reason: role.name);
+    }
+  });
+
   /// A subject-rights-only session (UI-30) holding [role].
   Authenticated restricted({Role role = Role.systemAdmin}) => Authenticated(
     token: testToken('jwt'),
@@ -384,6 +411,17 @@ void main() {
 
     // When
     final redirect = redirectFor(session: session, location: '/privacy');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenARestrictedSession_WhenVisitingAbout_ThenNoRedirect', () {
+    // Given
+    final session = restricted();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/about');
 
     // Then
     expect(redirect, isNull);

@@ -44,4 +44,10 @@ List<AppDestination> destinationsFor(Principal principal) => <AppDestination>[
       selectedIcon: Icons.history,
       route: '/audit-log',
     ),
+  const AppDestination(
+    label: 'About',
+    icon: Icons.info_outline,
+    selectedIcon: Icons.info,
+    route: '/about',
+  ),
 ];

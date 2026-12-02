@@ -81,6 +81,7 @@ const Map<String, String> _exempt = <String, String>{
   'passwordResetControllerProvider': 'used signed out, about no session',
   'entryLinkProvider':
       "the tab's entry link, not the person's; a reset would restore it",
+  'aboutControllerProvider': 'autoDispose: goes with its screen',
   'accountEmailsControllerProvider': 'autoDispose: goes with its screen',
   'applicationCredentialsControllerProvider':
       'autoDispose: goes with its screen',
