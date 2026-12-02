@@ -1907,7 +1907,9 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
 - **AF-41b — Closed, Google refused.** While the scope is Closed, the **Google Sign-In** switch is
   disabled with the reason "Open the scope's registration before enabling Google sign-in."
 - **AF-41c — Conflict.** The API answers `409` to a mode or Google change (the state moved under the
-  user). The API's message is shown, and the control returns to the confirmed state.
+  user). The API's message is shown, and the client reads the scope again (`GET /api/scopes/{id}`), the
+  controls still waiting, so the mode and the Google switch show its current state; if it cannot be
+  read, they keep the state last confirmed.
 - **AF-41d — Cancelled.** Dismissing a confirmation sends nothing.
 - **AF-41e — Other failure.** The API's errors are shown in a banner; the control keeps the
   confirmed mode. A `403` is the refusal of UI-31's flows: the forbidden state.

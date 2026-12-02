@@ -297,6 +297,187 @@ void main() {
     },
   );
 
+  // AF-41c — a 409 means the scope moved under the user: it is read again so
+  // the switches show the truth, and the API's message stays.
+  test(
+    'GivenAConflict_WhenTheModeIsSet_ThenTheScopeIsReadAgainAndTheFailureKept',
+    () async {
+      // Given
+      const conflict = Failure(
+        kind: FailureKind.conflict,
+        errors: <String>[
+          'Turn off Google sign-in before closing registration.',
+        ],
+      );
+      const googleTurnedOnElsewhere = Scope(
+        id: 'scope-1',
+        name: 'Acme',
+        description: 'The first tenant',
+        googleSignInEnabled: true,
+        selfRegistrationEnabled: true,
+        registrationMode: RegistrationMode.openWithoutInvites,
+        defaultLegalBasis: 2,
+        privacyNoticeUri: 'https://acme.example/privacy',
+        emailVerificationUrl: 'https://acme.example/verify-email',
+      );
+      final reads = <Result<Scope>>[
+        const Success<Scope>(_acme),
+        const Success<Scope>(googleTurnedOnElsewhere),
+      ];
+      when(
+        () => repository.getById(
+          any(),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer((_) async => reads.removeAt(0));
+      answerModeWith(const FailureResult<Scope>(conflict));
+      final controller = controllerUnderTest();
+      await controller.load();
+
+      // When
+      await controller.setRegistrationMode(RegistrationMode.closed);
+
+      // Then
+      expect(loaded().scope, same(googleTurnedOnElsewhere));
+      expect(loaded().registrationModeFailure, same(conflict));
+      expect(loaded().isBusy, isFalse);
+    },
+  );
+
+  test('GivenAConflict_WhenGoogleIsTurnedOn_ThenTheScopeIsReadAgainAndTheFailureKept', () async {
+    // Given
+    const conflict = Failure(
+      kind: FailureKind.conflict,
+      errors: <String>[
+        "Open the scope's registration before enabling Google sign-in.",
+      ],
+    );
+    const closedElsewhere = Scope(
+      id: 'scope-1',
+      name: 'Acme',
+      description: 'The first tenant',
+      emailVerificationUrl: 'https://acme.example/verify-email',
+    );
+    final reads = <Result<Scope>>[
+      const Success<Scope>(_acme),
+      const Success<Scope>(closedElsewhere),
+    ];
+    when(
+      () => repository.getById(
+        any(),
+        includeDeleted: any(named: 'includeDeleted'),
+      ),
+    ).thenAnswer((_) async => reads.removeAt(0));
+    answerGoogleWith(const FailureResult<Scope>(conflict));
+    final controller = controllerUnderTest();
+    await controller.load();
+
+    // When
+    await controller.setGoogleSignIn(true);
+
+    // Then
+    expect(loaded().scope, same(closedElsewhere));
+    expect(loaded().googleSignInFailure, same(conflict));
+  });
+
+  test('GivenAConflictAndAnUnreadableScope_WhenTheModeIsSet_ThenTheKnownScopeStays', () async {
+    // Given
+    const conflict = Failure(
+      kind: FailureKind.conflict,
+      errors: <String>['Turn off Google sign-in before closing registration.'],
+    );
+    final reads = <Result<Scope>>[
+      const Success<Scope>(_acme),
+      const FailureResult<Scope>(
+        Failure(kind: FailureKind.network, errors: <String>[]),
+      ),
+    ];
+    when(
+      () => repository.getById(
+        any(),
+        includeDeleted: any(named: 'includeDeleted'),
+      ),
+    ).thenAnswer((_) async => reads.removeAt(0));
+    answerModeWith(const FailureResult<Scope>(conflict));
+    final controller = controllerUnderTest();
+    await controller.load();
+
+    // When
+    await controller.setRegistrationMode(RegistrationMode.closed);
+
+    // Then
+    expect(loaded().scope, same(_acme));
+    expect(loaded().registrationModeFailure, same(conflict));
+  });
+
+  test('GivenARefusalThatIsNotAConflict_WhenTheModeIsSet_ThenTheScopeIsNotReadAgain', () async {
+    // Given
+    answerGetWith(const Success<Scope>(_acme));
+    answerModeWith(const FailureResult<Scope>(_refused));
+    final controller = controllerUnderTest();
+    await controller.load();
+
+    // When
+    await controller.setRegistrationMode(RegistrationMode.closed);
+
+    // Then
+    verify(
+      () => repository.getById(
+        any(),
+        includeDeleted: any(named: 'includeDeleted'),
+      ),
+    ).called(1);
+  });
+
+  // A sign-out while the conflict's re-read is outstanding: the previous
+  // session's scope must not land in the reset state.
+  test(
+    'GivenAConflictReReadInFlight_WhenTheSessionResets_ThenTheAnswerIsDropped',
+    () async {
+      // Given
+      const conflict = Failure(
+        kind: FailureKind.conflict,
+        errors: <String>[
+          'Turn off Google sign-in before closing registration.',
+        ],
+      );
+      final reread = Completer<Result<Scope>>();
+      var readsSoFar = 0;
+      when(
+        () => repository.getById(
+          any(),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) => readsSoFar++ == 0
+            ? Future<Result<Scope>>.value(const Success<Scope>(_acme))
+            : reread.future,
+      );
+      answerModeWith(const FailureResult<Scope>(conflict));
+      final controller = controllerUnderTest();
+      await controller.load();
+
+      final subscription = container.listen<SignInSettingsState>(
+        scopeSignInSettingsControllerProvider('scope-1'),
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      final pending = controller.setRegistrationMode(RegistrationMode.closed);
+      // Let the 409 land, so the re-read is the request outstanding.
+      await pumpEventQueue();
+      expect(readsSoFar, 2);
+
+      // When
+      container.invalidate(scopeSignInSettingsControllerProvider);
+      container.read(scopeSignInSettingsControllerProvider('scope-1'));
+      reread.complete(const Success<Scope>(_acme));
+      await pending;
+
+      // Then
+      expect(currentState(), isA<SignInSettingsLoading>());
+    },
+  );
+
   test('GivenARequestInFlight_WhenAnotherIsAsked_ThenOnlyOneIsSent', () async {
     // Given
     answerGetWith(const Success<Scope>(_acme));

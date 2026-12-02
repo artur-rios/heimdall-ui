@@ -227,6 +227,24 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
       ref.markHomeDataStale();
     }
 
+    // AF-41c — a 409 to a switch means the scope moved under the user (the
+    // Google switch or the mode changed elsewhere): it is read again, the
+    // controls still waiting, so they settle on the truth beside the API's
+    // message. A refused links save keeps what is typed instead (AF-31d), and
+    // a scope that cannot be read again stays the one last confirmed.
+    var known = current.scope;
+
+    if (result.failureOrNull?.kind == FailureKind.conflict &&
+        action != SignInSettingsAction.emailLinks) {
+      final fresh = await ref.read(scopeRepositoryProvider).getById(arg);
+
+      if (!isCurrent(epoch)) {
+        return;
+      }
+
+      known = fresh.valueOrNull ?? known;
+    }
+
     state = result.fold(
       onSuccess: (answer) => SignInSettingsLoaded(
         merge(answer, current.scope),
@@ -243,7 +261,7 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
       ),
       // The scope on screen stays the one the API last confirmed.
       onFailure: (failure) => SignInSettingsLoaded(
-        current.scope,
+        known,
         googleSignInFailure: action == SignInSettingsAction.googleSignIn
             ? failure
             : current.googleSignInFailure,

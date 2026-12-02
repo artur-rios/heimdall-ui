@@ -665,15 +665,34 @@ void main() {
   });
 
   // AF-41c — the state moved under the user: Google sign-in was turned on
-  // elsewhere, so closing is refused with the API's words, and the control
-  // stays on the confirmed mode.
+  // elsewhere, so closing is refused with the API's words; the scope is read
+  // again, and the switches show the truth.
   testWidgets('GivenAConflict_WhenTheModeIsSet_ThenTheApiMessageShows', (
     tester,
   ) async {
     // Given
-    answerGetWith(const Success<Scope>(_open));
+    const googleTurnedOnElsewhere = Scope(
+      id: 'scope-1',
+      name: 'Acme',
+      description: 'The first tenant',
+      googleSignInEnabled: true,
+      selfRegistrationEnabled: true,
+      registrationMode: RegistrationMode.openWithoutInvites,
+      emailVerificationUrl: 'https://acme.example/verify-email',
+    );
+    final reads = <Result<Scope>>[
+      const Success<Scope>(_open),
+      const Success<Scope>(googleTurnedOnElsewhere),
+    ];
+    when(
+      () => repository.getById(
+        any(),
+        includeDeleted: any(named: 'includeDeleted'),
+      ),
+    ).thenAnswer((_) async => reads.removeAt(0));
     answerModeWith(const FailureResult<Scope>(_conflict));
     await pump(tester);
+    expect(googleSwitch(tester).value, isFalse);
 
     // When
     await choose(tester, RegistrationMode.closed);
@@ -681,14 +700,21 @@ void main() {
     await tester.pumpAndSettle();
 
     // Then
+    expect(find.byType(ErrorBanner), findsOneWidget);
     expect(
-      find.text('Turn off Google sign-in before closing registration.'),
+      find.descendant(
+        of: find.byType(ErrorBanner),
+        matching: find.text(
+          'Turn off Google sign-in before closing registration.',
+        ),
+      ),
       findsOneWidget,
     );
-    expect(find.byType(ErrorBanner), findsOneWidget);
     expect(segments(tester).selected, <RegistrationMode>{
       RegistrationMode.openWithoutInvites,
     });
+    expect(googleSwitch(tester).value, isTrue);
+    expect(segments(tester).segments.first.enabled, isFalse);
   });
 
   // UI-41 step 3 — the control settles on the mode the API confirms.
