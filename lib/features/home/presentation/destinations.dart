@@ -44,6 +44,13 @@ List<AppDestination> destinationsFor(Principal principal) => <AppDestination>[
       selectedIcon: Icons.history,
       route: '/audit-log',
     ),
+  if (principal.isSystemAdmin)
+    const AppDestination(
+      label: 'System settings',
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings,
+      route: '/system-settings',
+    ),
   const AppDestination(
     label: 'About',
     icon: Icons.info_outline,

@@ -113,13 +113,13 @@ void main() {
         (name: 'TheKeyboardOpen', size: const Size(900, 800), keyboard: 380),
       ]) {
     testWidgets(
-      'Given${name}AndSixDestinations_WhenRendered_ThenTheRailFitsAndTheLastCanBeTapped',
+      'Given${name}AndSevenDestinations_WhenRendered_ThenTheRailFitsAndTheLastCanBeTapped',
       (tester) async {
         // Given
         final systemAdmin = destinationsFor(
           const Principal(id: 'p', email: '', role: Role.systemAdmin),
         );
-        expect(systemAdmin, hasLength(6));
+        expect(systemAdmin, hasLength(7));
         expect(systemAdmin.last.label, 'About');
         var selected = -1;
         tester.view.physicalSize = size;
@@ -154,7 +154,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(last.hitTestable(), findsOneWidget);
         await tester.tap(last);
-        expect(selected, 5);
+        expect(selected, 6);
       },
     );
   }

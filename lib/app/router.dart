@@ -32,6 +32,7 @@ import '../features/persons/presentation/system_admin_list_screen.dart';
 import '../features/privacy/presentation/privacy_notice_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/profile/presentation/security_screen.dart';
+import '../features/registration/presentation/system_settings_screen.dart';
 import '../features/scopes/presentation/pending_registration_list_screen.dart';
 import '../features/scopes/presentation/scope_create_screen.dart';
 import '../features/scopes/presentation/scope_detail_screen.dart';
@@ -387,6 +388,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/audit-log',
         builder: (context, state) => const AuditLogScreen(),
+      ),
+      GoRoute(
+        path: '/system-settings',
+        builder: (context, state) => const SystemSettingsScreen(),
       ),
       GoRoute(
         path: restrictedRoute,

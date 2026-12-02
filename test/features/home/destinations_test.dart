@@ -97,6 +97,39 @@ void main() {
     expect(routes, isNot(contains('/audit-log')));
   });
 
+  test('GivenASystemAdmin_WhenNavigationIsBuilt_ThenSystemSettingsFollowsTheAuditLog', () {
+    // Given
+    const principal = Principal(id: 'p', email: '', role: Role.systemAdmin);
+
+    // When
+    final labels = destinationsFor(principal).map((d) => d.label).toList();
+
+    // Then
+    expect(labels.indexOf('System settings'), labels.indexOf('Audit log') + 1);
+    expect(
+      destinationsFor(principal)
+          .where((d) => d.label == 'System settings')
+          .map((d) => d.route),
+      <String>['/system-settings'],
+    );
+  });
+
+  for (final role in <Role>[Role.scopeAdmin, Role.user]) {
+    test(
+      'GivenANonSystemAdmin_WhenNavigationIsBuilt_ThenNoSystemSettings: $role',
+      () {
+        // Given
+        final principal = Principal(id: 'p', email: '', role: role);
+
+        // When
+        final routes = destinationsFor(principal).map((d) => d.route);
+
+        // Then
+        expect(routes, isNot(contains('/system-settings')));
+      },
+    );
+  }
+
   for (final role in Role.values) {
     test('GivenARole_WhenNavigationIsBuilt_ThenAboutIsLast: $role', () {
       // Given
