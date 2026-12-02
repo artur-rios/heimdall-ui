@@ -167,7 +167,7 @@ class _ModeChoice extends StatelessWidget {
                 enabled: chosen != null,
                 contentPadding: EdgeInsets.zero,
                 title: Text(mode.label),
-                subtitle: Text(mode.description),
+                subtitle: Text(mode.heimdallDescription),
               ),
           ],
         ),
@@ -183,7 +183,7 @@ class _ModeChoice extends StatelessWidget {
               ButtonSegment<RegistrationMode>(
                 value: mode,
                 label: Text(mode.label),
-                tooltip: mode.description,
+                tooltip: mode.heimdallDescription,
                 enabled: chosen != null,
               ),
           ],
@@ -194,7 +194,7 @@ class _ModeChoice extends StatelessWidget {
               : (selection) => chosen(selection.single),
         ),
         const SizedBox(height: 8),
-        Text(selected.description, style: theme.textTheme.bodyMedium),
+        Text(selected.heimdallDescription, style: theme.textTheme.bodyMedium),
       ],
     );
   }

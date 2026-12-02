@@ -53,6 +53,24 @@ void main() {
     }
   });
 
+  test('GivenHeimdallsModes_WhenDescribed_ThenNoScopeOrOwnerIsMentioned', () {
+    // Given — Heimdall has no scope and no owners; its administrators are
+    // added by System Admins or join by invitation.
+    const expected = <RegistrationMode, String>{
+      RegistrationMode.closed: 'Only System Admins add administrators.',
+      RegistrationMode.inviteOnly:
+          'Administrators join with an invitation code.',
+    };
+
+    for (final mode in RegistrationMode.heimdallModes) {
+      // When
+      final description = mode.heimdallDescription;
+
+      // Then
+      expect(description, expected[mode], reason: mode.name);
+    }
+  });
+
   test('GivenHeimdall_WhenItsModesAreListed_ThenOnlyClosedAndInviteOnly', () {
     // Given / When
     const modes = RegistrationMode.heimdallModes;

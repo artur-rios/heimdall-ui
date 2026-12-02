@@ -33,6 +33,15 @@ enum RegistrationMode {
     inviteOnly,
   ];
 
+  /// What the mode means for Heimdall's own sign-up, which has no scope and
+  /// no owners: System Admins add administrators, or administrators join by
+  /// invitation. Only the [heimdallModes] are described.
+  String get heimdallDescription => switch (this) {
+    closed => 'Only System Admins add administrators.',
+    inviteOnly => 'Administrators join with an invitation code.',
+    openWithInvites || openWithoutInvites => description,
+  };
+
   /// Whether an invitation code lets someone join.
   bool get acceptsInvitations => this == inviteOnly || this == openWithInvites;
 

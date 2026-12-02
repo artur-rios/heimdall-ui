@@ -1877,7 +1877,10 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
 **Main flow — Heimdall**
 
 1. A System Admin opens **System settings**. The client calls `GET /api/system/registration-mode`; the
-   **Heimdall sign-up** section shows "Closed" and "Invite only", the current one selected.
+   **Heimdall sign-up** section shows "Closed" and "Invite only", the current one selected, each
+   described in Heimdall's terms, which have no scope or owners (Closed: "Only System Admins add
+   administrators."; Invite only: "Administrators join with an invitation code."): a segmented
+   control when medium or expanded, a list of radio options when compact.
 2. Choosing **Closed** asks first: "Nobody can sign up to Heimdall until you reopen it. Pending
    invitations stop working." Choosing **Invite only** sends at once.
 3. The client calls `PUT /api/system/registration-mode`; the choice settles on the confirmed mode.

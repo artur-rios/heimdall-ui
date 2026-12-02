@@ -125,6 +125,50 @@ void main() {
     expect(find.text('Open with invites'), findsNothing);
   });
 
+  testWidgets(
+    'GivenClosed_WhenShownCompact_ThenHeimdallsOwnDescriptionsAreShown',
+    (tester) async {
+      // Given
+      answerModeIs(RegistrationMode.closed);
+
+      // When
+      await pump(tester, size: compactWindow);
+
+      // Then
+      expect(
+        find.text('Only System Admins add administrators.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Administrators join with an invitation code.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('scope'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'GivenClosed_WhenShownExpanded_ThenHeimdallsOwnDescriptionsAreShown',
+    (tester) async {
+      // Given
+      answerModeIs(RegistrationMode.closed);
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(
+        find.text('Only System Admins add administrators.'),
+        findsOneWidget,
+      );
+      expect(segments(tester).segments.map((s) => s.tooltip), <String>[
+        'Only System Admins add administrators.',
+        'Administrators join with an invitation code.',
+      ]);
+      expect(find.textContaining('scope'), findsNothing);
+    },
+  );
+
   testWidgets('GivenInviteOnly_WhenShownMedium_ThenSegmentsAreUsed', (
     tester,
   ) async {
