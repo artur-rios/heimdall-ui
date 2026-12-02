@@ -23,6 +23,7 @@ import '../features/persons/presentation/scope_admin_picker_controller.dart';
 import '../features/persons/presentation/scope_members.dart';
 import '../features/profile/presentation/profile_controller.dart';
 import '../features/profile/presentation/two_factor_controller.dart';
+import '../features/registration/presentation/invitation_list_controller.dart';
 import '../features/registration/presentation/system_settings_controller.dart';
 import '../features/scope_invitations/presentation/scope_invitations_controller.dart';
 import '../features/scopes/presentation/pending_registration_list_controller.dart';
@@ -66,6 +67,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   scopeSignInSettingsControllerProvider,
   pendingRegistrationListControllerProvider,
   scopeInvitationsControllerProvider,
+  invitationListControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,
   personListControllerProvider,

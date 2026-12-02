@@ -83,6 +83,11 @@ void main() {
                       const Scaffold(body: Text('pending')),
                 ),
                 GoRoute(
+                  path: 'invitations',
+                  builder: (context, state) =>
+                      const Scaffold(body: Text('invitations')),
+                ),
+                GoRoute(
                   path: 'persons',
                   builder: (context, state) =>
                       const Scaffold(body: Text('persons')),
@@ -314,6 +319,98 @@ void main() {
 
     // Then
     expect(find.text('pending'), findsOneWidget);
+  });
+
+  testWidgets(
+    'GivenASystemAdmin_WhenTheScopeOpens_ThenInvitationsIsLinkedWithTheMode',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+
+      // When
+      await pump(tester);
+
+      // Then — right after Pending registrations, its subtitle the mode.
+      final invitations = find.widgetWithText(ListTile, 'Invitations');
+      expect(invitations, findsOneWidget);
+      expect(
+        find.descendant(of: invitations, matching: find.text('Invite only')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: invitations,
+          matching: find.byIcon(Icons.mail_outline),
+        ),
+        findsOneWidget,
+      );
+      final titles = tester
+          .widgetList<ListTile>(find.byType(ListTile))
+          .map((tile) => tile.title is Text ? (tile.title! as Text).data : null)
+          .toList();
+      expect(
+        titles.indexOf('Invitations'),
+        titles.indexOf('Pending registrations') + 1,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAScopeAdminOwningTheScope_WhenTheScopeOpens_ThenInvitationsIsLinked',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1');
+
+      // Then
+      expect(find.widgetWithText(ListTile, 'Invitations'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenAScopeAdminNotOwningTheScope_WhenTheScopeOpens_ThenInvitationsIsNotLinked',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-2');
+
+      // Then
+      expect(find.widgetWithText(ListTile, 'Invitations'), findsNothing);
+    },
+  );
+
+  testWidgets('GivenADeletedScope_WhenOpened_ThenInvitationsIsNotLinked', (
+    tester,
+  ) async {
+    // Given — a deleted scope is read-only.
+    answerGetWith(const Success<Scope>(_deleted));
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.widgetWithText(ListTile, 'Invitations'), findsNothing);
+  });
+
+  testWidgets('GivenAScope_WhenInvitationsIsTapped_ThenItOpens', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(const Success<Scope>(_acme));
+    await pump(tester);
+
+    // When
+    await tester.ensureVisible(find.widgetWithText(ListTile, 'Invitations'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Invitations'));
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.text('invitations'), findsOneWidget);
   });
 
   testWidgets('GivenAScope_WhenOpened_ThenItsWaysInAreSummarised', (

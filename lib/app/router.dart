@@ -32,6 +32,8 @@ import '../features/persons/presentation/system_admin_list_screen.dart';
 import '../features/privacy/presentation/privacy_notice_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/profile/presentation/security_screen.dart';
+import '../features/registration/domain/registration_invitation.dart';
+import '../features/registration/presentation/invitations_screen.dart';
 import '../features/registration/presentation/system_settings_screen.dart';
 import '../features/scopes/presentation/pending_registration_list_screen.dart';
 import '../features/scopes/presentation/scope_create_screen.dart';
@@ -349,6 +351,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
               GoRoute(
+                path: 'invitations',
+                builder: (context, state) => InvitationsScreen(
+                  target: ScopeTarget(state.pathParameters['scopeId']!),
+                ),
+              ),
+              GoRoute(
                 path: 'persons',
                 builder: (context, state) =>
                     PersonListScreen(scopeId: state.pathParameters['scopeId']!),
@@ -392,6 +400,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/system-settings',
         builder: (context, state) => const SystemSettingsScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'invitations',
+            builder: (context, state) =>
+                const InvitationsScreen(target: HeimdallTarget()),
+          ),
+        ],
       ),
       GoRoute(
         path: restrictedRoute,
