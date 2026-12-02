@@ -6,6 +6,8 @@ import 'package:heimdall_ui/core/network/dio_client.dart';
 import 'package:heimdall_ui/core/network/envelope.dart' as envelope;
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/scope/scope_source.dart';
+import 'package:heimdall_ui/features/about/domain/about_repository.dart';
+import 'package:heimdall_ui/features/about/presentation/about_screen.dart';
 import 'package:heimdall_ui/features/applications/domain/application.dart';
 import 'package:heimdall_ui/features/applications/domain/application_repository.dart';
 import 'package:heimdall_ui/features/applications/presentation/application_list_screen.dart';
@@ -15,8 +17,10 @@ import 'package:heimdall_ui/features/audit_log/presentation/audit_log_screen.dar
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/domain/session.dart';
+import 'package:heimdall_ui/features/auth/presentation/admin_sign_up_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/login_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
+import 'package:heimdall_ui/features/auth/presentation/sign_up_screen.dart';
 import 'package:heimdall_ui/features/erasure_requests/domain/erasure_request_repository.dart';
 import 'package:heimdall_ui/features/erasure_requests/domain/outstanding_erasure.dart';
 import 'package:heimdall_ui/features/erasure_requests/presentation/erasure_request_list_screen.dart';
@@ -31,6 +35,12 @@ import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
 import 'package:heimdall_ui/features/persons/presentation/person_list_screen.dart';
 import 'package:heimdall_ui/features/persons/presentation/system_admin_list_screen.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation_repository.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/features/registration/domain/system_settings_repository.dart';
+import 'package:heimdall_ui/features/registration/presentation/invitations_screen.dart';
+import 'package:heimdall_ui/features/registration/presentation/system_settings_screen.dart';
 import 'package:heimdall_ui/features/scopes/domain/pending_registration.dart';
 import 'package:heimdall_ui/features/scopes/domain/pending_registration_repository.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
@@ -38,12 +48,15 @@ import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
 import 'package:heimdall_ui/features/scopes/presentation/pending_registration_list_screen.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_screen.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_sign_in_settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/jwt.dart';
 import '../support/pump_app.dart';
+
+class _MockAboutRepository extends Mock implements AboutRepository {}
 
 class _MockApplicationRepository extends Mock
     implements ApplicationRepository {}
@@ -62,10 +75,16 @@ class _MockPendingRegistrationRepository extends Mock
 
 class _MockPersonRepository extends Mock implements PersonRepository {}
 
+class _MockRegistrationInvitationRepository extends Mock
+    implements RegistrationInvitationRepository {}
+
 class _MockScopePermissionRepository extends Mock
     implements ScopePermissionRepository {}
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
+
+class _MockSystemSettingsRepository extends Mock
+    implements SystemSettingsRepository {}
 
 /// Google's half, faked: the sign-in button is offered, nothing is reached.
 class _FakeGoogleSignInGateway implements GoogleSignInGateway {
@@ -105,6 +124,15 @@ const _acme = Scope(
   ownerIds: <String>['person-1', 'person-2'],
 );
 
+final _invitation = RegistrationInvitation(
+  id: 'invitation-1',
+  email: 'ada@example.com',
+  status: InvitationStatus.pending,
+  createdAt: DateTime.utc(2026, 12, 1, 9),
+  expiresAt: DateTime.utc(2026, 12, 8, 9),
+  invitedByName: 'Grace Hopper',
+);
+
 const _ada = Person(
   id: 'person-1',
   name: 'Ada Lovelace',
@@ -115,7 +143,7 @@ const _ada = Person(
 /// One screen to check: what it shows, and the repositories it reads from,
 /// answered with a page of rows so the rows themselves are laid out.
 class _Screen {
-  const _Screen(this.name, this.rowText, this.build);
+  const _Screen(this.name, this.rowText, this.build, {this.signedIn = true});
 
   final String name;
 
@@ -126,6 +154,9 @@ class _Screen {
   /// The screen's widget, and the overrides that feed it; built per test so
   /// no mock outlives one.
   final ({Widget screen, List<Override> overrides}) Function() build;
+
+  /// Whether a System Admin is signed in; the sign-up pages are public.
+  final bool signedIn;
 }
 
 final List<_Screen> _screens = <_Screen>[
@@ -387,11 +418,154 @@ final List<_Screen> _screens = <_Screen>[
       ],
     );
   }),
+  _Screen('about', 'Documentation', () {
+    final about = _MockAboutRepository();
+    when(about.apiVersion)
+        .thenAnswer((_) async => const Success<String>('6.0.0'));
+
+    return (
+      screen: const AboutScreen(),
+      overrides: <Override>[aboutRepositoryProvider.overrideWithValue(about)],
+    );
+  }),
+  _Screen('system settings', 'Heimdall sign-up', () {
+    final settings = _MockSystemSettingsRepository();
+    when(settings.registrationMode)
+        .thenAnswer((_) async => const Success(RegistrationMode.inviteOnly));
+
+    return (
+      screen: const SystemSettingsScreen(),
+      overrides: <Override>[
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
+      ],
+    );
+  }),
+  _Screen('scope invitations', 'ada@example.com', () {
+    final invitations = _MockRegistrationInvitationRepository();
+    final scopes = _MockScopeRepository();
+    final settings = _MockSystemSettingsRepository();
+    when(
+      () => invitations.list(
+        any(),
+        status: any(named: 'status'),
+        pageNumber: any(named: 'pageNumber'),
+        pageSize: any(named: 'pageSize'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<envelope.Page<RegistrationInvitation>>(
+        _page(<RegistrationInvitation>[_invitation]),
+      ),
+    );
+    when(
+      () => scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer((_) async => const Success<Scope>(_acme));
+    when(settings.registrationMode)
+        .thenAnswer((_) async => const Success(RegistrationMode.inviteOnly));
+
+    return (
+      screen: const InvitationsScreen(target: ScopeTarget('scope-1')),
+      overrides: <Override>[
+        registrationInvitationRepositoryProvider.overrideWithValue(invitations),
+        scopeRepositoryProvider.overrideWithValue(scopes),
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
+      ],
+    );
+  }),
+  _Screen('heimdall invitations', 'ada@example.com', () {
+    final invitations = _MockRegistrationInvitationRepository();
+    final scopes = _MockScopeRepository();
+    final settings = _MockSystemSettingsRepository();
+    when(
+      () => invitations.list(
+        any(),
+        status: any(named: 'status'),
+        pageNumber: any(named: 'pageNumber'),
+        pageSize: any(named: 'pageSize'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<envelope.Page<RegistrationInvitation>>(
+        _page(<RegistrationInvitation>[_invitation]),
+      ),
+    );
+    when(settings.registrationMode)
+        .thenAnswer((_) async => const Success(RegistrationMode.inviteOnly));
+
+    return (
+      screen: const InvitationsScreen(target: HeimdallTarget()),
+      overrides: <Override>[
+        registrationInvitationRepositoryProvider.overrideWithValue(invitations),
+        scopeRepositoryProvider.overrideWithValue(scopes),
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
+      ],
+    );
+  }),
+  _Screen('scope sign-in settings', 'Registration', () {
+    final scopes = _MockScopeRepository();
+    final googleUsers = _MockGoogleUserRepository();
+    when(
+      () => scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer((_) async => const Success<Scope>(_acme));
+
+    return (
+      screen: const ScopeSignInSettingsScreen(scopeId: 'scope-1'),
+      overrides: <Override>[
+        scopeRepositoryProvider.overrideWithValue(scopes),
+        googleUserRepositoryProvider.overrideWithValue(googleUsers),
+      ],
+    );
+  }),
+  _Screen('sign-up', 'Invitation code', signedIn: false, () {
+    final auth = _MockAuthRepository();
+    when(() => auth.registrationMode(scopeId: any(named: 'scopeId')))
+        .thenAnswer(
+          (_) async =>
+              const Success<RegistrationMode>(RegistrationMode.inviteOnly),
+        );
+
+    return (
+      screen: const SignUpScreen(),
+      overrides: <Override>[
+        appConfigProvider.overrideWithValue(
+          const AppConfig(apiBaseUrl: 'http://localhost:8080'),
+        ),
+        authRepositoryProvider.overrideWithValue(auth),
+        scopeSourceProvider.overrideWithValue(
+          const FixedScopeSource('scope-1'),
+        ),
+        googleSignInGatewayProvider.overrideWithValue(
+          _FakeGoogleSignInGateway(),
+        ),
+      ],
+    );
+  }),
+  _Screen('admin sign-up', 'Invitation code', signedIn: false, () {
+    final auth = _MockAuthRepository();
+    when(() => auth.registrationMode(scopeId: any(named: 'scopeId')))
+        .thenAnswer(
+          (_) async =>
+              const Success<RegistrationMode>(RegistrationMode.inviteOnly),
+        );
+
+    return (
+      screen: const AdminSignUpScreen(),
+      overrides: <Override>[
+        appConfigProvider.overrideWithValue(
+          const AppConfig(apiBaseUrl: 'http://localhost:8080'),
+        ),
+        authRepositoryProvider.overrideWithValue(auth),
+        scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+        googleSignInGatewayProvider.overrideWithValue(
+          _FakeGoogleSignInGateway(),
+        ),
+      ],
+    );
+  }),
 ];
 
 void main() {
   setUpAll(() {
     registerFallbackValue(const AuditLogFilter());
+    registerFallbackValue(const ScopeTarget('scope-1'));
   });
 
   setUp(() {
@@ -436,7 +610,7 @@ void main() {
               size: window.value,
               theme: theme.value(),
               textScale: 2.0,
-              token: testToken(testJwt()),
+              token: screen.signedIn ? testToken(testJwt()) : null,
               overrides: built.overrides,
               home: built.screen,
             );
