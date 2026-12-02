@@ -278,6 +278,36 @@ void main() {
       },
     );
 
+    test(
+      'GivenASuccessWithoutResults_WhenSent_ThenAnIncompleteResponseIsReturned',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          const StubAnswer(
+            status: 200,
+            body: <String, dynamic>{
+              'success': true,
+              'errors': <String>[],
+              'data': <String, dynamic>{},
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.send(
+          const ScopeTarget('s1'),
+          emails: <String>['ada@example.com'],
+          lifetime: const Duration(days: 7),
+        );
+
+        // Then
+        expect(result, isA<FailureResult<List<InvitationSendResult>>>());
+        expect(result.failureOrNull!.errors, <String>[
+          'The API returned an incomplete response.',
+        ]);
+      },
+    );
+
     test('GivenNoConnection_WhenSent_ThenANetworkFailureIsReturned', () async {
       // Given
       final repository = repositoryAnswering(const StubAnswer(status: 0));

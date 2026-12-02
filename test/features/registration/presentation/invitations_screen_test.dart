@@ -9,6 +9,8 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_invitation_repository.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/features/registration/domain/system_settings_repository.dart';
 import 'package:heimdall_ui/features/registration/presentation/invitations_screen.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
@@ -24,6 +26,9 @@ class _MockRegistrationInvitationRepository extends Mock
     implements RegistrationInvitationRepository {}
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
+
+class _MockSystemSettingsRepository extends Mock
+    implements SystemSettingsRepository {}
 
 const _scope = ScopeTarget('s1');
 
@@ -64,6 +69,7 @@ const String _revokeAda = 'Revoke the invitation to ada@example.com';
 void main() {
   late _MockRegistrationInvitationRepository repository;
   late _MockScopeRepository scopes;
+  late _MockSystemSettingsRepository settings;
   late InMemoryTokenStore store;
 
   setUpAll(() {
@@ -85,6 +91,7 @@ void main() {
       overrides: <Override>[
         registrationInvitationRepositoryProvider.overrideWithValue(repository),
         scopeRepositoryProvider.overrideWithValue(scopes),
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
       ],
       routerFor: (_) => GoRouter(
         initialLocation: switch (target) {
@@ -149,6 +156,9 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     repository = _MockRegistrationInvitationRepository();
     scopes = _MockScopeRepository();
+    settings = _MockSystemSettingsRepository();
+    when(() => settings.registrationMode())
+        .thenAnswer((_) async => const Success(RegistrationMode.inviteOnly));
     when(
       () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
     ).thenAnswer(

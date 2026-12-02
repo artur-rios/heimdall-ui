@@ -1,0 +1,765 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:heimdall_ui/app/theme.dart';
+import 'package:heimdall_ui/core/network/envelope.dart' as envelope;
+import 'package:heimdall_ui/core/result/result.dart';
+import 'package:heimdall_ui/core/storage/token_store.dart';
+import 'package:heimdall_ui/features/registration/domain/invitation_addresses.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation_repository.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/features/registration/domain/system_settings_repository.dart';
+import 'package:heimdall_ui/features/registration/presentation/invitations_screen.dart';
+import 'package:heimdall_ui/features/registration/presentation/send_invitations_form.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
+import 'package:heimdall_ui/shared/formatting/date_time_format.dart';
+import 'package:heimdall_ui/shared/widgets/failure_banner.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../support/jwt.dart';
+import '../../../support/pump_app.dart';
+
+class _MockRegistrationInvitationRepository extends Mock
+    implements RegistrationInvitationRepository {}
+
+class _MockScopeRepository extends Mock implements ScopeRepository {}
+
+class _MockSystemSettingsRepository extends Mock
+    implements SystemSettingsRepository {}
+
+const _scope = ScopeTarget('s1');
+
+const String _scopeClosed =
+    "This scope isn't accepting invitations. Change its registration mode "
+    'first.';
+
+const String _heimdallClosed =
+    "Heimdall isn't accepting invitations. Set Heimdall sign-up to Invite "
+    'only first.';
+
+final _sentToAda = InvitationSendResult(
+  email: 'ada@example.com',
+  outcome: InvitationSendOutcome.sent,
+  expiresAt: DateTime.utc(2026, 12, 9, 9),
+);
+
+const _results = <InvitationSendResult>[
+  InvitationSendResult(
+    email: 'grace@example.com',
+    outcome: InvitationSendOutcome.alreadyRegistered,
+  ),
+  InvitationSendResult(
+    email: 'alan@example.com',
+    outcome: InvitationSendOutcome.coolingDown,
+  ),
+  InvitationSendResult(
+    email: 'not-an-address',
+    outcome: InvitationSendOutcome.invalid,
+  ),
+];
+
+envelope.Page<RegistrationInvitation> _page(
+  List<RegistrationInvitation> items,
+) => envelope.Page<RegistrationInvitation>(
+  items: items,
+  pageNumber: 1,
+  pageSize: 20,
+  totalItems: items.length,
+  totalPages: 1,
+);
+
+void main() {
+  late _MockRegistrationInvitationRepository repository;
+  late _MockScopeRepository scopes;
+  late _MockSystemSettingsRepository settings;
+  late InMemoryTokenStore store;
+
+  setUpAll(() {
+    registerFallbackValue(_scope);
+    registerFallbackValue(Duration.zero);
+  });
+
+  void scopeModeIs(RegistrationMode mode) {
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => Success<Scope>(
+        Scope(id: 's1', name: 'Acme', description: '', registrationMode: mode),
+      ),
+    );
+  }
+
+  void heimdallModeIs(RegistrationMode mode) {
+    when(() => settings.registrationMode())
+        .thenAnswer((_) async => Success<RegistrationMode>(mode));
+  }
+
+  void answerSendWith(Result<List<InvitationSendResult>> result) {
+    when(
+      () => repository.send(
+        any(),
+        emails: any(named: 'emails'),
+        lifetime: any(named: 'lifetime'),
+      ),
+    ).thenAnswer((_) async => result);
+  }
+
+  void verifyNothingSent() => verifyNever(
+    () => repository.send(
+      any(),
+      emails: any(named: 'emails'),
+      lifetime: any(named: 'lifetime'),
+    ),
+  );
+
+  Future<void> pump(
+    WidgetTester tester, {
+    InvitationTarget target = _scope,
+    Size size = expandedWindow,
+    ThemeData? theme,
+  }) async {
+    await pumpApp(
+      tester,
+      size: size,
+      theme: theme,
+      store: store,
+      token: testToken(testJwt(role: 1)),
+      overrides: <Override>[
+        registrationInvitationRepositoryProvider.overrideWithValue(repository),
+        scopeRepositoryProvider.overrideWithValue(scopes),
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
+      ],
+      routerFor: (_) => GoRouter(
+        initialLocation: switch (target) {
+          ScopeTarget(:final scopeId) => '/scopes/$scopeId/invitations',
+          HeimdallTarget() => '/system-settings/invitations',
+        },
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/scopes/:scopeId/invitations',
+            builder: (context, state) => InvitationsScreen(
+              target: ScopeTarget(state.pathParameters['scopeId']!),
+            ),
+          ),
+          GoRoute(
+            path: '/system-settings/invitations',
+            builder: (context, state) =>
+                const InvitationsScreen(target: HeimdallTarget()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  final addressesField = find.widgetWithText(TextFormField, 'Email addresses');
+  final hoursField = find.widgetWithText(TextFormField, 'Hours');
+  final sendButton = find.widgetWithText(FilledButton, 'Send invitations');
+  final validityField = find.byType(
+    DropdownButtonFormField<InvitationValidity>,
+  );
+
+  Future<void> enterAddresses(WidgetTester tester, String text) async {
+    await tester.ensureVisible(addressesField);
+    await tester.enterText(addressesField, text);
+    await tester.pump();
+  }
+
+  Future<void> chooseValidity(WidgetTester tester, String label) async {
+    await tester.ensureVisible(validityField);
+    await tester.pumpAndSettle();
+    await tester.tap(validityField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapSend(WidgetTester tester) async {
+    await tester.ensureVisible(sendButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+  }
+
+  bool sendEnabled(WidgetTester tester) =>
+      tester.widget<FilledButton>(sendButton).onPressed != null;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    repository = _MockRegistrationInvitationRepository();
+    scopes = _MockScopeRepository();
+    settings = _MockSystemSettingsRepository();
+    store = InMemoryTokenStore();
+    when(
+      () => repository.list(
+        any(),
+        status: any(named: 'status'),
+        pageNumber: any(named: 'pageNumber'),
+        pageSize: any(named: 'pageSize'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<envelope.Page<RegistrationInvitation>>(
+        _page(const <RegistrationInvitation>[]),
+      ),
+    );
+    scopeModeIs(RegistrationMode.inviteOnly);
+    heimdallModeIs(RegistrationMode.inviteOnly);
+  });
+
+  testWidgets(
+    'GivenMixedSeparators_WhenSent_ThenThreeAddressesGoWithSevenDays',
+    (tester) async {
+      // Given
+      answerSendWith(
+        const Success<List<InvitationSendResult>>(<InvitationSendResult>[]),
+      );
+      await pump(tester);
+      await enterAddresses(tester, 'a@x.io, b@x.io\n\n c@x.io;');
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      verify(
+        () => repository.send(
+          _scope,
+          emails: <String>['a@x.io', 'b@x.io', 'c@x.io'],
+          lifetime: const Duration(seconds: 604800),
+        ),
+      ).called(1);
+    },
+  );
+
+  testWidgets('GivenFiftyOneAddresses_WhenSent_ThenRefusedWithoutARequest', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+    await enterAddresses(
+      tester,
+      <String>[for (var i = 0; i < 51; i++) 'p$i@example.com'].join(', '),
+    );
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text('Up to 50 addresses at a time.'), findsOneWidget);
+    verifyNothingSent();
+  });
+
+  testWidgets(
+    'GivenFiftyOneAddressesOfWhichTwoRepeat_WhenSent_ThenFiftyAreSent',
+    (tester) async {
+      // Given
+      answerSendWith(
+        const Success<List<InvitationSendResult>>(<InvitationSendResult>[]),
+      );
+      await pump(tester);
+      await enterAddresses(
+        tester,
+        <String>[
+          for (var i = 0; i < 50; i++) 'p$i@example.com',
+          'P0@EXAMPLE.COM',
+        ].join('\n'),
+      );
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      final emails =
+          verify(
+                () => repository.send(
+                  _scope,
+                  emails: captureAny(named: 'emails'),
+                  lifetime: any(named: 'lifetime'),
+                ),
+              ).captured.single
+              as List<String>;
+      expect(emails, hasLength(50));
+      expect(find.text('Up to 50 addresses at a time.'), findsNothing);
+    },
+  );
+
+  testWidgets('GivenNoAddress_WhenSent_ThenOneIsAskedForWithoutARequest', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+    await enterAddresses(tester, ' ,;\n ');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text('Enter at least one email address.'), findsOneWidget);
+    verifyNothingSent();
+  });
+
+  testWidgets('GivenTheValidityChoice_WhenOpened_ThenSevenDaysIsChosen', (
+    tester,
+  ) async {
+    // Given / When
+    await pump(tester);
+
+    // Then
+    expect(
+      find.descendant(of: validityField, matching: find.text('7 days')),
+      findsOneWidget,
+    );
+    expect(hoursField, findsNothing);
+  });
+
+  testWidgets('GivenOneHourChosen_WhenSent_ThenTheLifetimeIsAnHour', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      const Success<List<InvitationSendResult>>(<InvitationSendResult>[]),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+    await chooseValidity(tester, '1 hour');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    verify(
+      () => repository.send(
+        _scope,
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(seconds: 3600),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('GivenACustomValidityOf36Hours_WhenSent_ThenItIsTheLifetime', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      const Success<List<InvitationSendResult>>(<InvitationSendResult>[]),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+    await chooseValidity(tester, 'Custom');
+    await tester.enterText(hoursField, '36');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    verify(
+      () => repository.send(
+        _scope,
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(hours: 36),
+      ),
+    ).called(1);
+  });
+
+  for (final hours in <String>['0', '721', '1.5']) {
+    testWidgets(
+      'GivenACustomValidityOf${hours}Hours_WhenSent_ThenRefusedWithoutARequest',
+      (tester) async {
+        // Given
+        await pump(tester);
+        await enterAddresses(tester, 'ada@example.com');
+        await chooseValidity(tester, 'Custom');
+        await tester.enterText(hoursField, hours);
+
+        // When
+        await tapSend(tester);
+
+        // Then
+        expect(find.text('Between 1 and 720 hours.'), findsOneWidget);
+        verifyNothingSent();
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenEachOutcome_WhenSent_ThenOneRowPerAddressWithItsLabelAndTheSentExpiry',
+    (tester) async {
+      // Given
+      answerSendWith(
+        Success<List<InvitationSendResult>>(<InvitationSendResult>[
+          _sentToAda,
+          ..._results,
+        ]),
+      );
+      await pump(tester);
+      await enterAddresses(
+        tester,
+        'ada@example.com, grace@example.com, alan@example.com, not-an-address',
+      );
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      final context = tester.element(find.byType(SendInvitationsForm));
+      for (final (email, label) in <(String, String)>[
+        ('ada@example.com', 'Sent'),
+        ('grace@example.com', 'Already registered'),
+        ('alan@example.com', 'Sent recently — try again in a few minutes'),
+        ('not-an-address', 'Not a valid address'),
+      ]) {
+        expect(find.text(email), findsOneWidget, reason: email);
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(
+        find.text(
+          'Expires ${formatDateTime(context, DateTime.utc(2026, 12, 9, 9))}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Expires '), findsOneWidget);
+      // AF-42g — the text stays, to be corrected and sent again.
+      expect(
+        tester.widget<TextFormField>(addressesField).controller!.text,
+        'ada@example.com, grace@example.com, alan@example.com, not-an-address',
+      );
+      // Outcomes are not errors.
+      expect(find.byType(ErrorBanner), findsNothing);
+    },
+  );
+
+  testWidgets('GivenAtLeastOneSent_WhenSent_ThenTheListReloads', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester);
+    when(
+      () => repository.list(
+        any(),
+        status: any(named: 'status'),
+        pageNumber: any(named: 'pageNumber'),
+        pageSize: any(named: 'pageSize'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<envelope.Page<RegistrationInvitation>>(
+        _page(<RegistrationInvitation>[
+          RegistrationInvitation(
+            id: 'i9',
+            email: 'listed@example.com',
+            status: InvitationStatus.pending,
+            createdAt: DateTime.utc(2026, 12, 2, 9),
+            expiresAt: DateTime.utc(2026, 12, 9, 9),
+          ),
+        ]),
+      ),
+    );
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    verify(() => repository.list(_scope, pageNumber: 1)).called(2);
+    expect(find.text('listed@example.com'), findsOneWidget);
+  });
+
+  testWidgets('GivenNoneSent_WhenSent_ThenTheListIsNotReadAgain', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(const Success<List<InvitationSendResult>>(_results));
+    await pump(tester);
+    await enterAddresses(tester, 'grace@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    verify(() => repository.list(_scope, pageNumber: 1)).called(1);
+  });
+
+  testWidgets('GivenASendInFlight_WhenTappedAgain_ThenOneRequestIsSent', (
+    tester,
+  ) async {
+    // Given
+    final answer = Completer<Result<List<InvitationSendResult>>>();
+    when(
+      () => repository.send(
+        any(),
+        emails: any(named: 'emails'),
+        lifetime: any(named: 'lifetime'),
+      ),
+    ).thenAnswer((_) => answer.future);
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+    await tester.ensureVisible(sendButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton);
+    await tester.pump();
+
+    // When
+    await tester.tap(sendButton, warnIfMissed: false);
+    await tester.pump();
+
+    // Then
+    expect(sendEnabled(tester), isFalse);
+    answer.complete(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await tester.pumpAndSettle();
+    verify(
+      () => repository.send(
+        any(),
+        emails: any(named: 'emails'),
+        lifetime: any(named: 'lifetime'),
+      ),
+    ).called(1);
+    expect(sendEnabled(tester), isTrue);
+  });
+
+  testWidgets('GivenAConflict_WhenSent_ThenTheApiMessageShows', (tester) async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(
+        Failure(
+          kind: FailureKind.conflict,
+          errors: <String>["Registration here doesn't accept invitations."],
+        ),
+      ),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+    // The mode changed meanwhile, which the re-read finds.
+    scopeModeIs(RegistrationMode.closed);
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(
+      find.text("Registration here doesn't accept invitations."),
+      findsOneWidget,
+    );
+    expect(find.text('Sent'), findsNothing);
+    expect(find.text(_scopeClosed), findsOneWidget);
+    expect(sendEnabled(tester), isFalse);
+  });
+
+  testWidgets('GivenARateLimit_WhenSent_ThenTheMessageAndItsHintShow', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      const FailureResult<List<InvitationSendResult>>(
+        Failure(
+          kind: FailureKind.rateLimited,
+          errors: <String>['Too many requests.'],
+          retryAfter: Duration(seconds: 30),
+        ),
+      ),
+    );
+    await pump(tester);
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text('Too many requests.'), findsOneWidget);
+    expect(find.text('Try again in 30 seconds.'), findsOneWidget);
+    expect(find.text('Sent'), findsNothing);
+  });
+
+  for (final (name, mode) in <(String, RegistrationMode)>[
+    ('Closed', RegistrationMode.closed),
+    ('OpenWithoutInvites', RegistrationMode.openWithoutInvites),
+  ]) {
+    testWidgets(
+      'GivenAScope${name}_WhenOpened_ThenTheFormIsDisabledAndSaysWhy',
+      (tester) async {
+        // Given
+        scopeModeIs(mode);
+
+        // When
+        await pump(tester);
+
+        // Then
+        expect(find.text(_scopeClosed), findsOneWidget);
+        expect(find.text(_heimdallClosed), findsNothing);
+        expect(tester.widget<TextFormField>(addressesField).enabled, isFalse);
+        expect(sendEnabled(tester), isFalse);
+        // AF-42d — the list still shows.
+        expect(find.text('No invitations sent yet.'), findsOneWidget);
+      },
+    );
+  }
+
+  for (final (name, mode) in <(String, RegistrationMode)>[
+    ('InviteOnly', RegistrationMode.inviteOnly),
+    ('OpenWithInvites', RegistrationMode.openWithInvites),
+  ]) {
+    testWidgets('GivenAScope${name}_WhenOpened_ThenTheFormIsEnabled', (
+      tester,
+    ) async {
+      // Given
+      scopeModeIs(mode);
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text(_scopeClosed), findsNothing);
+      expect(tester.widget<TextFormField>(addressesField).enabled, isTrue);
+      expect(sendEnabled(tester), isTrue);
+    });
+  }
+
+  testWidgets(
+    'GivenHeimdallClosed_WhenOpened_ThenTheFormIsDisabledAndSaysWhy',
+    (tester) async {
+      // Given
+      heimdallModeIs(RegistrationMode.closed);
+
+      // When
+      await pump(tester, target: const HeimdallTarget());
+
+      // Then
+      expect(find.text(_heimdallClosed), findsOneWidget);
+      expect(find.text(_scopeClosed), findsNothing);
+      expect(sendEnabled(tester), isFalse);
+      verifyNever(
+        () =>
+            scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+      );
+    },
+  );
+
+  testWidgets('GivenHeimdallInviteOnly_WhenSent_ThenHeimdallIsTheTarget', (
+    tester,
+  ) async {
+    // Given
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester, target: const HeimdallTarget());
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text(_heimdallClosed), findsNothing);
+    verify(
+      () => repository.send(
+        const HeimdallTarget(),
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('GivenTheModeStillBeingRead_WhenOpened_ThenNothingCanBeSent', (
+    tester,
+  ) async {
+    // Given
+    final mode = Completer<Result<Scope>>();
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer((_) => mode.future);
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(sendEnabled(tester), isFalse);
+    expect(find.text(_scopeClosed), findsNothing);
+    mode.complete(
+      const Success<Scope>(
+        Scope(
+          id: 's1',
+          name: 'Acme',
+          description: '',
+          registrationMode: RegistrationMode.inviteOnly,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(sendEnabled(tester), isTrue);
+  });
+
+  for (final (name, size) in <(String, Size)>[
+    ('Compact', compactWindow),
+    ('Medium', mediumWindow),
+    ('Expanded', expandedWindow),
+  ]) {
+    testWidgets(
+      'GivenA${name}WindowAndFiftyResults_WhenSent_ThenNothingOverflows',
+      (tester) async {
+        // Given
+        const email =
+            'a.very.long.address.for.an.invited.person@subdomain.example.com';
+        final emails = <String>[
+          email,
+          for (var i = 1; i < maxInvitationAddresses; i++) 'p$i@example.com',
+        ];
+        answerSendWith(
+          Success<List<InvitationSendResult>>(<InvitationSendResult>[
+            for (final address in emails)
+              InvitationSendResult(
+                email: address,
+                outcome: InvitationSendOutcome.coolingDown,
+              ),
+          ]),
+        );
+        await pump(tester, size: size);
+        await enterAddresses(tester, emails.join('\n'));
+
+        // When
+        await tapSend(tester);
+
+        // Then
+        expect(find.text(email), findsOneWidget);
+        expect(find.text('No invitations sent yet.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('GivenTheDarkTheme_WhenSent_ThenTheResultsShow', (tester) async {
+    // Given
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester, theme: buildDarkTheme());
+    await enterAddresses(tester, 'ada@example.com');
+
+    // When
+    await tapSend(tester);
+
+    // Then
+    expect(find.text('Sent'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GivenAScopeClosedOnACompactWindow_WhenOpened_ThenItFits', (
+    tester,
+  ) async {
+    // Given
+    scopeModeIs(RegistrationMode.closed);
+
+    // When
+    await pump(tester, size: compactWindow, theme: buildDarkTheme());
+
+    // Then
+    expect(find.text(_scopeClosed), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

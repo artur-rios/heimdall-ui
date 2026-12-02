@@ -16,9 +16,12 @@ import '../../../shared/widgets/notice.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
 import '../domain/registration_invitation.dart';
 import 'invitation_list_controller.dart';
+import 'send_invitations_form.dart';
+import 'system_settings_controller.dart';
 
 /// UI-42 — a target's registration invitations, a scope's or Heimdall's: the
-/// list, filtered by status, with a Revoke on each pending one.
+/// send form above the list, filtered by status, with a Revoke on each
+/// pending one.
 class InvitationsScreen extends ConsumerStatefulWidget {
   const InvitationsScreen({required this.target, super.key});
 
@@ -38,6 +41,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       // A deep link or a refresh arrives without the scope page having read
       // the scope, so it is read once here for the scope's name. Only here,
       // so a scope that cannot be read is not asked for again.
+      // The scope also tells the send form its registration mode (AF-42d).
       if (widget.target case ScopeTarget(:final scopeId)) {
         final scope = ref.read(scopeDetailControllerProvider(scopeId));
         if (scope is! ScopeDetailLoaded) {
@@ -45,6 +49,13 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
             ref.read(scopeDetailControllerProvider(scopeId).notifier).load(),
           );
         }
+      }
+
+      // Heimdall's mode, for the send form, unless System settings has just
+      // read it on the way here.
+      if (widget.target is HeimdallTarget &&
+          ref.read(systemSettingsControllerProvider) is! SystemSettingsLoaded) {
+        unawaited(ref.read(systemSettingsControllerProvider.notifier).load());
       }
     });
   }
@@ -104,53 +115,71 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
         ScopeTarget() => 'Back to the scope',
         HeimdallTarget() => 'Back to system settings',
       },
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Text(
-              _targetLabel(),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-          // ---------------------------------------------------------------
-          // UI-42 send form (Task 7) goes here, above the list. Once at
-          // least one address is sent it calls
-          // `invitationListControllerProvider(target).notifier.reload()`.
-          // ---------------------------------------------------------------
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final status in <InvitationStatus?>[
-                  null,
-                  ...InvitationStatus.values,
-                ])
-                  ChoiceChip(
-                    label: Text(status?.label ?? 'All'),
-                    selected: state.query.status == status,
-                    onSelected: busy
-                        ? null
-                        : (_) => _controller.setStatus(status),
-                  ),
-              ],
-            ),
-          ),
-          if (loaded?.revokeFailure case final failure?)
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: ErrorBanner(failure: failure),
+              child: Text(
+                _targetLabel(),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
-          if (loaded?.notice case final notice?)
+            // Above the list, in at most half the height, scrolling within
+            // it: fifty outcomes would otherwise push the list off a compact
+            // window.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: SendInvitationsForm(target: target),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Notice(notice, icon: Icons.check_circle_outline),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final status in <InvitationStatus?>[
+                    null,
+                    ...InvitationStatus.values,
+                  ])
+                    ChoiceChip(
+                      label: Text(status?.label ?? 'All'),
+                      selected: state.query.status == status,
+                      onSelected: busy
+                          ? null
+                          : (_) => _controller.setStatus(status),
+                    ),
+                ],
+              ),
             ),
-          Expanded(child: _list(state)),
-        ],
+            if (loaded?.revokeFailure case final failure?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: ErrorBanner(failure: failure),
+              ),
+            if (loaded?.notice case final notice?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Notice(notice, icon: Icons.check_circle_outline),
+              ),
+            Expanded(
+              child: switch (state) {
+                // Nothing listed, or the listing failed: a panel, which the
+                // send form above can leave too short for on a compact
+                // window.
+                InvitationListLoaded(:final page) when page.items.isEmpty =>
+                  _ScrollWhenShort(child: _list(state)),
+                InvitationListFailed() => _ScrollWhenShort(child: _list(state)),
+                // A page, or its placeholder, scrolls by itself.
+                _ => _list(state),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -248,4 +277,25 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       cell: (invitation) => Text(invitation.invitedByName ?? '—'),
     ),
   ];
+}
+
+/// [child] at the full height it is given, centred as it would be on its own,
+/// and scrolled instead of overflowing when that height is too short.
+class _ScrollWhenShort extends StatelessWidget {
+  const _ScrollWhenShort({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: constraints.maxHeight,
+          minWidth: constraints.maxWidth,
+        ),
+        child: child,
+      ),
+    ),
+  );
 }

@@ -27,6 +27,7 @@ import 'package:heimdall_ui/features/persons/presentation/scope_members.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
 import 'package:heimdall_ui/features/profile/presentation/two_factor_controller.dart';
 import 'package:heimdall_ui/features/registration/presentation/invitation_list_controller.dart';
+import 'package:heimdall_ui/features/registration/presentation/send_invitations_controller.dart';
 import 'package:heimdall_ui/features/registration/presentation/system_settings_controller.dart';
 import 'package:heimdall_ui/features/scope_invitations/presentation/scope_invitations_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/pending_registration_list_controller.dart';
@@ -56,6 +57,7 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
       pendingRegistrationListControllerProvider,
   'scopeInvitationsControllerProvider': scopeInvitationsControllerProvider,
   'invitationListControllerProvider': invitationListControllerProvider,
+  'sendInvitationsControllerProvider': sendInvitationsControllerProvider,
   'scopeAdminPickerControllerProvider': scopeAdminPickerControllerProvider,
   'scopeMembersProvider': scopeMembersProvider,
   'personListControllerProvider': personListControllerProvider,

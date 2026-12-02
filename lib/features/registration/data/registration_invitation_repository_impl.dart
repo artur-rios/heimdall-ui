@@ -43,18 +43,18 @@ class ApiRegistrationInvitationRepository
         );
       }
 
-      final data = response.data;
+      // Without its results a send cannot say what became of any address,
+      // which an empty list would misreport as nothing sent.
+      final results = response.data?.results;
 
-      if (data == null) {
+      if (results == null) {
         return const FailureResult<List<InvitationSendResult>>(
           _incompleteResponse,
         );
       }
 
       return Success<List<InvitationSendResult>>(
-        (data.results ?? const <api.InvitationSendResult>[])
-            .map(_sendResultFrom)
-            .toList(growable: false),
+        results.map(_sendResultFrom).toList(growable: false),
       );
     } catch (error, stackTrace) {
       // A refused target (409: its mode takes no invitations), a forbidden
