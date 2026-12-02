@@ -452,6 +452,51 @@ void main() {
   );
 
   test(
+    'GivenARevokeInFlight_WhenReloadedAndTheRevokeFails_ThenPageOneIsStillRead',
+    () async {
+      // Given — a send lands while a revoke is out, and the revoke then fails
+      // with neither a 409 nor a 404.
+      answerListWith(
+        Success<Page<RegistrationInvitation>>(_page(totalPages: 2)),
+      );
+      final revoked = Completer<Result<void>>();
+      when(() => repository.revoke(_scope, 'i1'))
+          .thenAnswer((_) => revoked.future);
+      final controller = controllerUnderTest();
+      await controller.goToPage(2);
+      clearInteractions(repository);
+      final revoking = controller.revoke(_ada);
+
+      // When
+      final reloading = controller.reload();
+      await pumpEventQueue();
+      revoked.complete(
+        const FailureResult<void>(
+          Failure(kind: FailureKind.server, errors: <String>['Try later.']),
+        ),
+      );
+      await Future.wait(<Future<void>>[revoking, reloading]);
+
+      // Then — page 1 is read, the refusal shows over it, and the reload is
+      // not left waiting to hijack the next revoke.
+      verify(() => repository.list(_scope, pageNumber: 1)).called(1);
+      final state = currentState() as InvitationListLoaded;
+      expect(state.query.pageNumber, 1);
+      expect(state.revokeFailure!.errors, <String>['Try later.']);
+      expect(state.notice, isNull);
+      expect(state.busy, isFalse);
+
+      when(() => repository.revoke(_scope, 'i1'))
+          .thenAnswer((_) async => const Success<void>(null));
+      await controller.goToPage(2);
+      clearInteractions(repository);
+      await controller.revoke(_ada);
+      verify(() => repository.list(_scope, pageNumber: 2)).called(1);
+      verifyNever(() => repository.list(_scope, pageNumber: 1));
+    },
+  );
+
+  test(
     'GivenARevokeInFlight_WhenTheSessionResets_ThenNothingFollows',
     () async {
       // Given

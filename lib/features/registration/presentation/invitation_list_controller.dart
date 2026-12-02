@@ -157,7 +157,8 @@ class InvitationListController
   /// Revokes a pending invitation, then reads the list again. A `409` or
   /// `404` — used, expired or revoked meanwhile, or gone — shows the API's
   /// message over the list read again (AF-42h, AF-42i); any other refusal
-  /// shows it over the list as it was. A call while the list is busy — a
+  /// shows it over the list as it was, or over page 1 read again when a
+  /// [reload] was asked meanwhile. A call while the list is busy — a
   /// revoke or a page in flight, when the screen holds every Revoke — sends
   /// nothing.
   Future<void> revoke(RegistrationInvitation invitation) async {
@@ -180,10 +181,14 @@ class InvitationListController
         return;
       }
 
+      // A reload asked meanwhile (a send landed) is honoured whatever the
+      // revoke's outcome, so what was sent shows and the flag is not left to
+      // send the next revoke's reload to page 1.
       final reread =
           failure == null ||
           failure.kind == FailureKind.conflict ||
-          failure.kind == FailureKind.notFound;
+          failure.kind == FailureKind.notFound ||
+          _reloadWanted;
 
       if (!reread) {
         if (state case final InvitationListLoaded loaded) {

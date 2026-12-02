@@ -558,6 +558,39 @@ void main() {
     });
   }
 
+  testWidgets('GivenALongEmailOnACompactWindow_WhenListed_ThenNothingOverflows', (
+    tester,
+  ) async {
+    // Given
+    const email =
+        'a.very.long.address.for.an.invited.person@subdomain.example-company.com';
+    expect(email.length, greaterThan(60));
+    answerListWith(
+      Success<envelope.Page<RegistrationInvitation>>(
+        _page(
+          items: <RegistrationInvitation>[
+            RegistrationInvitation(
+              id: 'i3',
+              email: email,
+              status: InvitationStatus.pending,
+              createdAt: DateTime.utc(2026, 12, 1, 9),
+              expiresAt: DateTime.utc(2026, 12, 8, 9),
+              invitedByName: 'Grace Hopper',
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester, size: compactWindow);
+
+    // Then
+    expect(find.text(email), findsOneWidget);
+    expect(find.byTooltip('Revoke the invitation to $email'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('GivenTheDarkTheme_WhenListed_ThenTheInvitationsShow', (
     tester,
   ) async {
