@@ -16,11 +16,20 @@ import 'session_controller.dart';
 /// the ID token arrives on a stream instead, and this listens for it. Either
 /// way the exchange, and everything that can go wrong with it, is the same.
 class GoogleSignInControl extends ConsumerStatefulWidget {
-  const GoogleSignInControl({required this.enabled, super.key});
+  const GoogleSignInControl({
+    required this.enabled,
+    this.invitationCode,
+    super.key,
+  });
 
   /// False while the credentials form is submitting, so the two routes in
   /// cannot be taken at once.
   final bool enabled;
+
+  /// Reads the invitation code typed beside the control, when there is one
+  /// (FR-RG-15: `/sign-up`). Read when Google answers, so the code sent is the
+  /// one in the field then; `null` sends none.
+  final String? Function()? invitationCode;
 
   @override
   ConsumerState<GoogleSignInControl> createState() =>
@@ -63,7 +72,9 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
     });
 
     final result = await _settled(
-      () => ref.read(sessionControllerProvider.notifier).signInWithGoogle(),
+      () => ref
+          .read(sessionControllerProvider.notifier)
+          .signInWithGoogle(invitationCode: widget.invitationCode?.call()),
     );
 
     if (!mounted) {
@@ -96,7 +107,10 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
     final result = await _settled(
       () => ref
           .read(sessionControllerProvider.notifier)
-          .exchangeGoogleIdToken(idToken),
+          .exchangeGoogleIdToken(
+            idToken,
+            invitationCode: widget.invitationCode?.call(),
+          ),
     );
 
     if (!mounted) {

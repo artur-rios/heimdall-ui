@@ -588,4 +588,48 @@ void main() {
     // Then
     expect(redirect, isNull);
   });
+
+  // UI-43 — the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(session: session, location: '/sign-up');
+
+    // Then
+    expect(redirect, isNull);
+  });
+
+  // A signed-in person has an account already, so sign-up sends them home,
+  // as sign-in does.
+  test('GivenAnyRole_WhenVisitingSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: '/sign-up');
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
+  });
+
+  test('GivenAuthenticatedFromALink_WhenVisitingSignUp_ThenRedirectsHome', () {
+    // Given
+    final session = authenticated;
+
+    // When
+    final redirect = redirectFor(
+      session: session,
+      location: '/sign-up?from=%2Fscopes',
+    );
+
+    // Then
+    expect(redirect, '/');
+  });
 }

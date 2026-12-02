@@ -15,6 +15,7 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/password_recovery_screen.dart';
 import '../features/auth/presentation/password_reset_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/auth/presentation/sign_up_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/data_rights/presentation/restricted_session_screen.dart';
@@ -54,7 +55,8 @@ const String notFoundRoute = '/not-found';
 /// opened from an emailed link by someone who, by definition, cannot sign in.
 /// The privacy notice is here because Google's consent screen links to it, and
 /// the person reading it there has not signed in yet. The not-found screen is
-/// here because a link to nothing is that whoever follows it.
+/// here because a link to nothing is that whoever follows it. Sign-up is here
+/// because whoever signs up has no account yet.
 const Set<String> publicRoutes = <String>{
   notFoundRoute,
   '/login',
@@ -64,7 +66,11 @@ const Set<String> publicRoutes = <String>{
   '/verify-email',
   '/privacy',
   '/about',
+  signUpRoute,
 };
+
+/// UI-43 — where a person invited to a scope creates their account.
+const String signUpRoute = '/sign-up';
 
 /// The one screen a restricted session (UI-30) is given.
 const String restrictedRoute = '/restricted';
@@ -134,6 +140,8 @@ String? redirectFor({
     Authenticated() when path == restrictedRoute => '/',
     Authenticated() when path == '/login' || path == '/login/two-factor' =>
       _returnTo(uri.queryParameters['from']),
+    // Whoever is signed in has an account already.
+    Authenticated() when path == signUpRoute => '/',
     // AF-07d: a screen this role is not offered answers plainly. Sending them
     // home instead would be the redirect loop the flow rules out, and would
     // also lie about why they did not arrive.
@@ -223,6 +231,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           token:
               state.uri.queryParameters['token'] ??
               ref.read(entryLinkProvider).verificationToken,
+        ),
+      ),
+      GoRoute(
+        path: signUpRoute,
+        // FR-RG-16: on the web start-up has already taken the invitation
+        // link's code out of the address, to prefill the form once.
+        builder: (context, state) => SignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
         ),
       ),
       GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),

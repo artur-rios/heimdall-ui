@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
+import '../../../core/scope/scope_source.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -30,6 +34,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Failure? _failure;
   bool _submitting = false;
+
+  /// UI-43: whether the scope's registration mode accepts invitations, so
+  /// the sign-up page is worth linking to. Off until the API says so.
+  bool _offersSignUp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_readRegistrationMode());
+  }
+
+  /// Asks how people join the scope being entered. Without a scope there is
+  /// nothing to sign up to, and an answer that cannot be read offers nothing.
+  Future<void> _readRegistrationMode() async {
+    final scopeId = ref.read(scopeSourceProvider).read();
+
+    if (scopeId == null) {
+      return;
+    }
+
+    final result = await guardUnexpected(
+      () => ref.read(authRepositoryProvider).registrationMode(scopeId: scopeId),
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (result.valueOrNull?.acceptsInvitations ?? false) {
+      setState(() => _offersSignUp = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -164,6 +200,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
+                        // UI-43 step 5: a sign-up by invitation ends here.
+                        if (ref.watch(sessionControllerProvider)
+                            case Unauthenticated(
+                              accountCreated: true,
+                            )) ...<Widget>[
+                          const Notice(
+                            'Your account is ready. You can sign in now.',
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         if (_failure case final Failure failure) ...<Widget>[
                           if (failure.kind == FailureKind.network)
                             // AF-01d: nothing was rejected, so the only useful
@@ -222,6 +268,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               : () => context.go('/password-recovery'),
                           child: const Text('Forgot your password?'),
                         ),
+                        // UI-43, FR-RG-13: only where an invitation can be
+                        // used to join the scope.
+                        if (_offersSignUp)
+                          TextButton(
+                            onPressed: _submitting
+                                ? null
+                                : () => context.go('/sign-up'),
+                            child: const Text(
+                              'Have an invitation? Create an account',
+                            ),
+                          ),
                         // AF-01e: the control the login screen offers alongside the
                         // credentials form. AF-06a hides it when the build carries
                         // no Google client id, and AF-06e when the target cannot

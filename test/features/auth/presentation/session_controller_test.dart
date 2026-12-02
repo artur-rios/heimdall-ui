@@ -33,7 +33,14 @@ class _BrokenTokenStore implements TokenStore {
 
 /// Google's half, faked. No test reaches Google's SDK.
 class _FakeGoogleSignInGateway implements GoogleSignInGateway {
-  _FakeGoogleSignInGateway({this.signOutError, this.signOutHangs = false});
+  _FakeGoogleSignInGateway({
+    this.signOutError,
+    this.signOutHangs = false,
+    this.attempt = const GoogleSignInCancelled(),
+  });
+
+  /// What Google's own flow produces when run.
+  final GoogleSignInAttempt attempt;
 
   int signOuts = 0;
 
@@ -56,8 +63,7 @@ class _FakeGoogleSignInGateway implements GoogleSignInGateway {
       const Stream<GoogleIdTokenObtained>.empty();
 
   @override
-  Future<GoogleSignInAttempt> obtainIdToken() async =>
-      const GoogleSignInCancelled();
+  Future<GoogleSignInAttempt> obtainIdToken() async => attempt;
 
   @override
   Future<void> signOut() async {
@@ -1480,6 +1486,140 @@ void main() {
     expect(result.isSuccess, isTrue);
     verify(() => repository.resendSecondFactorCode(challengeToken: 'challenge'))
         .called(1);
+  });
+
+  // UI-43 — a sign-up by invitation ends on the sign-in screen, which says
+  // the account is ready.
+  test(
+    'GivenNoSession_WhenAnAccountIsCreated_ThenTheSignInScreenIsTold',
+    () async {
+      // Given
+      final container = containerWith();
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      controller.noteAccountCreated();
+
+      // Then
+      final state = container.read(sessionControllerProvider);
+      expect((state as Unauthenticated).accountCreated, isTrue);
+      expect(state.sessionExpired, isFalse);
+    },
+  );
+
+  // A session already up is not ended by a sign-up finishing elsewhere.
+  test('GivenASession_WhenAnAccountIsCreated_ThenTheSessionStays', () async {
+    // Given
+    await store.write(tokenFor(_systemAdminJwt));
+    final container = containerWith();
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+
+    // When
+    controller.noteAccountCreated();
+
+    // Then
+    expect(container.read(sessionControllerProvider), isA<Authenticated>());
+  });
+
+  test(
+    'GivenADeliberateSignOut_WhenSignedOut_ThenNoAccountIsCalledNew',
+    () async {
+      // Given
+      await store.write(tokenFor(_systemAdminJwt));
+      final container = containerWith();
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      await controller.signOut();
+
+      // Then
+      final state = container.read(sessionControllerProvider);
+      expect((state as Unauthenticated).accountCreated, isFalse);
+    },
+  );
+
+  // FR-RG-15 — the code typed on `/sign-up` goes with Google's ID token, so
+  // the first exchange can create the Google User by invitation.
+  test(
+    'GivenAnInvitationCode_WhenAGoogleTokenIsExchanged_ThenTheCodeIsSent',
+    () async {
+      // Given
+      when(
+        () => repository.signInWithGoogle(
+          idToken: any(named: 'idToken'),
+          scopeId: any(named: 'scopeId'),
+          invitationCode: any(named: 'invitationCode'),
+        ),
+      ).thenAnswer((_) async => Success<AuthToken>(tokenFor(_systemAdminJwt)));
+      final container = testContainer(
+        store: store,
+        overrides: <Override>[
+          authRepositoryProvider.overrideWithValue(repository),
+          scopeSourceProvider.overrideWithValue(
+            const FixedScopeSource('scope-public-id'),
+          ),
+          googleSignInGatewayProvider.overrideWithValue(
+            _FakeGoogleSignInGateway(),
+          ),
+        ],
+      );
+      final controller = container.read(sessionControllerProvider.notifier);
+      await controller.restore();
+
+      // When
+      await controller.exchangeGoogleIdToken(
+        'id-token',
+        invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+      );
+
+      // Then
+      verify(
+        () => repository.signInWithGoogle(
+          idToken: 'id-token',
+          scopeId: 'scope-public-id',
+          invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+        ),
+      ).called(1);
+    },
+  );
+
+  test('GivenAnInvitationCode_WhenGoogleIsRunHere_ThenTheCodeIsSent', () async {
+    // Given
+    when(
+      () => repository.signInWithGoogle(
+        idToken: any(named: 'idToken'),
+        scopeId: any(named: 'scopeId'),
+        invitationCode: any(named: 'invitationCode'),
+      ),
+    ).thenAnswer((_) async => Success<AuthToken>(tokenFor(_systemAdminJwt)));
+    final container = testContainer(
+      store: store,
+      overrides: <Override>[
+        authRepositoryProvider.overrideWithValue(repository),
+        scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+        googleSignInGatewayProvider.overrideWithValue(
+          _FakeGoogleSignInGateway(
+            attempt: const GoogleIdTokenObtained('id-token'),
+          ),
+        ),
+      ],
+    );
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+
+    // When
+    await controller.signInWithGoogle(invitationCode: 'abcd efgh');
+
+    // Then
+    verify(
+      () => repository.signInWithGoogle(
+        idToken: 'id-token',
+        invitationCode: 'abcd efgh',
+      ),
+    ).called(1);
   });
 
   test('GivenNoChallenge_WhenACodeIsResent_ThenNothingIsSent', () async {

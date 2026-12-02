@@ -95,6 +95,7 @@ final class Unauthenticated extends SessionState {
     this.restrictionLifted = false,
     this.processingRestricted = false,
     this.credentialsChanged = false,
+    this.accountCreated = false,
   });
 
   /// Whether this state was reached by a session ending under the caller
@@ -127,6 +128,12 @@ final class Unauthenticated extends SessionState {
   /// once rather than letting the next request be refused, and the sign-in
   /// screen says why.
   final bool credentialsChanged;
+
+  /// Whether this state was reached by creating an account by invitation.
+  ///
+  /// UI-43, UI-44: the account exists, its address verified, but no session
+  /// was opened for it, so the sign-in screen says it is ready to use.
+  final bool accountCreated;
 }
 
 /// Credentials were accepted but a second factor is still outstanding. The
