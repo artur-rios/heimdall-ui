@@ -19,6 +19,7 @@ class GoogleSignInControl extends ConsumerStatefulWidget {
   const GoogleSignInControl({
     required this.enabled,
     this.invitationCode,
+    this.onExchangingChanged,
     super.key,
   });
 
@@ -30,6 +31,12 @@ class GoogleSignInControl extends ConsumerStatefulWidget {
   /// (FR-RG-15: `/sign-up`). Read when Google answers, so the code sent is the
   /// one in the field then; `null` sends none.
   final String? Function()? invitationCode;
+
+  /// Told `true` when an exchange with Heimdall starts and `false` when it
+  /// ends, so a form beside the control can stay off meanwhile. The end is
+  /// told even if the control has gone by then: the exchange has ended all
+  /// the same.
+  final ValueChanged<bool>? onExchangingChanged;
 
   @override
   ConsumerState<GoogleSignInControl> createState() =>
@@ -70,12 +77,16 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
       _exchanging = true;
       _failure = null;
     });
+    // Kept: the control may be gone, or rebuilt, by the time this ends.
+    final onExchangingChanged = widget.onExchangingChanged;
+    onExchangingChanged?.call(true);
 
     final result = await _settled(
       () => ref
           .read(sessionControllerProvider.notifier)
           .signInWithGoogle(invitationCode: widget.invitationCode?.call()),
     );
+    onExchangingChanged?.call(false);
 
     if (!mounted) {
       return;
@@ -103,6 +114,9 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
       _exchanging = true;
       _failure = null;
     });
+    // Kept: the control may be gone, or rebuilt, by the time this ends.
+    final onExchangingChanged = widget.onExchangingChanged;
+    onExchangingChanged?.call(true);
 
     final result = await _settled(
       () => ref
@@ -112,6 +126,7 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
             invitationCode: widget.invitationCode?.call(),
           ),
     );
+    onExchangingChanged?.call(false);
 
     if (!mounted) {
       return;

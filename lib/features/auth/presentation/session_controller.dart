@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/entry/entry_link.dart';
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import '../../../core/scope/scope_source.dart';
@@ -147,6 +148,15 @@ class SessionController extends Notifier<SessionState> {
 
       if (next is Authenticated) {
         _armExpiry(next.token);
+      }
+    });
+    // AF-43h: an invitation link's code is for a visitor without an account.
+    // Whoever holds a session is sent away from both sign-up pages before
+    // either takes the code, so it goes as the session begins, however it
+    // begins; a visit after signing out must not be prefilled with it.
+    listenSelf((previous, next) {
+      if (next is Authenticated && previous is! Authenticated) {
+        ref.read(entryLinkProvider.notifier).forgetInvitationCode();
       }
     });
     ref.onDispose(() => _expiry?.cancel());

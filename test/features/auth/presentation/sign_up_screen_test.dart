@@ -159,6 +159,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  const invalidCode = 'This invitation code is not valid.';
+
+  TextField codeTextField(WidgetTester tester) => tester.widget<TextField>(
+    find.descendant(
+      of: field('Invitation code'),
+      matching: find.byType(TextField),
+    ),
+  );
+
+  // Busy, the button shows a spinner instead of its label, so it is found by
+  // its type: the form's only filled button.
+  FilledButton createAccount(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.byType(FilledButton));
+
   Future<void> submit(WidgetTester tester) async {
     await tester.ensureVisible(
       find.widgetWithText(FilledButton, 'Create account'),
@@ -588,6 +602,60 @@ void main() {
     expect(email.decoration?.errorText, 'Email is not valid.');
   });
 
+  // A refusal of the submitted code says nothing of a code typed since: once
+  // the new one checks valid, the field says so.
+  testWidgets(
+    'GivenARefusedCode_WhenAnotherValidCodeIsTyped_ThenTheFieldSaysValid',
+    (tester) async {
+      // Given
+      answerRegisterWith(
+        const FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['This invitation code is not valid.'],
+          ),
+        ),
+      );
+      await pump(tester);
+      await fill(tester);
+      await submit(tester);
+      expect(codeTextField(tester).decoration?.errorText, invalidCode);
+
+      // When
+      await tester.enterText(field('Invitation code'), 'WXYZ-WXYZ-WXYZ-WXYZ');
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(codeTextField(tester).decoration?.errorText, isNull);
+      expect(find.text('Valid invitation'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenARefusedCode_WhenTheSameCodeIsTypedAgain_ThenTheRefusalStays',
+    (tester) async {
+      // Given
+      answerRegisterWith(
+        const FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['This invitation code is not valid.'],
+          ),
+        ),
+      );
+      await pump(tester);
+      await fill(tester);
+      await submit(tester);
+
+      // When
+      await tester.enterText(field('Invitation code'), ' $_code ');
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(codeTextField(tester).decoration?.errorText, invalidCode);
+    },
+  );
+
   // AF-43d — the address has an account: the way on is to sign in.
   testWidgets('GivenARegisteredAddress_WhenSigningIn_ThenSignInOpens', (
     tester,
@@ -779,6 +847,81 @@ void main() {
         invitationCode: _code,
       ),
     ).called(1);
+  });
+
+  // The two ways in are one at a time: while Google's answer is being
+  // exchanged, the form sends nothing, and it is offered again after.
+  testWidgets('GivenAGoogleSignUpInFlight_WhenShown_ThenTheFormIsOff', (
+    tester,
+  ) async {
+    // Given
+    final pending = Completer<Result<AuthToken>>();
+    when(
+      () => repository.signInWithGoogle(
+        idToken: any(named: 'idToken'),
+        scopeId: any(named: 'scopeId'),
+        invitationCode: any(named: 'invitationCode'),
+      ),
+    ).thenAnswer((_) => pending.future);
+    answerRegisterWith(const Success<void>(null));
+    await pump(tester, config: _withGoogle);
+    await fill(tester);
+
+    // When
+    final google = find.text('Continue with Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    await tester.pump();
+
+    // Then
+    expect(createAccount(tester).onPressed, isNull);
+    expect(codeTextField(tester).enabled, isFalse);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    verifyNoRegistration();
+
+    pending.complete(
+      const FailureResult<AuthToken>(
+        Failure(
+          kind: FailureKind.forbidden,
+          errors: <String>['Google sign-in is off for this scope.'],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(createAccount(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('GivenASubmitInFlight_WhenShown_ThenGoogleIsOff', (tester) async {
+    // Given
+    final pending = Completer<Result<void>>();
+    when(
+      () => repository.register(
+        name: any(named: 'name'),
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+        scopeId: any(named: 'scopeId'),
+        invitationCode: any(named: 'invitationCode'),
+      ),
+    ).thenAnswer((_) => pending.future);
+    await pump(tester, config: _withGoogle);
+    await fill(tester);
+
+    // When
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+
+    // Then
+    final google = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Continue with Google'),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      ),
+    );
+    expect(google.onPressed, isNull);
+    pending.complete(const Success<void>(null));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('GivenNoGoogleClientId_WhenOpened_ThenGoogleIsNotOffered', (

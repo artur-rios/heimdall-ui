@@ -664,4 +664,27 @@ void main() {
       expect(redirect, '/', reason: role.name);
     }
   });
+
+  // UI-30 ahead of the sign-up redirect: a restricted session is sent to its
+  // own screen, as it is from every other page it may not use.
+  test('GivenARestrictedSession_WhenVisitingEitherSignUp_ThenRestricted', () {
+    for (final location in <String>['/sign-up', '/admin-sign-up?code=ABCD']) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: const Principal(
+          id: 'id',
+          email: 'a@b.c',
+          role: Role.user,
+          subjectRightsOnly: true,
+        ),
+      );
+
+      // When
+      final redirect = redirectFor(session: session, location: location);
+
+      // Then
+      expect(redirect, restrictedRoute, reason: location);
+    }
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/core/entry/entry_link.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/scope/scope_source.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
@@ -1640,6 +1641,84 @@ void main() {
       () => repository.resendSecondFactorCode(
         challengeToken: any(named: 'challengeToken'),
       ),
+    );
+  });
+  // AF-43h — an invitation link's code is for a visitor with no account.
+  // Whoever holds a session is sent away from both sign-up pages before
+  // either can take the code, so it goes when the session begins; a later
+  // visit after signing out must not be prefilled with it.
+  ProviderContainer containerWithEntryCode() => testContainer(
+    store: store,
+    overrides: <Override>[
+      authRepositoryProvider.overrideWithValue(repository),
+      scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+      entryLinkProvider.overrideWith(
+        () => EntryLinkController(
+          const EntryLink(
+            resetToken: 'reset-token',
+            invitationCode: 'ABCD-EFGH-JKMN-PQRS',
+          ),
+        ),
+      ),
+    ],
+  );
+
+  test(
+    'GivenAnEntryCode_WhenASessionIsRestored_ThenTheCodeIsForgotten',
+    () async {
+      // Given
+      await store.write(tokenFor(_systemAdminJwt));
+      final container = containerWithEntryCode();
+      container.read(entryLinkProvider);
+
+      // When
+      await container.read(sessionControllerProvider.notifier).restore();
+
+      // Then
+      expect(container.read(sessionControllerProvider), isA<Authenticated>());
+      expect(container.read(entryLinkProvider).invitationCode, isNull);
+      expect(container.read(entryLinkProvider).resetToken, 'reset-token');
+    },
+  );
+
+  test('GivenAnEntryCode_WhenSignedIn_ThenTheCodeIsForgotten', () async {
+    // Given
+    when(
+      () => repository.login(
+        email: 'a@b.c',
+        password: 'secret',
+        scopeId: any(named: 'scopeId'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<LoginOutcome>(LoggedIn(tokenFor(_systemAdminJwt))),
+    );
+    final container = containerWithEntryCode();
+    final controller = container.read(sessionControllerProvider.notifier);
+    await controller.restore();
+    expect(
+      container.read(entryLinkProvider).invitationCode,
+      'ABCD-EFGH-JKMN-PQRS',
+    );
+
+    // When
+    await controller.signIn(email: 'a@b.c', password: 'secret');
+
+    // Then
+    expect(container.read(entryLinkProvider).invitationCode, isNull);
+  });
+
+  test('GivenAnEntryCode_WhenNoSessionIsRestored_ThenTheCodeIsKept', () async {
+    // Given
+    final container = containerWithEntryCode();
+
+    // When
+    await container.read(sessionControllerProvider.notifier).restore();
+
+    // Then
+    expect(container.read(sessionControllerProvider), isA<Unauthenticated>());
+    expect(
+      container.read(entryLinkProvider).invitationCode,
+      'ABCD-EFGH-JKMN-PQRS',
     );
   });
 }

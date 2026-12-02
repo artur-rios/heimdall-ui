@@ -48,6 +48,7 @@ class SignUpForm extends StatefulWidget {
     required this.onCheckCode,
     this.initialCode,
     this.busy = false,
+    this.enabled = true,
     this.failure,
     this.extra,
     super.key,
@@ -63,11 +64,17 @@ class SignUpForm extends StatefulWidget {
   /// checked at once.
   final String? initialCode;
 
-  /// A registration is in flight: the fields and the button are off.
+  /// A registration is in flight: the fields and the button are off, and the
+  /// button says it is working.
   final bool busy;
 
+  /// False while another way in, such as Google's, is in flight: the fields
+  /// and the button are off, so the two cannot run at once.
+  final bool enabled;
+
   /// What the API said to the last registration, shown as it came, and
-  /// against the field it names when it names one.
+  /// against the field it names when it names one, the code's only while the
+  /// field still holds the code that was sent.
   final Failure? failure;
 
   /// Shown below the button: another way in, such as Google's.
@@ -93,6 +100,10 @@ class SignUpFormState extends State<SignUpForm> {
   /// field has not been checked as it now reads.
   String? _checked;
   InvitationCodeCheck? _check;
+
+  /// The code, trimmed, that the last submission sent. A refusal of it is
+  /// not a refusal of a code typed since.
+  String? _submittedCode;
 
   /// A submission started here and not yet answered. The [SignUpForm.busy]
   /// flag arrives a frame late; this closes that frame.
@@ -133,8 +144,9 @@ class SignUpFormState extends State<SignUpForm> {
       return;
     }
 
-    // What was said of the code before no longer applies to this one.
-    if (_check != null || _checked != null) {
+    // What was said of the code before no longer applies to this one; nor,
+    // once it differs, does the API's refusal of the code sent.
+    if (_check != null || _checked != null || _submittedCode != null) {
       setState(() {
         _checked = null;
         _check = null;
@@ -161,7 +173,7 @@ class SignUpFormState extends State<SignUpForm> {
   }
 
   Future<void> _submit() async {
-    if (widget.busy || _sending) {
+    if (widget.busy || !widget.enabled || _sending) {
       return;
     }
 
@@ -170,6 +182,7 @@ class SignUpFormState extends State<SignUpForm> {
     }
 
     _sending = true;
+    _submittedCode = _code.text.trim();
 
     try {
       await widget.onSubmit(
@@ -206,8 +219,11 @@ class SignUpFormState extends State<SignUpForm> {
   Widget build(BuildContext context) {
     final failure = widget.failure;
     final busy = widget.busy;
+    final off = busy || !widget.enabled;
     final codeError =
-        _errorAbout(_Field.code) ??
+        (_code.text.trim() == _submittedCode
+            ? _errorAbout(_Field.code)
+            : null) ??
         (_check?.valid == false ? invalidInvitationMessage : null);
 
     return Form(
@@ -221,7 +237,7 @@ class SignUpFormState extends State<SignUpForm> {
               if (failure.kind == FailureKind.network)
                 // AF-43f: nothing was refused, so the input stays and the
                 // same submission can be sent again.
-                RetryBanner(onRetry: busy ? null : _submit)
+                RetryBanner(onRetry: off ? null : _submit)
               else
                 // AF-43c, AF-43d, AF-43e: the API's own words, with the wait
                 // a 429 asked for.
@@ -230,7 +246,7 @@ class SignUpFormState extends State<SignUpForm> {
             ],
             TextFormField(
               controller: _name,
-              enabled: !busy,
+              enabled: !off,
               maxLength: nameMaxLength,
               autofillHints: const <String>[AutofillHints.name],
               textInputAction: TextInputAction.next,
@@ -253,7 +269,7 @@ class SignUpFormState extends State<SignUpForm> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _email,
-              enabled: !busy,
+              enabled: !off,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const <String>[AutofillHints.email],
               textInputAction: TextInputAction.next,
@@ -276,7 +292,7 @@ class SignUpFormState extends State<SignUpForm> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _password,
-              enabled: !busy,
+              enabled: !off,
               obscureText: true,
               autofillHints: const <String>[AutofillHints.newPassword],
               textInputAction: TextInputAction.next,
@@ -290,7 +306,7 @@ class SignUpFormState extends State<SignUpForm> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _confirmation,
-              enabled: !busy,
+              enabled: !off,
               obscureText: true,
               autofillHints: const <String>[AutofillHints.newPassword],
               textInputAction: TextInputAction.next,
@@ -302,7 +318,7 @@ class SignUpFormState extends State<SignUpForm> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _code,
-              enabled: !busy,
+              enabled: !off,
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
@@ -326,7 +342,7 @@ class SignUpFormState extends State<SignUpForm> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: busy ? null : _submit,
+              onPressed: off ? null : _submit,
               child: busy
                   ? const SizedBox.square(
                       dimension: 20,

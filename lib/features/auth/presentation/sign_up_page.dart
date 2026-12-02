@@ -11,13 +11,17 @@ import '../../../shared/widgets/page_title.dart';
 import 'sign_up_controller.dart';
 import 'sign_up_form.dart';
 
-/// Builds what goes below **Create account**, given the form's state, which
-/// holds the code typed in it.
-typedef SignUpExtraBuilder = Widget? Function(
-  BuildContext context,
-  SignUpState state,
-  GlobalKey<SignUpFormState> form,
-);
+/// Builds what goes below **Create account**: another way in.
+///
+/// [enabled] is false while the form submits. [invitationCode] reads the code
+/// typed in the form. [onBusyChanged] is told while the other way in is in
+/// flight, so the form stays off meanwhile and the two never run at once.
+typedef SignUpExtraBuilder = Widget Function(
+  BuildContext context, {
+  required bool enabled,
+  required String? Function() invitationCode,
+  required ValueChanged<bool> onBusyChanged,
+});
 
 /// The page a sign-up by invitation happens on, shared by a scope's sign-up
 /// (UI-43, `/sign-up`) and Heimdall's (UI-44, `/admin-sign-up`).
@@ -62,6 +66,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   late final String? _initialCode = widget.initialCode;
 
   final _form = GlobalKey<SignUpFormState>();
+
+  /// The other way in, below the form, is in flight.
+  bool _extraBusy = false;
+
+  void _setExtraBusy(bool busy) {
+    if (mounted && busy != _extraBusy) {
+      setState(() => _extraBusy = busy);
+    }
+  }
 
   @override
   void initState() {
@@ -158,15 +171,23 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           key: _form,
           initialCode: _initialCode,
           busy: state.submitting,
+          enabled: !_extraBusy,
           failure: state.failure,
           onCheckCode: controller.checkCode,
           onSubmit: controller.submit,
-          extra: widget.extra?.call(context, state, _form),
+          extra: widget.extra?.call(
+            context,
+            enabled: !state.submitting,
+            invitationCode: () => _form.currentState?.invitationCode,
+            onBusyChanged: _setExtraBusy,
+          ),
         ),
         const SizedBox(height: 8),
         // AF-43d: an address that already has an account signs in instead.
         TextButton(
-          onPressed: state.submitting ? null : () => context.go('/login'),
+          onPressed: state.submitting || _extraBusy
+              ? null
+              : () => context.go('/login'),
           child: const Text('Back to sign in'),
         ),
       ],

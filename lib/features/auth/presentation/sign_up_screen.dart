@@ -51,9 +51,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       initialCode: widget.initialCode,
       // AF-43g: the code typed above goes with Google's ID token.
       extra: offersGoogle
-          ? (context, state, form) => GoogleSignInControl(
-              enabled: !state.submitting,
-              invitationCode: () => form.currentState?.invitationCode,
+          ? (
+              context, {
+              required enabled,
+              required invitationCode,
+              required onBusyChanged,
+            }) => GoogleSignInControl(
+              enabled: enabled,
+              invitationCode: invitationCode,
+              onExchangingChanged: onBusyChanged,
             )
           : null,
     );
