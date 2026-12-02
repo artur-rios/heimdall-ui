@@ -973,6 +973,96 @@ void main() {
     expect(find.text(_heimdallClosed), findsNothing);
   });
 
+  // A mode read refused for a reason the list does not explain (a 429, a
+  // validation failure) disables the form, and says why.
+  testWidgets(
+    'GivenTheScopeReadRateLimited_WhenOpened_ThenTheFormIsDisabledWithTheReason',
+    (tester) async {
+      // Given
+      when(
+        () =>
+            scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+      ).thenAnswer(
+        (_) async => const FailureResult<Scope>(
+          Failure(
+            kind: FailureKind.rateLimited,
+            errors: <String>['Too many requests. Try again shortly.'],
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(sendEnabled(tester), isFalse);
+      expect(
+        find.descendant(
+          of: find.byType(SendInvitationsForm),
+          matching: find.byType(ErrorBanner),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Too many requests. Try again shortly.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenHeimdallsModeReadInvalid_WhenOpened_ThenTheFormIsDisabledWithTheReason',
+    (tester) async {
+      // Given
+      when(() => settings.registrationMode()).thenAnswer(
+        (_) async => const FailureResult<RegistrationMode>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['The request is not valid.'],
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester, target: const HeimdallTarget());
+
+      // Then
+      expect(sendEnabled(tester), isFalse);
+      expect(
+        find.descendant(
+          of: find.byType(SendInvitationsForm),
+          matching: find.text('The request is not valid.'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GivenAForbiddenScope_WhenOpened_ThenTheFormShowsNoBanner', (
+    tester,
+  ) async {
+    // Given — the list below explains a refusal; the form need not repeat it.
+    when(
+      () => scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => const FailureResult<Scope>(
+        Failure(kind: FailureKind.forbidden, errors: <String>['Forbidden.']),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(
+      find.descendant(
+        of: find.byType(SendInvitationsForm),
+        matching: find.byType(ErrorBanner),
+      ),
+      findsNothing,
+    );
+  });
+
   final pendingAda = RegistrationInvitation(
     id: 'i1',
     email: 'pending.person@example.com',

@@ -1981,7 +1981,10 @@ disables the send form (FR-RG-09), and the list still shows the invitations it h
 - **AF-42d — Mode does not accept invitations.** The form is disabled. For a scope it says "This
   scope isn't accepting invitations. Change its registration mode first."; for Heimdall the text
   differs from the scope's and reads "Heimdall isn't accepting invitations. Set Heimdall sign-up to
-  Invite only first." The list still shows.
+  Invite only first." The list still shows. When the mode could not be read: if the API was not
+  reached (a transport or server failure) the form stays on and the API decides (AF-42e); if the
+  read was refused as the list's would be (`403`, `404`) the form is off and the list explains it;
+  otherwise (a `429`, a `400`) the form is off and shows the API's message.
 - **AF-42e — Conflict on send.** The API answers `409` "Registration here doesn't accept
   invitations." (the mode changed meanwhile); its message is shown and nothing is listed as sent.
 - **AF-42f — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09);

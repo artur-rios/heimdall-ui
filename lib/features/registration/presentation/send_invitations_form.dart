@@ -85,6 +85,32 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
     _ => null,
   };
 
+  /// Why the form is off when reading the target's mode failed for a reason
+  /// nothing else on the screen gives — a `429`, a refused request — or
+  /// `null`. A mode left to the API needs none, and a refusal (a gone scope,
+  /// one not the user's, a session gone) the list or the session explains.
+  Failure? _modeReadFailure() {
+    final failure = switch (widget.target) {
+      ScopeTarget(:final scopeId) => switch (ref.watch(
+        scopeDetailControllerProvider(scopeId),
+      )) {
+        ScopeDetailUnavailable(:final failure) => failure,
+        _ => null,
+      },
+      HeimdallTarget() => switch (ref.watch(systemSettingsControllerProvider)) {
+        SystemSettingsUnavailable(:final failure) => failure,
+        _ => null,
+      },
+    };
+
+    return switch (failure?.kind) {
+      FailureKind.rateLimited ||
+      FailureKind.validation ||
+      FailureKind.conflict => failure,
+      _ => null,
+    };
+  }
+
   /// AF-42d, in the words that say how to turn invitations on for the target.
   String get _notAcceptingMessage => switch (widget.target) {
     ScopeTarget() =>
@@ -165,6 +191,10 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
         children: <Widget>[
           if (accepts == false) ...<Widget>[
             Notice(_notAcceptingMessage, icon: Icons.info_outline),
+            const SizedBox(height: 12),
+          ],
+          if (_modeReadFailure() case final failure?) ...<Widget>[
+            ErrorBanner(failure: failure),
             const SizedBox(height: 12),
           ],
           TextFormField(
