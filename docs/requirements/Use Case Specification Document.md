@@ -2046,7 +2046,8 @@ build or the address names, read from the scope source as `/login` reads it.
   not valid." The form can still be submitted; the API decides.
 - **AF-43c — Refused.** A `403` ("This scope accepts registrations by invitation only." or another
   refusal) or a `400` ("This invitation code is not valid.", or a field's error) shows the API's
-  message verbatim in a banner, against the field when it names one.
+  message verbatim in a banner, against the field when it names one. A refusal only of the code
+  sent, banner and field alike, stops showing once the field holds a different code.
 - **AF-43d — Address registered.** A `409` ("This address already has an account. Sign in instead.")
   is shown; the code is not spent, and the page links to `/login`.
 - **AF-43e — Rate limited.** A `429` shows the API's message and the `Retry-After` hint

@@ -18,6 +18,7 @@ import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
 import 'package:heimdall_ui/features/auth/presentation/sign_up_screen.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:heimdall_ui/shared/forms/field_rules.dart';
+import 'package:heimdall_ui/shared/widgets/failure_banner.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -653,6 +654,89 @@ void main() {
 
       // Then
       expect(codeTextField(tester).decoration?.errorText, invalidCode);
+    },
+  );
+
+  // The banner follows the field: a refusal only of the code sent stops
+  // showing once a different code is typed.
+  testWidgets(
+    'GivenARefusedCode_WhenAnotherValidCodeIsTyped_ThenTheBannerGoes',
+    (tester) async {
+      // Given
+      answerRegisterWith(
+        const FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['This invitation code is not valid.'],
+          ),
+        ),
+      );
+      await pump(tester);
+      await fill(tester);
+      await submit(tester);
+      expect(find.byType(ErrorBanner), findsOneWidget);
+
+      // When
+      await tester.enterText(field('Invitation code'), 'WXYZ-WXYZ-WXYZ-WXYZ');
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.byType(ErrorBanner), findsNothing);
+      expect(find.text('Valid invitation'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenARefusedCode_WhenTheSameCodeIsTypedAgain_ThenTheBannerStays',
+    (tester) async {
+      // Given
+      answerRegisterWith(
+        const FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['This invitation code is not valid.'],
+          ),
+        ),
+      );
+      await pump(tester);
+      await fill(tester);
+      await submit(tester);
+
+      // When
+      await tester.enterText(field('Invitation code'), ' $_code ');
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.byType(ErrorBanner), findsOneWidget);
+    },
+  );
+
+  // An error about another field is not answered by a new code.
+  testWidgets(
+    'GivenARefusalOfTheCodeAndTheEmail_WhenAnotherCodeIsTyped_ThenTheBannerStays',
+    (tester) async {
+      // Given
+      answerRegisterWith(
+        const FailureResult<void>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>[
+              'This invitation code is not valid.',
+              'Email is not valid.',
+            ],
+          ),
+        ),
+      );
+      await pump(tester);
+      await fill(tester);
+      await submit(tester);
+
+      // When
+      await tester.enterText(field('Invitation code'), 'WXYZ-WXYZ-WXYZ-WXYZ');
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.byType(ErrorBanner), findsOneWidget);
     },
   );
 

@@ -215,9 +215,23 @@ class SignUpFormState extends State<SignUpForm> {
     return null;
   }
 
+  /// Whether the last refusal was only of the code sent, and the field now
+  /// holds another: the field's rule, so the banner does not go on refusing
+  /// a code the field may call valid.
+  bool get _refusalAnsweredByANewCode {
+    final failure = widget.failure;
+
+    return failure != null &&
+        failure.kind == FailureKind.validation &&
+        failure.errors.isNotEmpty &&
+        failure.errors.every((error) => _fieldNamedBy(error) == _Field.code) &&
+        _submittedCode != null &&
+        _code.text.trim() != _submittedCode;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final failure = widget.failure;
+    final failure = _refusalAnsweredByANewCode ? null : widget.failure;
     final busy = widget.busy;
     final off = busy || !widget.enabled;
     final codeError =
