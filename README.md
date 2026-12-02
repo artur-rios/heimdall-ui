@@ -35,7 +35,7 @@ The specification lives in [`docs/requirements`](docs/requirements), and the sam
 - [System Requirements Document](docs/requirements/System%20Requirements%20Document.md) — functional
   and non-functional requirements, the screen inventory, and the authorization matrix.
 - [Use Case Specification Document](docs/requirements/Use%20Case%20Specification%20Document.md) —
-  UI-01 … UI-39 with their flows, each traced to the API use cases it consumes.
+  UI-01 … UI-44 with their flows, each traced to the API use cases it consumes.
 - [Technology Stack Document](docs/requirements/Technology%20Stack%20Document.md) — every technology
   and version, and how the API client is generated.
 - [Testing Specification Document](docs/requirements/Testing%20Specification%20Document.md) — how
@@ -363,6 +363,16 @@ the board is where an item's status changes as it moves.
 | Use case | Status | Issue |
 | --- | --- | --- |
 | UI-34: Review the audit trail | ✅ | [#136](https://github.com/artur-rios/heimdall-ui/issues/136) |
+
+### Registration & Invitations
+
+| Use case | Status | Issue |
+| --- | --- | --- |
+| UI-40: About | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-41: Registration settings | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-42: Registration invitations | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-43: Sign up to a scope by invitation | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-44: Sign up to Heimdall by invitation | ⬜ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
 
 ### Platform
 
