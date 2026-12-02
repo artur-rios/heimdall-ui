@@ -1862,8 +1862,9 @@ it is Open with invites or Open without invites. Heimdall offers only "Closed" a
    medium or expanded, a list of radio options when compact. The **Google Sign-In** switch (UI-15)
    stays beside it.
 2. The user chooses a mode. Choosing **Closed** asks first, with the confirmation that closing
-   self-registration asked (UI-31). Choosing a mode that opens self-registration while the scope has
-   no verification link asks first, as UI-31 asks it. Any other choice sends at once.
+   self-registration asked (UI-31). Opening self-registration (choosing Open with invites or Open
+   without invites from Closed or Invite only) while the scope has no verification link asks first,
+   as UI-31 asks it; moving between the two open modes does not. Any other choice sends at once.
 3. The client calls `PUT /api/scopes/{id}/registration-mode` with the mode; the control settles on
    the confirmed mode and the scope state reflects it. Both controls are disabled while the request,
    or the email links' save, is outstanding.

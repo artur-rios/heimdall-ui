@@ -189,8 +189,9 @@ class _ScopeSignInSettingsScreenState
     await _controller.setGoogleSignIn(enabled);
   }
 
-  /// UI-41 step 2 — closing, and opening self-registration without a
-  /// verification link, each ask first with UI-31's wording (AF-31f, AF-31g);
+  /// UI-41 step 2 — closing, and opening self-registration (from Closed or
+  /// Invite only) without a verification link, each ask first with UI-31's
+  /// wording (AF-31f, AF-31g); moving between the two open modes does not ask;
   /// any other choice sends at once, and a cancelled dialog sends nothing
   /// (AF-41d).
   Future<void> _chooseMode(Scope scope, RegistrationMode mode) async {
@@ -213,6 +214,7 @@ class _ScopeSignInSettingsScreenState
         return;
       }
     } else if (mode.opensSelfRegistration &&
+        !scope.registrationMode.opensSelfRegistration &&
         scope.emailVerificationUrl == null) {
       final confirmed = await showConfirm(
         context: context,

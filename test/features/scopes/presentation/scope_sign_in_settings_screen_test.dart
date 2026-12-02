@@ -838,6 +838,46 @@ void main() {
     },
   );
 
+  // Self-registration is already open, so nothing opens and nothing asks.
+  testWidgets(
+    'GivenAnOpenModeWithNoLink_WhenTheOtherOpenModeIsChosen_ThenItDoesNotAsk',
+    (tester) async {
+      // Given
+      const openWithInvites = Scope(
+        id: 'scope-1',
+        name: 'Acme',
+        description: 'The first tenant',
+        selfRegistrationEnabled: true,
+        registrationMode: RegistrationMode.openWithInvites,
+      );
+      answerGetWith(const Success<Scope>(openWithInvites));
+      answerModeWith(
+        const Success<Scope>(
+          Scope(
+            id: 'scope-1',
+            name: 'Acme',
+            description: 'The first tenant',
+            selfRegistrationEnabled: true,
+            registrationMode: RegistrationMode.openWithoutInvites,
+          ),
+        ),
+      );
+      await pump(tester);
+
+      // When
+      await choose(tester, RegistrationMode.openWithoutInvites);
+
+      // Then
+      expect(find.text('Open self-registration?'), findsNothing);
+      verify(
+        () => repository.setRegistrationMode(
+          id: 'scope-1',
+          mode: RegistrationMode.openWithoutInvites,
+        ),
+      ).called(1);
+    },
+  );
+
   // UI-41 step 2 — "any other choice sends at once".
   testWidgets('GivenNoVerificationLink_WhenInviteOnlyIsChosen_ThenItIsSent', (
     tester,
