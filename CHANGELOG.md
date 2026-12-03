@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The public page at `/welcome` is redesigned as Heimdall's front page: a pinned top bar, a hero, the six things
+  Heimdall does, how it works, and the plans side by side with a monthly or yearly switch and the Growth plan marked
+  most popular, then the waiting-list form and a footer. Every **Join the waiting list** scrolls to the form. The
+  links to the source repositories are gone; the documentation is the page's one link outside the application.
+- The terms of service and refund policy are no longer drafts: both are version 1.0, in force.
+
 ## [3.1.0] - 2026-12-03
 
 ### Upgrading
