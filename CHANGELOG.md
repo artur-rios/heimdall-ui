@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-03
+
+### Upgrading from 2.x to 3.0
+
+- **Requires Heimdall API 7.0.0 or later.** The API client is generated from its contract and holds every answer to
+  it, and the About, System settings, invitation and sign-up screens call routes 7.0.0 added. Deploy heimdall-api
+  7.0.0 first; this release is not meant to run against 6.x.
+- **Scope administrators:** a scope's sign-in settings choose a registration mode instead of the self-registration
+  switch, and Google sign-in cannot be on while the scope is Closed.
+- Nothing changes in a build or a deployment's configuration.
+
 ### Added
 
 - UI-40, About: an **About** screen at `/about`, last in the navigation, for every role and also signed out (without
@@ -624,7 +635,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.9.0...v1.10.0
