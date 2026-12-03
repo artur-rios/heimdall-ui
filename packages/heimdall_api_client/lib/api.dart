@@ -19,7 +19,8 @@ import 'exports.dart'
         ScopeInvitationClient,
         ScopePermissionClient,
         SigningKeysClient,
-        SystemClient;
+        SystemClient,
+        WaitingListClient;
 
 export 'exports.dart';
 
@@ -64,4 +65,7 @@ final class Api {
     _client,
   );
   late final clients.SystemClient system = clients.SystemClient(_client);
+  late final clients.WaitingListClient waitingList = clients.WaitingListClient(
+    _client,
+  );
 }
