@@ -118,6 +118,7 @@ void main() {
       for (final path in <String>[
         '/system-settings',
         '/system-settings/invitations',
+        '/system-settings/waiting-list',
       ]) {
         expect(roleMayReach(role: Role.systemAdmin, path: path), isTrue);
         expect(roleMayReach(role: Role.scopeAdmin, path: path), isFalse);
