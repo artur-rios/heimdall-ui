@@ -2135,8 +2135,9 @@ build or the address names, read from the scope source as `/login` reads it.
    (with a link to it), and offers **Join the waiting list**.
 3. **Join the waiting list** sends `POST /api/waiting-list` with the address trimmed, once however often it is
    tapped. The API's message is shown as given — the same for every valid address — and the field is cleared.
-4. The email's confirm link opens `/waiting-list/confirm`, which calls `POST /api/waiting-list/confirm` once as it
-   opens and shows the API's message.
+4. The email's confirm link opens `/waiting-list/confirm`, which explains and offers **Confirm my place**; only
+   that button calls `POST /api/waiting-list/confirm`, so a mail scanner that renders the link confirms nobody's
+   address for them. The API's message is shown after.
 5. The email's leave link opens `/waiting-list/leave`, which explains and offers **Leave the waiting list**; only
    that button calls `POST /api/waiting-list/leave`, so a mail scanner following the link removes nothing. The
    API's message is shown after.

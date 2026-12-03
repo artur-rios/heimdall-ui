@@ -19,8 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   monthly and yearly prices, the notice that Heimdall is invite-only for now, and a form that leaves an address on
   the waiting list (`POST /api/waiting-list`), showing the API's answer. On the web a signed-out visitor to `/` lands
   there instead of on the sign-in screen, which links it; the installed apps still open on sign-in.
-- The waiting-list email's links: `/waiting-list/confirm` confirms as it opens, and `/waiting-list/leave` removes the
-  address only when its button is pressed, so a mail scanner following links cannot.
+- The waiting-list email's links: `/waiting-list/confirm` and `/waiting-list/leave` act only when their button is
+  pressed, so a mail scanner following links can neither confirm nor remove an address.
 - Draft terms of service at `/terms` and refund policy at `/refunds`, public, naming Paddle as merchant of record.
   They are marked as drafts pending the owner's review.
 - UI-46, the waiting list for System Admins at `/system-settings/waiting-list`, linked from **System settings**:

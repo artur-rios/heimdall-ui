@@ -49,15 +49,33 @@ void main() {
   );
 
   group('confirm', () {
-    testWidgets('GivenAToken_WhenOpened_ThenItConfirmsOnceAndShowsTheMessage', (
+    testWidgets('GivenAToken_WhenOpened_ThenNothingIsSentUntilThePress', (
+      tester,
+    ) async {
+      // When — a mail scanner that renders the page stops here, so a stranger
+      // typing someone's address can't have it confirmed for them
+      await pump(tester, '/waiting-list/confirm?token=t0k3n');
+      await tester.pumpAndSettle();
+
+      // Then
+      verifyNever(() => repository.confirm(any()));
+      expect(
+        find.byKey(WaitingListConfirmScreen.confirmButtonKey),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('GivenAToken_WhenThePressIsMade_ThenItConfirmsAndSaysSo', (
       tester,
     ) async {
       // Given
       when(() => repository.confirm('t0k3n'))
           .thenAnswer((_) async => const Success<String>(confirmed));
+      await pump(tester, '/waiting-list/confirm?token=t0k3n');
+      await tester.pumpAndSettle();
 
       // When
-      await pump(tester, '/waiting-list/confirm?token=t0k3n');
+      await tester.tap(find.byKey(WaitingListConfirmScreen.confirmButtonKey));
       await tester.pumpAndSettle();
 
       // Then
@@ -78,12 +96,14 @@ void main() {
     });
 
     testWidgets(
-      'GivenARefusal_WhenOpened_ThenTheServersMessageAndALinkToWelcome',
+      'GivenARefusal_WhenPressed_ThenTheServersMessageAndALinkToWelcome',
       (tester) async {
         // Given
         when(() => repository.confirm(any()))
             .thenAnswer((_) async => refusedInvalid);
         await pump(tester, '/waiting-list/confirm?token=spent');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(WaitingListConfirmScreen.confirmButtonKey));
         await tester.pumpAndSettle();
 
         // When
@@ -95,15 +115,17 @@ void main() {
       },
     );
 
-    testWidgets('GivenARefusal_WhenOpened_ThenTheServersMessageShows', (
+    testWidgets('GivenARefusal_WhenPressed_ThenTheServersMessageShows', (
       tester,
     ) async {
       // Given
       when(() => repository.confirm(any()))
           .thenAnswer((_) async => refusedInvalid);
+      await pump(tester, '/waiting-list/confirm?token=spent');
+      await tester.pumpAndSettle();
 
       // When
-      await pump(tester, '/waiting-list/confirm?token=spent');
+      await tester.tap(find.byKey(WaitingListConfirmScreen.confirmButtonKey));
       await tester.pumpAndSettle();
 
       // Then
