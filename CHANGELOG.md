@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Requires the Heimdall API release with the waiting list** (UC-70 to UC-73), and its `HEIMDALL_WAITING_LIST_URL`
+  set to this application's `/waiting-list` (for example `https://heimdall.example.com/waiting-list`), so the email's
+  links open the pages below. Release heimdall-api first: the bundled privacy notice is its version 1.4.
+
+### Added
+
+- UI-45, a public page at `/welcome`: what Heimdall is, its projects, the Starter, Growth and Scale plans with
+  monthly and yearly prices, the notice that Heimdall is invite-only for now, and a form that leaves an address on
+  the waiting list (`POST /api/waiting-list`), showing the API's answer. On the web a signed-out visitor to `/` lands
+  there instead of on the sign-in screen, which links it; the installed apps still open on sign-in.
+- The waiting-list email's links: `/waiting-list/confirm` confirms as it opens, and `/waiting-list/leave` removes the
+  address only when its button is pressed, so a mail scanner following links cannot.
+- Draft terms of service at `/terms` and refund policy at `/refunds`, public, naming Paddle as merchant of record.
+  They are marked as drafts pending the owner's review.
+- UI-46, the waiting list for System Admins at `/system-settings/waiting-list`, linked from **System settings**:
+  confirmed or unconfirmed entries, oldest first, with a selection removed at once after confirming.
+
+### Changed
+
+- The bundled privacy notice is version 1.4, which describes the waiting list.
+
 ## [3.0.0] - 2026-12-03
 
 ### Upgrading from 2.x to 3.0
