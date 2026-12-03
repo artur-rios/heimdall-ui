@@ -15,7 +15,7 @@ void main() {
   setUp(rootBundle.clear);
 
   /// The first `# ` heading of [asset], read from the file so a revised
-  /// draft does not break the test.
+  /// version does not break the test.
   String firstHeading(String asset) => RegExp(
     r'^# (.+)$',
     multiLine: true,
@@ -61,7 +61,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining("pending the owner's review", findRichText: true),
+          find.textContaining('Version 1.0', findRichText: true),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
@@ -80,7 +80,16 @@ void main() {
     });
   }
 
-  test('GivenTheDrafts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord', () {
+  test('GivenTheReviewedTexts_WhenRead_ThenNeitherIsMarkedADraft', () {
+    for (final asset in <String>[termsOfServiceAsset, refundPolicyAsset]) {
+      final text = File(asset).readAsStringSync();
+      expect(text.toLowerCase(), isNot(contains('draft')), reason: asset);
+      expect(text, isNot(contains('not in force')), reason: asset);
+      expect(text, contains('*Version 1.0 — 3 December 2026*'), reason: asset);
+    }
+  });
+
+  test('GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord', () {
     for (final asset in <String>[termsOfServiceAsset, refundPolicyAsset]) {
       final text = File(asset).readAsStringSync();
       expect(text, contains('Paddle is our merchant of record'), reason: asset);

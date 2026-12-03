@@ -1,8 +1,6 @@
 # Heimdall Terms of Service
 
-**Draft — pending the owner's review.** This text is a starting point and is not in force.
-
-*Version 0.1 — 3 December 2026*
+*Version 1.0 — 3 December 2026*
 
 ## 1. Who we are
 
