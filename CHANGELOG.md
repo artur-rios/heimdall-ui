@@ -7,11 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-03
+
 ### Upgrading
 
-- **Requires the Heimdall API release with the waiting list** (UC-70 to UC-73), and its `HEIMDALL_WAITING_LIST_URL`
-  set to this application's `/waiting-list` (for example `https://heimdall.example.com/waiting-list`), so the email's
-  links open the pages below. Release heimdall-api first: the bundled privacy notice is its version 1.4.
+- **Requires heimdall-api 7.1.0**, which adds the waiting list (UC-70 to UC-73), with its
+  `HEIMDALL_WAITING_LIST_URL` set to this application's `/waiting-list` (for example
+  `https://heimdall.example.com/waiting-list`), so the email's links open the pages below. Release heimdall-api first: the bundled privacy notice is its version 1.4.
 
 ### Added
 
@@ -658,7 +660,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.10.0...v1.11.0
