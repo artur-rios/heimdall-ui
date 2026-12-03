@@ -126,6 +126,20 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                   ),
                 ),
               ],
+              // UI-46: who asked to be invited, whatever the mode.
+              const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.hourglass_empty),
+                  title: const Text('Waiting list'),
+                  subtitle: const Text(
+                    'Addresses left on the public page by people who want '
+                    'an account.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/system-settings/waiting-list'),
+                ),
+              ),
             ],
           ),
         ),

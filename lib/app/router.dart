@@ -47,6 +47,7 @@ import '../features/scopes/presentation/scope_owners_screen.dart';
 import '../features/scopes/presentation/scope_sign_in_settings_screen.dart';
 import '../features/waiting_list/presentation/waiting_list_confirm_screen.dart';
 import '../features/waiting_list/presentation/waiting_list_leave_screen.dart';
+import '../features/waiting_list/presentation/waiting_list_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import '../shared/forms/unsaved_changes.dart';
 import '../shared/widgets/page_title.dart';
@@ -489,6 +490,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             path: 'invitations',
             builder: (context, state) =>
                 const InvitationsScreen(target: HeimdallTarget()),
+          ),
+          // UI-46.
+          GoRoute(
+            path: 'waiting-list',
+            builder: (context, state) => const WaitingListScreen(),
           ),
         ],
       ),

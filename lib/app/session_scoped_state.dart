@@ -35,6 +35,7 @@ import '../features/scopes/presentation/scope_list_controller.dart';
 import '../features/scopes/presentation/scope_owners_controller.dart';
 import '../features/scopes/presentation/scope_sign_in_settings_controller.dart';
 import '../features/scopes/presentation/scope_users_controller.dart';
+import '../features/waiting_list/presentation/waiting_list_controller.dart';
 
 /// Every provider that remembers something about the person signed in: their
 /// listings and filters, the records they opened, their own profile, the
@@ -71,6 +72,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   scopeInvitationsControllerProvider,
   invitationListControllerProvider,
   sendInvitationsControllerProvider,
+  waitingListControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,
   personListControllerProvider,
