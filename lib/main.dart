@@ -47,6 +47,8 @@ import 'features/scopes/data/pending_registration_repository_impl.dart';
 import 'features/scopes/data/scope_repository_impl.dart';
 import 'features/scopes/domain/pending_registration_repository.dart';
 import 'features/scopes/presentation/scope_list_controller.dart';
+import 'features/waiting_list/data/waiting_list_repository_impl.dart';
+import 'features/waiting_list/domain/waiting_list_repository.dart';
 
 void main() {
   // Before anything reads the address: the scope a caller handed over and a
@@ -156,6 +158,11 @@ void main() {
           ),
           aboutRepositoryProvider.overrideWith(
             (ref) => ApiAboutRepository(AboutClient(ref.watch(dioProvider))),
+          ),
+          waitingListRepositoryProvider.overrideWith(
+            (ref) => ApiWaitingListRepository(
+              WaitingListClient(ref.watch(dioProvider)),
+            ),
           ),
           googleSignInGatewayProvider.overrideWithValue(
             PluginGoogleSignInGateway(

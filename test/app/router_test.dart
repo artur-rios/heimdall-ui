@@ -28,6 +28,86 @@ void main() {
     },
   );
 
+  group('UI-45: the public page', () {
+    test('GivenSignedOutOnWeb_WhenOpeningRoot_ThenWelcome', () {
+      // When
+      final redirect = redirectFor(
+        session: const Unauthenticated(),
+        location: '/',
+        web: true,
+      );
+
+      // Then
+      expect(redirect, welcomeRoute);
+    });
+
+    test('GivenSignedOutOnDesktop_WhenOpeningRoot_ThenLogin', () {
+      // When — an installed app is opened by people who have an account
+      final redirect = redirectFor(
+        session: const Unauthenticated(),
+        location: '/',
+        web: false,
+      );
+
+      // Then
+      expect(redirect, '/login?from=%2F');
+    });
+
+    test('GivenSignedOutOnWeb_WhenOpeningAPrivateRoute_ThenLogin', () {
+      // When — only the root becomes the public page; a deep link still signs in
+      final redirect = redirectFor(
+        session: const Unauthenticated(),
+        location: '/scopes',
+        web: true,
+      );
+
+      // Then
+      expect(redirect, '/login?from=%2Fscopes');
+    });
+
+    test('GivenSignedOut_WhenOpeningWelcome_ThenNoRedirect', () {
+      // When
+      final redirect = redirectFor(
+        session: const Unauthenticated(),
+        location: welcomeRoute,
+      );
+
+      // Then
+      expect(redirect, isNull);
+    });
+
+    for (final link in <String>[
+      '/waiting-list/confirm?token=t',
+      '/waiting-list/leave?token=t',
+    ]) {
+      test(
+        'GivenSignedOut_WhenOpening${link.split('?').first}_ThenNoRedirect',
+        () {
+          // When — opened from an email by someone with no account
+          final redirect = redirectFor(
+            session: const Unauthenticated(),
+            location: link,
+          );
+
+          // Then
+          expect(redirect, isNull);
+        },
+      );
+    }
+
+    test('GivenSignedIn_WhenOpeningWelcome_ThenNoRedirect', () {
+      // When
+      final redirect = redirectFor(
+        session: authenticated,
+        location: welcomeRoute,
+        web: true,
+      );
+
+      // Then
+      expect(redirect, isNull);
+    });
+  });
+
   test('GivenUnauthenticated_WhenVisitingLogin_ThenNoRedirect', () {
     // Given
     const session = Unauthenticated();

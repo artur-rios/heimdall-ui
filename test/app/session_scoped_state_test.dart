@@ -38,6 +38,7 @@ import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.d
 import 'package:heimdall_ui/features/scopes/presentation/scope_owners_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_sign_in_settings_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_users_controller.dart';
+import 'package:heimdall_ui/features/waiting_list/presentation/waiting_list_controller.dart';
 
 /// Every stateful provider the application declares that holds something of
 /// the person signed in, by the name it is declared under.
@@ -58,6 +59,7 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
       pendingRegistrationListControllerProvider,
   'scopeInvitationsControllerProvider': scopeInvitationsControllerProvider,
   'invitationListControllerProvider': invitationListControllerProvider,
+  'waitingListControllerProvider': waitingListControllerProvider,
   'sendInvitationsControllerProvider': sendInvitationsControllerProvider,
   'scopeAdminPickerControllerProvider': scopeAdminPickerControllerProvider,
   'scopeMembersProvider': scopeMembersProvider,
@@ -90,6 +92,7 @@ const Map<String, String> _exempt = <String, String>{
   'entryLinkProvider':
       "the tab's entry link, not the person's; a reset would restore it",
   'aboutControllerProvider': 'autoDispose: goes with its screen',
+  'waitingListFormControllerProvider': 'autoDispose: goes with its screen',
   'accountEmailsControllerProvider': 'autoDispose: goes with its screen',
   'applicationCredentialsControllerProvider':
       'autoDispose: goes with its screen',
