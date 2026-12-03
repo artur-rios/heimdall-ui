@@ -25,6 +25,7 @@ import '../features/erasure_requests/presentation/erasure_request_list_screen.da
 import '../features/google_users/presentation/google_user_detail_screen.dart';
 import '../features/google_users/presentation/google_user_list_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/legal/presentation/legal_document_screen.dart';
 import '../features/permissions/presentation/permission_create_screen.dart';
 import '../features/permissions/presentation/permission_detail_screen.dart';
 import '../features/permissions/presentation/permission_list_screen.dart';
@@ -77,7 +78,15 @@ const Set<String> publicRoutes = <String>{
   welcomeRoute,
   '/waiting-list/confirm',
   '/waiting-list/leave',
+  termsRoute,
+  refundsRoute,
 };
+
+/// The terms of service, public for the public page and Paddle's review.
+const String termsRoute = '/terms';
+
+/// The refund policy, public as the terms are.
+const String refundsRoute = '/refunds';
 
 /// UI-45 — what Heimdall is, its plans and the waiting list.
 const String welcomeRoute = '/welcome';
@@ -280,6 +289,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: welcomeRoute,
         builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: termsRoute,
+        builder: (context, state) => const LegalDocumentScreen.terms(),
+      ),
+      GoRoute(
+        path: refundsRoute,
+        builder: (context, state) => const LegalDocumentScreen.refunds(),
       ),
       // UC-71: the waiting-list email's links. A link without `token` still
       // reaches its screen, which says the link is not valid.
