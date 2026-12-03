@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,7 @@ import '../features/scopes/presentation/scope_detail_screen.dart';
 import '../features/scopes/presentation/scope_list_screen.dart';
 import '../features/scopes/presentation/scope_owners_screen.dart';
 import '../features/scopes/presentation/scope_sign_in_settings_screen.dart';
+import '../features/welcome/presentation/welcome_screen.dart';
 import '../shared/forms/unsaved_changes.dart';
 import '../shared/widgets/page_title.dart';
 import 'route_access.dart';
@@ -57,7 +59,8 @@ const String notFoundRoute = '/not-found';
 /// The privacy notice is here because Google's consent screen links to it, and
 /// the person reading it there has not signed in yet. The not-found screen is
 /// here because a link to nothing is that whoever follows it. Sign-up is here
-/// because whoever signs up has no account yet.
+/// because whoever signs up has no account yet. The public page is here
+/// because it is for people who have no account.
 const Set<String> publicRoutes = <String>{
   notFoundRoute,
   '/login',
@@ -69,7 +72,11 @@ const Set<String> publicRoutes = <String>{
   '/about',
   signUpRoute,
   adminSignUpRoute,
+  welcomeRoute,
 };
+
+/// UI-45 — what Heimdall is, its plans and the waiting list.
+const String welcomeRoute = '/welcome';
 
 /// UI-43 — where a person invited to a scope creates their account.
 const String signUpRoute = '/sign-up';
@@ -98,12 +105,18 @@ const Set<String> _restrictedSessionPublicRoutes = <String>{
 /// segment such as `..%2F..%2Fpersons%2F<id>`, and a screen handed that would
 /// load, and offer to delete, a record other than the one its link named.
 ///
+/// [web] is whether this is the web build: a signed-out visitor to its root
+/// lands on [welcomeRoute], since whoever opens the site may not have an
+/// account. An installed app keeps sign-in as its start: it is opened by
+/// people who have one.
+///
 /// Pure on purpose: the whole guard is then testable without a widget tree,
 /// which is where its edge cases actually live.
 String? redirectFor({
   required SessionState session,
   required String location,
   Map<String, String> pathParameters = const <String, String>{},
+  bool web = kIsWeb,
 }) {
   // First, whatever the session: a link to nothing stays one after signing in,
   // and the not-found screen is public, so this cannot loop.
@@ -131,6 +144,7 @@ String? redirectFor({
     // The token is gone and cannot be recovered, so sign-in restarts.
     Unauthenticated() when path == '/login/two-factor' => '/login',
     Unauthenticated() when isPublic => null,
+    Unauthenticated() when web && path == '/' => welcomeRoute,
     Unauthenticated() => '/login?from=${Uri.encodeComponent(location)}',
     // UI-30: a subject-rights-only token is refused everywhere but the rights
     // endpoints, whatever its role, so every other screen would only fail.
@@ -259,6 +273,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
+      GoRoute(
+        path: welcomeRoute,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
       GoRoute(
         path: '/privacy',
         builder: (context, state) => const PrivacyNoticeScreen(),

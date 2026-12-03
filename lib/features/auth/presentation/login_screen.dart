@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -310,6 +311,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               onPressed: () => context.push('/about'),
                               child: const Text('About'),
                             ),
+                            // UI-45: the web build's visitors may have come
+                            // for the plans; an installed app's have an account.
+                            if (kIsWeb)
+                              TextButton(
+                                onPressed: () => context.go('/welcome'),
+                                child: const Text('Plans and waiting list'),
+                              ),
                           ],
                         ),
                       ],
