@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:heimdall_api_client/export.dart';
+import 'package:heimdall_api_client/api.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/data_rights/data/data_rights_repository_impl.dart';
 import 'package:heimdall_ui/features/data_rights/domain/data_rights.dart';
@@ -17,7 +17,7 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.invalid'))
       ..httpClientAdapter = adapter;
 
-    return ApiDataRightsRepository(AuthClient(dio));
+    return ApiDataRightsRepository(AuthClient(dio), dio);
   }
 
   /// The API's own refusal of a subject-rights-only token on an endpoint it is
@@ -61,6 +61,85 @@ void main() {
     expect((document['subject'] as Map<String, dynamic>)['name'], 'Ada');
     expect(export.document, contains('\n  "subject"'));
     expect(export.exportedAt, DateTime.utc(2026, 10, 11, 12, 30, 45));
+  });
+
+  // UI-30 — the file is the document the API sent: a field it answered with
+  // null is in the file as null, not left out as the generated model would
+  // write it.
+  test(
+    'GivenAnExportWithNulls_WhenExported_ThenTheDocumentKeepsThem',
+    () async {
+      // Given
+      final repository = repositoryAnswering(
+        const StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              'exportedAt': '2026-10-11T12:30:45.1234567Z',
+              'subject': <String, dynamic>{
+                'id': 'person-1',
+                'name': 'Ada',
+                'googleId': null,
+                'profilePictureUrl': null,
+              },
+              'security': <String, dynamic>{'lockedOutUntil': null},
+              'processing': <String, dynamic>{'recordedAt': null},
+              'erasure': null,
+              'applications': null,
+            },
+          },
+        ),
+      );
+
+      // When
+      final result = await repository.exportMyData();
+
+      // Then
+      final export = result.valueOrNull!;
+      final document = jsonDecode(export.document) as Map<String, dynamic>;
+      expect(document, <String, dynamic>{
+        'exportedAt': '2026-10-11T12:30:45.1234567Z',
+        'subject': <String, dynamic>{
+          'id': 'person-1',
+          'name': 'Ada',
+          'googleId': null,
+          'profilePictureUrl': null,
+        },
+        'security': <String, dynamic>{'lockedOutUntil': null},
+        'processing': <String, dynamic>{'recordedAt': null},
+        'erasure': null,
+        'applications': null,
+      });
+      expect(export.document, contains('\n  "erasure": null'));
+    },
+  );
+
+  // FR-UX-07 — a key the contract does not declare is an answer the client
+  // cannot read, for the export as for any other call.
+  test('GivenAnExportWithAnUndeclaredKey_WhenExported_ThenAnUnexpectedResponseIsReturned', () async {
+    // Given
+    final repository = repositoryAnswering(
+      const StubAnswer(
+        status: 200,
+        body: <String, dynamic>{
+          'success': true,
+          'data': <String, dynamic>{
+            'subject': <String, dynamic>{'id': 'person-1'},
+            'security': <String, dynamic>{},
+            'processing': <String, dynamic>{},
+            'shoeSize': 42,
+          },
+        },
+      ),
+    );
+
+    // When
+    final result = await repository.exportMyData();
+
+    // Then
+    expect(result.failureOrNull?.kind, FailureKind.unknown);
+    expect(result.failureOrNull?.errors, <String>[kUnexpectedResponseMessage]);
   });
 
   test('GivenAnExport_WhenExported_ThenItIsAPost', () async {
@@ -392,4 +471,286 @@ void main() {
     // Then
     expect(result.failureOrNull?.kind, FailureKind.network);
   });
+
+  const refusedInEnvelope = StubAnswer(
+    status: 200,
+    body: <String, dynamic>{
+      'success': false,
+      'errors': <String>['Refused by the API.'],
+    },
+  );
+
+  const refusedWithoutReason = StubAnswer(
+    status: 200,
+    body: <String, dynamic>{'success': false},
+  );
+
+  const acceptedWithoutData = StubAnswer(
+    status: 200,
+    body: <String, dynamic>{'success': true, 'errors': <String>[]},
+  );
+
+  const noConnection = StubAnswer(status: 0);
+
+  test(
+    'GivenARefusalWithinA200_WhenExported_ThenApiErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedInEnvelope);
+
+      // When
+      final result = await repository.exportMyData();
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, <String>['Refused by the API.']);
+    },
+  );
+
+  test(
+    'GivenARefusalWithoutReason_WhenExported_ThenNoErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedWithoutReason);
+
+      // When
+      final result = await repository.exportMyData();
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, isEmpty);
+    },
+  );
+
+  test('GivenNoData_WhenExported_ThenAnIncompleteResponseIsReturned', () async {
+    // Given
+    final repository = repositoryAnswering(acceptedWithoutData);
+
+    // When
+    final result = await repository.exportMyData();
+
+    // Then
+    expect(result.failureOrNull?.kind, FailureKind.unknown);
+    expect(result.failureOrNull?.errors, <String>[
+      'The API returned an incomplete response.',
+    ]);
+  });
+
+  test('GivenAnExportWithoutADate_WhenExported_ThenItHasNone', () async {
+    // Given
+    final repository = repositoryAnswering(
+      const StubAnswer(
+        status: 200,
+        body: <String, dynamic>{
+          'success': true,
+          'data': <String, dynamic>{
+            'subject': <String, dynamic>{'name': 'Ada'},
+            'security': <String, dynamic>{},
+            'processing': <String, dynamic>{},
+          },
+        },
+      ),
+    );
+
+    // When
+    final result = await repository.exportMyData();
+
+    // Then
+    final export = result.valueOrNull!;
+    expect(export.exportedAt, isNull);
+    final document = jsonDecode(export.document) as Map<String, dynamic>;
+    expect((document['subject'] as Map<String, dynamic>)['name'], 'Ada');
+  });
+
+  test('GivenNoConnection_WhenExported_ThenANetworkFailure', () async {
+    // Given
+    final repository = repositoryAnswering(noConnection);
+
+    // When
+    final result = await repository.exportMyData();
+
+    // Then
+    expect(result.failureOrNull?.kind, FailureKind.network);
+  });
+
+  test('GivenACredential_WhenErasureRequested_ThenItIsAPost', () async {
+    // Given
+    final repository = repositoryAnswering(acceptedWithoutData);
+
+    // When
+    await repository.requestErasure(const PasswordCredential('secret'));
+
+    // Then
+    expect(adapter.methods.single, 'POST');
+    expect(adapter.paths.single, '/api/auth/erasure-request');
+  });
+
+  test(
+    'GivenARecordedRequest_WhenErasureRequested_ThenItsDatesAreMapped',
+    () async {
+      // Given
+      final repository = repositoryAnswering(
+        const StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              'requestedAt': '2026-10-11T00:00:00Z',
+              'dueAt': '2026-11-10T00:00:00Z',
+              'blocked': false,
+            },
+          },
+        ),
+      );
+
+      // When
+      final result = await repository.requestErasure(
+        const PasswordCredential('secret'),
+      );
+
+      // Then
+      final request = result.valueOrNull!;
+      expect(request.requestedAt, DateTime.utc(2026, 10, 11));
+      expect(request.blocked, isFalse);
+      expect(request.blockedReason, isNull);
+    },
+  );
+
+  // The request is recorded whether or not the answer says anything more.
+  test('GivenAnAcceptanceWithoutData_WhenErasureRequested_ThenAnUnblockedRequestIsReturned', () async {
+    // Given
+    final repository = repositoryAnswering(acceptedWithoutData);
+
+    // When
+    final result = await repository.requestErasure(
+      const PasswordCredential('secret'),
+    );
+
+    // Then
+    final request = result.valueOrNull!;
+    expect(request.requestedAt, isNull);
+    expect(request.dueAt, isNull);
+    expect(request.blocked, isFalse);
+    expect(request.blockedReason, isNull);
+  });
+
+  test(
+    'GivenARefusalWithinA200_WhenErasureRequested_ThenApiErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedInEnvelope);
+
+      // When
+      final result = await repository.requestErasure(
+        const PasswordCredential('secret'),
+      );
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, <String>['Refused by the API.']);
+    },
+  );
+
+  test(
+    'GivenARefusalWithoutReason_WhenErasureRequested_ThenNoErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedWithoutReason);
+
+      // When
+      final result = await repository.requestErasure(
+        const GoogleIdTokenCredential('google-id-token'),
+      );
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, isEmpty);
+    },
+  );
+
+  test('GivenNoConnection_WhenErasureRequested_ThenANetworkFailure', () async {
+    // Given
+    final repository = repositoryAnswering(noConnection);
+
+    // When
+    final result = await repository.requestErasure(
+      const PasswordCredential('secret'),
+    );
+
+    // Then
+    expect(result.failureOrNull?.kind, FailureKind.network);
+  });
+
+  test(
+    'GivenARefusalWithinA200_WhenRestricted_ThenApiErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedInEnvelope);
+
+      // When
+      final result = await repository.restrictProcessing(
+        RestrictionGround.accuracyContested,
+      );
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, <String>['Refused by the API.']);
+    },
+  );
+
+  test(
+    'GivenARefusalWithoutReason_WhenRestricted_ThenNoErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedWithoutReason);
+
+      // When
+      final result = await repository.restrictProcessing(
+        RestrictionGround.objectionPending,
+      );
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, isEmpty);
+    },
+  );
+
+  test('GivenARestriction_WhenLifted_ThenItIsAPost', () async {
+    // Given
+    final repository = repositoryAnswering(acceptedWithoutData);
+
+    // When
+    final result = await repository.liftOwnRestriction();
+
+    // Then
+    expect(result.isSuccess, isTrue);
+    expect(adapter.methods.single, 'POST');
+  });
+
+  test('GivenARefusalWithinA200_WhenLifted_ThenApiErrorsAreReturned', () async {
+    // Given
+    final repository = repositoryAnswering(refusedInEnvelope);
+
+    // When
+    final result = await repository.liftOwnRestriction();
+
+    // Then
+    expect(result.failureOrNull?.kind, FailureKind.validation);
+    expect(result.failureOrNull?.errors, <String>['Refused by the API.']);
+  });
+
+  test(
+    'GivenARefusalWithoutReason_WhenLifted_ThenNoErrorsAreReturned',
+    () async {
+      // Given
+      final repository = repositoryAnswering(refusedWithoutReason);
+
+      // When
+      final result = await repository.liftOwnRestriction();
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, isEmpty);
+    },
+  );
 }

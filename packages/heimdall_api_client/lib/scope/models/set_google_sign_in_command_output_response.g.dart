@@ -1,0 +1,83 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'set_google_sign_in_command_output_response.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+SetGoogleSignInCommandOutput$Response
+_$SetGoogleSignInCommandOutput$ResponseFromJson(Map<String, dynamic> json) {
+  $checkKeys(
+    json,
+    allowedKeys: const [
+      'id',
+      'name',
+      'description',
+      'googleSignInEnabled',
+      'selfRegistrationEnabled',
+      'registrationMode',
+      'emailVerificationUrl',
+      'passwordResetUrl',
+      'registrationInvitationUrl',
+      'ownerIds',
+      'createdAt',
+      'updatedAt',
+    ],
+    disallowNullValues: const [
+      'id',
+      'googleSignInEnabled',
+      'selfRegistrationEnabled',
+      'registrationMode',
+      'createdAt',
+      'updatedAt',
+    ],
+  );
+  return SetGoogleSignInCommandOutput$Response(
+    id: json['id'] as String?,
+    name: json['name'] as String?,
+    description: json['description'] as String?,
+    googleSignInEnabled: json['googleSignInEnabled'] as bool?,
+    selfRegistrationEnabled: json['selfRegistrationEnabled'] as bool?,
+    registrationMode:
+        SetGoogleSignInCommandOutput$Response._read_registrationMode(
+          json['registrationMode'],
+        ),
+    emailVerificationUrl: json['emailVerificationUrl'] as String?,
+    passwordResetUrl: json['passwordResetUrl'] as String?,
+    registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    ownerIds: (json['ownerIds'] as List<dynamic>?)
+        ?.map((e) => e as String)
+        .toList(),
+    createdAt: SetGoogleSignInCommandOutput$Response._read_createdAt(
+      json['createdAt'],
+    ),
+    updatedAt: SetGoogleSignInCommandOutput$Response._read_updatedAt(
+      json['updatedAt'],
+    ),
+  );
+}
+
+Map<String, dynamic> _$SetGoogleSignInCommandOutput$ResponseToJson(
+  SetGoogleSignInCommandOutput$Response instance,
+) => <String, dynamic>{
+  'id': ?instance.id,
+  'name': ?instance.name,
+  'description': ?instance.description,
+  'googleSignInEnabled': ?instance.googleSignInEnabled,
+  'selfRegistrationEnabled': ?instance.selfRegistrationEnabled,
+  'registrationMode':
+      ?SetGoogleSignInCommandOutput$Response._write_registrationMode(
+        instance.registrationMode,
+      ),
+  'emailVerificationUrl': ?instance.emailVerificationUrl,
+  'passwordResetUrl': ?instance.passwordResetUrl,
+  'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'ownerIds': ?instance.ownerIds,
+  'createdAt': ?SetGoogleSignInCommandOutput$Response._write_createdAt(
+    instance.createdAt,
+  ),
+  'updatedAt': ?SetGoogleSignInCommandOutput$Response._write_updatedAt(
+    instance.updatedAt,
+  ),
+};

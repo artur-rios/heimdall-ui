@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import '../../../core/storage/token_store.dart';
+import '../../registration/domain/registration_mode.dart';
 import 'two_factor.dart';
 
 /// What a login attempt produced.
@@ -23,6 +24,19 @@ final class TwoFactorRequired extends LoginOutcome {
 
   final String challengeToken;
   final List<String> availableMethods;
+}
+
+/// What the API says of an invitation code before anyone signs up with it
+/// (FR-RG-12).
+class InvitationCodeCheck {
+  const InvitationCodeCheck({required this.valid, this.expiresAt});
+
+  /// Whether the code would be accepted now. The API answers `false` alike
+  /// for a code that is malformed, unknown, spent or another target's.
+  final bool valid;
+
+  /// When a valid code lapses; `null` for an invalid one.
+  final DateTime? expiresAt;
 }
 
 /// The authentication operations the session depends on.
@@ -90,10 +104,50 @@ abstract interface class AuthRepository {
   /// [scopeId] is the scope being entered, which the calling application named
   /// — the first exchange for a Google account in a scope creates the Google
   /// User, every later one authenticates it.
+  ///
+  /// [invitationCode] is the code typed on `/sign-up` (FR-RG-15): it lets the
+  /// first exchange create the Google User in a scope that accepts
+  /// invitations.
   Future<Result<AuthToken>> signInWithGoogle({
     required String idToken,
     String? scopeId,
+    String? invitationCode,
   });
+
+  /// UI-43 — creates a password User in [scopeId] with an invitation code.
+  ///
+  /// The account exists, its address verified, once this succeeds: there is
+  /// no confirmation link. [invitationCode] travels as given; the API ignores
+  /// case, hyphens and spaces. The API's refusals keep their kind: `403` for a
+  /// scope that is closed or wants a code, `400` for a code that is not valid,
+  /// `409` for an address that already has an account.
+  Future<Result<void>> register({
+    required String name,
+    required String email,
+    required String password,
+    required String scopeId,
+    required String invitationCode,
+  });
+
+  /// UI-44 — creates a System Admin with a Heimdall invitation code, refused
+  /// with `403` while Heimdall's sign-up is closed.
+  Future<Result<void>> registerAdmin({
+    required String name,
+    required String email,
+    required String password,
+    required String invitationCode,
+  });
+
+  /// Asks whether [code] would be accepted by [scopeId], or by Heimdall when
+  /// [scopeId] is `null`.
+  Future<Result<InvitationCodeCheck>> checkInvitationCode({
+    required String code,
+    String? scopeId,
+  });
+
+  /// How people join [scopeId], or Heimdall when [scopeId] is `null`. Open to
+  /// anonymous callers: it decides what the sign-in screen offers.
+  Future<Result<RegistrationMode>> registrationMode({String? scopeId});
 
   /// Ends the caller's Google-authenticated session at the API. Takes no
   /// argument: the Google User is read from the bearer token.

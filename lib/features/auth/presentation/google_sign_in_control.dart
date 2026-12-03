@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/result/result.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -16,11 +16,27 @@ import 'session_controller.dart';
 /// the ID token arrives on a stream instead, and this listens for it. Either
 /// way the exchange, and everything that can go wrong with it, is the same.
 class GoogleSignInControl extends ConsumerStatefulWidget {
-  const GoogleSignInControl({required this.enabled, super.key});
+  const GoogleSignInControl({
+    required this.enabled,
+    this.invitationCode,
+    this.onExchangingChanged,
+    super.key,
+  });
 
   /// False while the credentials form is submitting, so the two routes in
   /// cannot be taken at once.
   final bool enabled;
+
+  /// Reads the invitation code typed beside the control, when there is one
+  /// (FR-RG-15: `/sign-up`). Read when Google answers, so the code sent is the
+  /// one in the field then; `null` sends none.
+  final String? Function()? invitationCode;
+
+  /// Told `true` when an exchange with Heimdall starts and `false` when it
+  /// ends, so a form beside the control can stay off meanwhile. The end is
+  /// told even if the control has gone by then: the exchange has ended all
+  /// the same.
+  final ValueChanged<bool>? onExchangingChanged;
 
   @override
   ConsumerState<GoogleSignInControl> createState() =>
@@ -61,10 +77,16 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
       _exchanging = true;
       _failure = null;
     });
+    // Kept: the control may be gone, or rebuilt, by the time this ends.
+    final onExchangingChanged = widget.onExchangingChanged;
+    onExchangingChanged?.call(true);
 
     final result = await _settled(
-      () => ref.read(sessionControllerProvider.notifier).signInWithGoogle(),
+      () => ref
+          .read(sessionControllerProvider.notifier)
+          .signInWithGoogle(invitationCode: widget.invitationCode?.call()),
     );
+    onExchangingChanged?.call(false);
 
     if (!mounted) {
       return;
@@ -92,12 +114,19 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
       _exchanging = true;
       _failure = null;
     });
+    // Kept: the control may be gone, or rebuilt, by the time this ends.
+    final onExchangingChanged = widget.onExchangingChanged;
+    onExchangingChanged?.call(true);
 
     final result = await _settled(
       () => ref
           .read(sessionControllerProvider.notifier)
-          .exchangeGoogleIdToken(idToken),
+          .exchangeGoogleIdToken(
+            idToken,
+            invitationCode: widget.invitationCode?.call(),
+          ),
     );
+    onExchangingChanged?.call(false);
 
     if (!mounted) {
       return;

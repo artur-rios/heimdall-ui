@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -11,6 +10,7 @@ import 'package:heimdall_ui/features/applications/domain/application_credential_
 import 'package:heimdall_ui/features/applications/presentation/credentials_card.dart';
 import 'package:heimdall_ui/features/applications/presentation/pending_secret.dart';
 import 'package:heimdall_ui/shared/widgets/failure_banner.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../support/pump_app.dart';
@@ -178,6 +178,10 @@ void main() {
     await pump(tester);
     await openIssueDialog(tester);
 
+    // The picker opens on the real clock's today, and a run may cross
+    // midnight: the day picked is the one before or the one after.
+    final todayBefore = DateUtils.dateOnly(DateTime.now());
+
     // When
     await tester.tap(find.text('Never expires'));
     await tester.pumpAndSettle();
@@ -187,10 +191,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // Then
-    final today = DateUtils.dateOnly(DateTime.now());
-    verify(
-      () => repository.issue('s1', 'a1', expiresAt: credentialExpiryFor(today)),
-    ).called(1);
+    final todayAfter = DateUtils.dateOnly(DateTime.now());
+    final expiry = verify(
+      () => repository.issue(
+        's1',
+        'a1',
+        expiresAt: captureAny(named: 'expiresAt'),
+      ),
+    ).captured.single;
+    expect(
+      expiry,
+      anyOf(credentialExpiryFor(todayBefore), credentialExpiryFor(todayAfter)),
+    );
   });
 
   testWidgets('GivenADayNextYear_WhenChosen_ThenTheLabelShowsTheYear', (

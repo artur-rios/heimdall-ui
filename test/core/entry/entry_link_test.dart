@@ -133,6 +133,60 @@ void main() {
     );
   }
 
+  // FR-RG-16: an invitation link's code prefills the sign-up form once and
+  // leaves the address bar, so a later visit without the link starts empty.
+  for (final route in <String>['sign-up', 'admin-sign-up']) {
+    test(
+      'GivenASignUpLink_WhenTheAppStarts_ThenItsCodeIsTakenAndStripped $route',
+      () {
+        // Given
+        final browser = _FakeBrowser(
+          'https://ui.example.com/$route?code=abcd-efgh&scope=$guid',
+        );
+
+        // When
+        final link = takeEntryLink(browser);
+
+        // Then
+        expect(link.invitationCode, 'abcd-efgh');
+        expect(link.resetToken, isNull);
+        expect(link.verificationToken, isNull);
+        expect(browser.address.toString(), 'https://ui.example.com/$route');
+        expect(browser.session['heimdall.scopeId'], guid);
+      },
+    );
+  }
+
+  test('GivenACodeOnAnotherRoute_WhenTheAppStarts_ThenItIsLeftAlone', () {
+    // Given
+    final browser = _FakeBrowser('https://ui.example.com/login?code=x');
+
+    // When
+    final link = takeEntryLink(browser);
+
+    // Then
+    expect(link.invitationCode, isNull);
+    expect(browser.replaced, isEmpty);
+  });
+
+  // A sign-up link takes no token: only its code is ours.
+  test('GivenATokenOnASignUpLink_WhenTheAppStarts_ThenOnlyTheCodeGoes', () {
+    // Given
+    final browser = _FakeBrowser(
+      'https://ui.example.com/sign-up/?code=c&token=t',
+    );
+
+    // When
+    final link = takeEntryLink(browser);
+
+    // Then
+    expect(link.invitationCode, 'c');
+    expect(
+      browser.address.toString(),
+      'https://ui.example.com/sign-up/?token=t',
+    );
+  });
+
   test('GivenOtherParameters_WhenStripped_ThenTheyAreKept', () {
     // Given
     final browser = _FakeBrowser(
@@ -240,6 +294,59 @@ void main() {
     expect(container.read(entryLinkProvider).resetToken, 'r');
   });
 
+  test('GivenEveryLinkValue_WhenTheCodeIsForgotten_ThenOnlyItGoes', () {
+    // Given
+    final container = ProviderContainer(
+      overrides: <Override>[
+        entryLinkProvider.overrideWith(
+          () => EntryLinkController(
+            const EntryLink(
+              resetToken: 'r',
+              verificationToken: 'v',
+              invitationCode: 'c',
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // When
+    container.read(entryLinkProvider.notifier).forgetInvitationCode();
+
+    // Then
+    expect(container.read(entryLinkProvider).invitationCode, isNull);
+    expect(container.read(entryLinkProvider).resetToken, 'r');
+    expect(container.read(entryLinkProvider).verificationToken, 'v');
+  });
+
+  // Forgetting one token must not take the invitation code with it.
+  test('GivenACode_WhenATokenIsForgotten_ThenTheCodeStays', () {
+    // Given
+    final container = ProviderContainer(
+      overrides: <Override>[
+        entryLinkProvider.overrideWith(
+          () => EntryLinkController(
+            const EntryLink(
+              resetToken: 'r',
+              verificationToken: 'v',
+              invitationCode: 'c',
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // When
+    container.read(entryLinkProvider.notifier)
+      ..forgetResetToken()
+      ..forgetVerificationToken();
+
+    // Then
+    expect(container.read(entryLinkProvider).invitationCode, 'c');
+  });
+
   // Off the web there is no address bar and no local storage to tidy.
   test('GivenTheHostPlatform_WhenTheAppStarts_ThenNothingIsTaken', () {
     // Given / When
@@ -248,5 +355,6 @@ void main() {
     // Then
     expect(link.resetToken, isNull);
     expect(link.verificationToken, isNull);
+    expect(link.invitationCode, isNull);
   });
 }

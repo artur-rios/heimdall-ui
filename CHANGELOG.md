@@ -7,6 +7,92 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-03
+
+### Upgrading from 2.x to 3.0
+
+- **Requires Heimdall API 7.0.0 or later.** The API client is generated from its contract and holds every answer to
+  it, and the About, System settings, invitation and sign-up screens call routes 7.0.0 added. Deploy heimdall-api
+  7.0.0 first; this release is not meant to run against 6.x.
+- **Scope administrators:** a scope's sign-in settings choose a registration mode instead of the self-registration
+  switch, and Google sign-in cannot be on while the scope is Closed.
+- Nothing changes in a build or a deployment's configuration.
+
+### Added
+
+- UI-40, About: an **About** screen at `/about`, last in the navigation, for every role and also signed out (without
+  the shell) and in a restricted session. It shows the application's version, the API's (read from `GET /api/about`;
+  "API version unavailable" when it cannot be read, the rest unaffected), the author, **Support the project** and
+  **Documentation**, whose links open in the browser (#227).
+- UI-41, a **System settings** destination for System Admins at `/system-settings`, where Heimdall's own sign-up is
+  set to Closed or Invite only (`GET` and `PUT /api/system/registration-mode`), with a link to Heimdall's invitations
+  (#227).
+- UI-42, registration invitations: an **Invitations** sub-page for a scope (`/scopes/:scopeId/invitations`, linked from
+  the scope's page to its owners and System Admins) and one for Heimdall (`/system-settings/invitations`). They send
+  invitations to 1 to 50 addresses at a time with a chosen validity and show each address's outcome, list the
+  invitations with a status filter and revoke pending ones after confirming (#227).
+- UI-43, sign-up by invitation at `/sign-up`: name, email, password and an invitation code, checked as soon as it is
+  complete. An invitation link's `code` prefills the form once and is removed from the address bar. The sign-in screen
+  offers "Have an invitation? Create an account" where the scope accepts invitations, and shows "Your account is
+  ready. You can sign in now." after a sign-up (#227).
+- UI-44, an administrator's sign-up by Heimdall invitation at `/admin-sign-up` (the first System Admin is seeded),
+  "Create your administrator account", with no Google sign-up and "Sign-up is closed." while Heimdall is Closed
+  (#227).
+
+### Changed
+
+- A scope's sign-in settings choose its registration mode — Closed, Invite only, Open with invites or Open without
+  invites — instead of the self-registration switch, and also set the scope's invitation link. A change that stops
+  self-registration or invitations asks first and says what stops: sign-ups not yet confirmed, pending invitations,
+  or both; after a conflict the scope is read again. Google sign-in cannot be on while the scope is Closed, nor
+  Closed while it is on. A scope from an older API that does not send `registrationMode` is shown as Open without
+  invites when its self-registration flag is on and as Closed otherwise (#227).
+- The generated API client is regenerated for heimdall-api #316 (registration invitations, registration modes and
+  `GET /api/about`) (#227).
+- Flutter 3.47.7 → 3.50.1 (Dart 3.13.5 → 3.14.0) in CI, the container image and the Windows release workflow. The
+  SDK constraint stays `^3.13.5`. Flutter 3.50 deprecates `package:flutter/material.dart` in favour of the
+  `material_ui` package, so the application depends on `material_ui` directly (1.8.0 → 1.11.0, until now only
+  through `go_router`) and imports it everywhere it imported the SDK's Material library. `flutter_markdown_plus`
+  still draws with the SDK's Material theme, a different class, so the privacy notice wraps it in material_ui's
+  compatibility bridge and keeps the application's colours in both themes. The SDK moves `test_api` 0.7.12 →
+  0.7.14 in `pubspec.lock`. The generated API client is unchanged.
+- 3.50.1 rather than 3.50.0: on an NVIDIA graphics card, a Linux build made with 3.50.0 shows only the
+  application's top-right quarter, drawn into the window's bottom-left quarter (flutter/flutter#196418).
+- The Linux runner makes Flutter's Wayland subsurface again when the window's display scale changes: Flutter 3.50
+  sets its scale once, so after a move between monitors of different scales the contents came out twice their
+  size or shrunk into a corner.
+- Android build: Android Gradle Plugin 9.1.1 → 9.5.1, Kotlin Gradle Plugin 2.4.0 → 2.4.21 and Gradle 9.3.1 →
+  9.9.1, at least the versions of Flutter 3.50's app template (9.3.1, 2.4.20 and 9.5.0); its Gradle plugin warns
+  that older ones will soon be dropped.
+- Dependencies on their latest stable versions: `flutter_riverpod` 3.4.3 → 3.5.0, `go_router` 18.1.1 → 18.1.4,
+  `qr` 4.0.0 → 4.0.1, `web` 1.1.1 → 1.1.2, `retrofit_generator` 10.3.2 → 10.3.3 and `swagger_parser` 1.45.0 →
+  1.46.0, with their transitive packages, and the `json_serializable` constraint follows the 6.15.2 already
+  resolved. The generated API client's package moves to `build_runner` 2.17.1, `json_serializable` 6.15.2 and
+  `retrofit_generator` 10.3.3. The regenerated client is unchanged.
+- The Technology Stack Document's dependency tables match `pubspec.yaml`.
+- The API client is generated by `swagger_parser` 2.3.0 (was 1.46.0), from the API's OpenAPI 3.1 document, and
+  holds the API to its published contract. An answer carrying a field the specification does not declare, a `null`
+  where it promises a value, or a value of the wrong type now shows "The API returned an unexpected response."
+  with Retry instead of being read leniently (FR-UX-07). Requests leave an empty field out of the body instead of
+  sending it as `null`, which the API treats the same way: clearing a scope's email link or privacy settings works
+  as before. Issuing an application credential accepts only the API's `201`. The data export file is written from
+  the API's answer itself, so it keeps every field as sent, `null` fields included. `swagger_parser.yaml` moves to
+  the 2.x configuration, and `tool/generate_api_client.dart` percent-encodes path parameters in the new layout,
+  including the methods written directly against Dio.
+- The vendored API specification and the generated client match the Heimdall API's `develop` after it documented
+  every response it gives (artur-rios/heimdall-api#304, #305): the readiness check's `503`, the rate limiter's `429`
+  with `Retry-After`, and each endpoint's `400`/`401`/`403`/`404`/`409`/`422`/`429`/`500`/`503` envelope, with
+  `text/plain` no longer offered. The client gains the `ObjectDataOutput` and `ProcessOutput` envelope models and
+  keeps every method as it was, so the application sends and accepts the same requests and answers.
+- The vendored API specification also documents the errors the API's web server answers before a request reaches
+  an endpoint (artur-rios/heimdall-api#306): `400`, `408`, `414`, `431` and `505` with no body on every endpoint, and
+  `413`, `408` and `400` with an envelope on the endpoints that read a request body. The generated client is
+  unchanged.
+- The vendored API specification also documents the remaining edge cases (artur-rios/heimdall-api#307): the
+  plain-text `429`, `502`, `504` and `500` of the reverse proxy in front of the API in production, the bodiless
+  `415` the endpoints that read a request body give for a body that is not JSON, and the `500` with no body the
+  web server gives when a failure escapes the API's error handling. The generated client is unchanged.
+
 ## [2.0.0] - 2026-11-10
 
 ### Upgrading from 1.x to 2.0
@@ -549,7 +635,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.9.0...v1.10.0

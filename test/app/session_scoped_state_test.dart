@@ -10,6 +10,7 @@ import 'package:heimdall_ui/features/applications/presentation/owner_names.dart'
 import 'package:heimdall_ui/features/applications/presentation/pending_secret.dart';
 import 'package:heimdall_ui/features/audit_log/presentation/audit_log_controller.dart';
 import 'package:heimdall_ui/features/auth/presentation/email_verification_controller.dart';
+import 'package:heimdall_ui/features/auth/presentation/sign_up_controller.dart';
 import 'package:heimdall_ui/features/auth/presentation/verification_banner.dart';
 import 'package:heimdall_ui/features/data_rights/presentation/restricted_session_controller.dart';
 import 'package:heimdall_ui/features/erasure_requests/presentation/erasure_request_list_controller.dart';
@@ -26,6 +27,9 @@ import 'package:heimdall_ui/features/persons/presentation/scope_admin_picker_con
 import 'package:heimdall_ui/features/persons/presentation/scope_members.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
 import 'package:heimdall_ui/features/profile/presentation/two_factor_controller.dart';
+import 'package:heimdall_ui/features/registration/presentation/invitation_list_controller.dart';
+import 'package:heimdall_ui/features/registration/presentation/send_invitations_controller.dart';
+import 'package:heimdall_ui/features/registration/presentation/system_settings_controller.dart';
 import 'package:heimdall_ui/features/scope_invitations/presentation/scope_invitations_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/pending_registration_list_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_create_controller.dart';
@@ -53,6 +57,8 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
   'pendingRegistrationListControllerProvider':
       pendingRegistrationListControllerProvider,
   'scopeInvitationsControllerProvider': scopeInvitationsControllerProvider,
+  'invitationListControllerProvider': invitationListControllerProvider,
+  'sendInvitationsControllerProvider': sendInvitationsControllerProvider,
   'scopeAdminPickerControllerProvider': scopeAdminPickerControllerProvider,
   'scopeMembersProvider': scopeMembersProvider,
   'personListControllerProvider': personListControllerProvider,
@@ -70,6 +76,8 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
   'erasureRequestListControllerProvider': erasureRequestListControllerProvider,
   'auditLogControllerProvider': auditLogControllerProvider,
   'restrictedSessionControllerProvider': restrictedSessionControllerProvider,
+  'systemSettingsControllerProvider': systemSettingsControllerProvider,
+  'signUpControllerProvider': signUpControllerProvider,
   'pendingSecretProvider': pendingSecretProvider,
 };
 
@@ -81,6 +89,7 @@ const Map<String, String> _exempt = <String, String>{
   'passwordResetControllerProvider': 'used signed out, about no session',
   'entryLinkProvider':
       "the tab's entry link, not the person's; a reset would restore it",
+  'aboutControllerProvider': 'autoDispose: goes with its screen',
   'accountEmailsControllerProvider': 'autoDispose: goes with its screen',
   'applicationCredentialsControllerProvider':
       'autoDispose: goes with its screen',

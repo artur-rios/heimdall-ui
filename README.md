@@ -35,7 +35,7 @@ The specification lives in [`docs/requirements`](docs/requirements), and the sam
 - [System Requirements Document](docs/requirements/System%20Requirements%20Document.md) — functional
   and non-functional requirements, the screen inventory, and the authorization matrix.
 - [Use Case Specification Document](docs/requirements/Use%20Case%20Specification%20Document.md) —
-  UI-01 … UI-39 with their flows, each traced to the API use cases it consumes.
+  UI-01 … UI-44 with their flows, each traced to the API use cases it consumes.
 - [Technology Stack Document](docs/requirements/Technology%20Stack%20Document.md) — every technology
   and version, and how the API client is generated.
 - [Testing Specification Document](docs/requirements/Testing%20Specification%20Document.md) — how
@@ -232,7 +232,7 @@ carries the web bundle, the Linux bundle and the Android package from Jenkins, a
 
 ## Container image (web)
 
-`Dockerfile` builds the web target into a production image: a pinned Flutter SDK (3.47.7, the
+`Dockerfile` builds the web target into a production image: a pinned Flutter SDK (3.50.1, the
 version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged:alpine` serves it as a
 non-root user on port **8080**, with a deep-link fallback to `index.html` and a `/healthz` probe.
 The server configuration is [`docker/nginx.conf`](docker/nginx.conf). It expects TLS to be
@@ -363,6 +363,16 @@ the board is where an item's status changes as it moves.
 | Use case | Status | Issue |
 | --- | --- | --- |
 | UI-34: Review the audit trail | ✅ | [#136](https://github.com/artur-rios/heimdall-ui/issues/136) |
+
+### Registration & Invitations
+
+| Use case | Status | Issue |
+| --- | --- | --- |
+| UI-40: About | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-41: Registration settings | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-42: Registration invitations | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-43: Sign up to a scope by invitation | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
+| UI-44: Sign up to Heimdall by invitation | ✅ | [#227](https://github.com/artur-rios/heimdall-ui/issues/227) |
 
 ### Platform
 

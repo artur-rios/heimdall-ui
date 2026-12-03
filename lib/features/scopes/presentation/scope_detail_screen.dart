@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/result/result.dart';
 import '../../../shared/forms/edit_mode.dart';
@@ -503,6 +503,16 @@ class _Links extends StatelessWidget {
                   icon: Icons.how_to_reg_outlined,
                   path: 'pending-registrations',
                   subtitle: null,
+                ),
+              // UI-42 — under the same rule: a deleted scope has no
+              // invitations to manage, and a Scope Admin manages only the
+              // scopes they own.
+              if (showPendingRegistrations)
+                (
+                  label: 'Invitations',
+                  icon: Icons.mail_outline,
+                  path: 'invitations',
+                  subtitle: scope.registrationMode.label,
                 ),
               (
                 label: 'Permissions',

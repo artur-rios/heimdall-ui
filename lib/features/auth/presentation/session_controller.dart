@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/entry/entry_link.dart';
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import '../../../core/scope/scope_source.dart';
@@ -149,6 +150,15 @@ class SessionController extends Notifier<SessionState> {
         _armExpiry(next.token);
       }
     });
+    // AF-43h: an invitation link's code is for a visitor without an account.
+    // Whoever holds a session is sent away from both sign-up pages before
+    // either takes the code, so it goes as the session begins, however it
+    // begins; a visit after signing out must not be prefilled with it.
+    listenSelf((previous, next) {
+      if (next is Authenticated && previous is! Authenticated) {
+        ref.read(entryLinkProvider.notifier).forgetInvitationCode();
+      }
+    });
     ref.onDispose(() => _expiry?.cancel());
 
     unawaited(restore());
@@ -264,12 +274,16 @@ class SessionController extends Notifier<SessionState> {
   ///
   /// AF-06c: a cancellation is a success carrying no change — nothing was
   /// sent, so there is nothing to report and nothing to undo.
-  Future<Result<void>> signInWithGoogle() async {
+  ///
+  /// [invitationCode] is the code typed on `/sign-up`, sent with the ID token
+  /// (FR-RG-15).
+  Future<Result<void>> signInWithGoogle({String? invitationCode}) async {
     final attempt = await _google.obtainIdToken();
 
     return switch (attempt) {
       GoogleIdTokenObtained(:final idToken) => await exchangeGoogleIdToken(
         idToken,
+        invitationCode: invitationCode,
       ),
       GoogleSignInCancelled() => const Success<void>(null),
       GoogleSignInUnsupported() => const FailureResult<void>(
@@ -294,11 +308,19 @@ class SessionController extends Notifier<SessionState> {
   ///
   /// An answer the client cannot read is a failure like any other, returned
   /// rather than thrown, so the control that asked can say so and stop.
-  Future<Result<void>> exchangeGoogleIdToken(String idToken) async {
+  ///
+  /// [invitationCode] is the code typed on `/sign-up` (FR-RG-15): it lets the
+  /// first exchange create the Google User in a scope that accepts
+  /// invitations. An existing Google User signs in whatever it is.
+  Future<Result<void>> exchangeGoogleIdToken(
+    String idToken, {
+    String? invitationCode,
+  }) async {
     final result = await guardUnexpected(
       () => _repository.signInWithGoogle(
         idToken: idToken,
         scopeId: ref.read(scopeSourceProvider).read(),
+        invitationCode: invitationCode,
       ),
     );
 
@@ -343,6 +365,17 @@ class SessionController extends Notifier<SessionState> {
         case _:
           await _clearStore();
       }
+    }
+  }
+
+  /// Records that an account was just created by invitation, so the sign-in
+  /// screen can say it is ready (UI-43, UI-44).
+  ///
+  /// Only while nobody is signed in: a session already up is not ended by a
+  /// sign-up finishing elsewhere.
+  void noteAccountCreated() {
+    if (state is Unauthenticated) {
+      state = const Unauthenticated(accountCreated: true);
     }
   }
 

@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:heimdall_api_client/export.dart';
+import 'package:heimdall_api_client/api.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/heimdall_app.dart';
 import 'app/startup_guard.dart';
@@ -14,6 +14,8 @@ import 'core/network/dio_client.dart';
 import 'core/scope/scope_source.dart';
 import 'core/scope/session_scope_source.dart';
 import 'core/storage/token_store.dart';
+import 'features/about/data/about_repository_impl.dart';
+import 'features/about/domain/about_repository.dart';
 import 'features/applications/data/application_credential_repository_impl.dart';
 import 'features/applications/data/application_repository_impl.dart';
 import 'features/applications/domain/application_credential_repository.dart';
@@ -35,6 +37,10 @@ import 'features/permissions/data/scope_permission_repository_impl.dart';
 import 'features/permissions/domain/scope_permission_repository.dart';
 import 'features/persons/data/person_repository_impl.dart';
 import 'features/profile/presentation/profile_controller.dart';
+import 'features/registration/data/registration_invitation_repository_impl.dart';
+import 'features/registration/data/system_settings_repository_impl.dart';
+import 'features/registration/domain/registration_invitation_repository.dart';
+import 'features/registration/domain/system_settings_repository.dart';
 import 'features/scope_invitations/data/scope_invitation_repository_impl.dart';
 import 'features/scope_invitations/domain/scope_invitation_repository.dart';
 import 'features/scopes/data/pending_registration_repository_impl.dart';
@@ -86,8 +92,10 @@ void main() {
             (ref) => ApiAuthRepository(AuthClient(ref.watch(dioProvider))),
           ),
           dataRightsRepositoryProvider.overrideWith(
-            (ref) =>
-                ApiDataRightsRepository(AuthClient(ref.watch(dioProvider))),
+            (ref) => ApiDataRightsRepository(
+              AuthClient(ref.watch(dioProvider)),
+              ref.watch(dioProvider),
+            ),
           ),
           erasureRequestRepositoryProvider.overrideWith(
             (ref) =>
@@ -135,6 +143,19 @@ void main() {
             (ref) => ApiScopeInvitationRepository(
               ScopeInvitationClient(ref.watch(dioProvider)),
             ),
+          ),
+          registrationInvitationRepositoryProvider.overrideWith(
+            (ref) => ApiRegistrationInvitationRepository(
+              RegistrationInvitationClient(ref.watch(dioProvider)),
+            ),
+          ),
+          systemSettingsRepositoryProvider.overrideWith(
+            (ref) => ApiSystemSettingsRepository(
+              SystemClient(ref.watch(dioProvider)),
+            ),
+          ),
+          aboutRepositoryProvider.overrideWith(
+            (ref) => ApiAboutRepository(AboutClient(ref.watch(dioProvider))),
           ),
           googleSignInGatewayProvider.overrideWithValue(
             PluginGoogleSignInGateway(
