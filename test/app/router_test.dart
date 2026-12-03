@@ -76,6 +76,25 @@ void main() {
       expect(redirect, isNull);
     });
 
+    for (final link in <String>[
+      '/waiting-list/confirm?token=t',
+      '/waiting-list/leave?token=t',
+    ]) {
+      test(
+        'GivenSignedOut_WhenOpening${link.split('?').first}_ThenNoRedirect',
+        () {
+          // When — opened from an email by someone with no account
+          final redirect = redirectFor(
+            session: const Unauthenticated(),
+            location: link,
+          );
+
+          // Then
+          expect(redirect, isNull);
+        },
+      );
+    }
+
     test('GivenSignedIn_WhenOpeningWelcome_ThenNoRedirect', () {
       // When
       final redirect = redirectFor(

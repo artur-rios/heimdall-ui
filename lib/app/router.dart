@@ -44,6 +44,8 @@ import '../features/scopes/presentation/scope_detail_screen.dart';
 import '../features/scopes/presentation/scope_list_screen.dart';
 import '../features/scopes/presentation/scope_owners_screen.dart';
 import '../features/scopes/presentation/scope_sign_in_settings_screen.dart';
+import '../features/waiting_list/presentation/waiting_list_confirm_screen.dart';
+import '../features/waiting_list/presentation/waiting_list_leave_screen.dart';
 import '../features/welcome/presentation/welcome_screen.dart';
 import '../shared/forms/unsaved_changes.dart';
 import '../shared/widgets/page_title.dart';
@@ -73,6 +75,8 @@ const Set<String> publicRoutes = <String>{
   signUpRoute,
   adminSignUpRoute,
   welcomeRoute,
+  '/waiting-list/confirm',
+  '/waiting-list/leave',
 };
 
 /// UI-45 — what Heimdall is, its plans and the waiting list.
@@ -276,6 +280,18 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: welcomeRoute,
         builder: (context, state) => const WelcomeScreen(),
+      ),
+      // UC-71: the waiting-list email's links. A link without `token` still
+      // reaches its screen, which says the link is not valid.
+      GoRoute(
+        path: '/waiting-list/confirm',
+        builder: (context, state) =>
+            WaitingListConfirmScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: '/waiting-list/leave',
+        builder: (context, state) =>
+            WaitingListLeaveScreen(token: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: '/privacy',
