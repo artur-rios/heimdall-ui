@@ -5,6 +5,7 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_entry.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
 import 'package:heimdall_ui/features/waiting_list/presentation/waiting_list_screen.dart';
+import 'package:heimdall_ui/shared/formatting/date_time_format.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:mocktail/mocktail.dart';
 
@@ -26,6 +27,7 @@ final _grace = WaitingListEntry(
   email: 'grace@example.com',
   joinedAt: DateTime.utc(2026, 11, 2, 9),
   confirmedAt: DateTime.utc(2026, 11, 2, 9, 5),
+  invitedAt: DateTime.utc(2026, 12, 3, 10),
 );
 
 void main() {
@@ -38,6 +40,7 @@ void main() {
         page: any(named: 'page'),
         pageSize: any(named: 'pageSize'),
         confirmed: any(named: 'confirmed'),
+        invited: any(named: 'invited'),
       ),
     ).thenAnswer(
       (_) async => Success<Page<WaitingListEntry>>(
@@ -68,6 +71,12 @@ void main() {
               GoRoute(
                 path: 'waiting-list',
                 builder: (c, s) => const WaitingListScreen(),
+              ),
+              GoRoute(
+                path: 'invitations',
+                builder: (c, s) => Text(
+                  'invitations for ${(s.extra as List<String>?)?.join(', ')}',
+                ),
               ),
             ],
           ),
@@ -181,20 +190,76 @@ void main() {
     );
   });
 
-  testWidgets(
-    'GivenNothingSelected_WhenShown_ThenRemoveIsOffAndThereIsNoInvite',
-    (tester) async {
-      // When
-      await pump(tester);
+  testWidgets('GivenNothingSelected_WhenShown_ThenRemoveAndInviteAreOff', (
+    tester,
+  ) async {
+    // When
+    await pump(tester);
 
-      // Then — inviting from the list comes with customer accounts
+    // Then
+    for (final key in <Key>[
+      WaitingListScreen.removeKey,
+      WaitingListScreen.inviteKey,
+    ]) {
       expect(
-        tester
-            .widget<FilledButton>(find.byKey(WaitingListScreen.removeKey))
-            .onPressed,
+        tester.widget<ButtonStyleButton>(find.byKey(key)).onPressed,
         isNull,
       );
-      expect(find.textContaining('Invite'), findsNothing);
+    }
+  });
+
+  // UI-46: the selected addresses go to Heimdall's send form.
+  testWidgets(
+    'GivenTwoSelectedEntries_WhenInvitePressed_ThenTheFormOpensWithBothAddresses',
+    (tester) async {
+      // Given
+      await pump(tester);
+      await select(tester, _ada);
+      await select(tester, _grace);
+
+      // When
+      await tester.tap(find.byKey(WaitingListScreen.inviteKey));
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        find.text('invitations for ada@example.com, grace@example.com'),
+        findsOneWidget,
+      );
     },
   );
+
+  testWidgets('GivenAnInvitedEntry_ThenItsInvitedDateIsShown', (tester) async {
+    // When
+    await pump(tester);
+
+    // Then
+    final context = tester.element(find.byType(WaitingListScreen));
+    expect(find.text('Invited'), findsWidgets);
+    expect(
+      find.text(formatDateTime(context, DateTime.utc(2026, 12, 3, 10))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('GivenTheNotInvitedFilter_WhenChosen_ThenOnlyThoseAreAsked', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+
+    // When
+    await tester.tap(find.widgetWithText(FilterChip, 'Not invited yet'));
+    await tester.pumpAndSettle();
+
+    // Then
+    verify(
+      () => repository.list(
+        page: 1,
+        pageSize: 20,
+        confirmed: true,
+        invited: false,
+      ),
+    ).called(1);
+  });
 }

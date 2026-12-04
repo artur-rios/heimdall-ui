@@ -28,6 +28,8 @@ import 'models/waiting_list_entry_command_output_data_output_response.dart'
     show WaitingListEntryCommandOutputDataOutput$Response;
 import 'models/waiting_list_entry_output_paginated_output_response.dart'
     show WaitingListEntryOutputPaginatedOutput$Response;
+import 'models/waiting_list_link_command_output_data_output_response.dart'
+    show WaitingListLinkCommandOutputDataOutput$Response;
 
 part 'waiting_list_client.g.dart';
 
@@ -58,6 +60,7 @@ abstract class WaitingListClient {
     CancelToken? cancelToken,
     Options? options,
     bool? confirmed,
+    bool? invited,
     int? pageNumber,
     int? pageSize,
   }) async {
@@ -72,6 +75,7 @@ abstract class WaitingListClient {
       options: _options,
       queryParameters: <String, Object?>{
         if (confirmed != null) "Confirmed": confirmed,
+        if (invited != null) "Invited": invited,
         if (pageNumber != null) "PageNumber": pageNumber,
         if (pageSize != null) "PageSize": pageSize,
       },
@@ -105,6 +109,7 @@ abstract class WaitingListClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Query('Confirmed') bool? confirmed,
+    @Query('Invited') bool? invited,
     @Query('PageNumber') int? pageNumber,
     @Query('PageSize') int? pageSize,
   });
@@ -217,7 +222,7 @@ abstract class WaitingListClient {
     Options? options,
     @Path('entryId') required String entryId,
   });
-  Future<WaitingListEntryCommandOutputDataOutput$Response>
+  Future<WaitingListLinkCommandOutputDataOutput$Response>
   _waitingListConfirmWithOptions({
     Map<String, Object?> extra = const {
       "openapi.security": [],
@@ -245,7 +250,7 @@ abstract class WaitingListClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return WaitingListEntryCommandOutputDataOutput$Response.fromJson(
+    return WaitingListLinkCommandOutputDataOutput$Response.fromJson(
       response.data as Map<String, Object?>,
     );
   }
@@ -255,7 +260,7 @@ abstract class WaitingListClient {
   /// **Anonymous** — no bearer token required.
   @POST('/api/waiting-list/confirm')
   @Headers({'Content-Type': 'application/json'})
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListConfirm({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListConfirm({
     @Extras()
     Map<String, Object?> extra = const {
       "openapi.security": [],
@@ -265,7 +270,7 @@ abstract class WaitingListClient {
     Options? options,
     @Body() required ConfirmWaitingListEntryCommand body,
   });
-  Future<WaitingListEntryCommandOutputDataOutput$Response>
+  Future<WaitingListLinkCommandOutputDataOutput$Response>
   _waitingListLeaveWithOptions({
     Map<String, Object?> extra = const {
       "openapi.security": [],
@@ -293,7 +298,7 @@ abstract class WaitingListClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return WaitingListEntryCommandOutputDataOutput$Response.fromJson(
+    return WaitingListLinkCommandOutputDataOutput$Response.fromJson(
       response.data as Map<String, Object?>,
     );
   }
@@ -303,7 +308,7 @@ abstract class WaitingListClient {
   /// **Anonymous** — no bearer token required.
   @POST('/api/waiting-list/leave')
   @Headers({'Content-Type': 'application/json'})
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListLeave({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListLeave({
     @Extras()
     Map<String, Object?> extra = const {
       "openapi.security": [],
@@ -337,6 +342,7 @@ class _WaitingListClientWithOptions extends _WaitingListClient {
     CancelToken? cancelToken,
     Options? options,
     bool? confirmed,
+    bool? invited,
     int? pageNumber,
     int? pageSize,
   }) {
@@ -346,6 +352,7 @@ class _WaitingListClientWithOptions extends _WaitingListClient {
             cancelToken: cancelToken,
             options: options,
             confirmed: confirmed,
+            invited: invited,
             pageNumber: pageNumber,
             pageSize: pageSize,
           )
@@ -354,6 +361,7 @@ class _WaitingListClientWithOptions extends _WaitingListClient {
             cancelToken: cancelToken,
             options: options,
             confirmed: confirmed,
+            invited: invited,
             pageNumber: pageNumber,
             pageSize: pageSize,
           );
@@ -420,7 +428,7 @@ class _WaitingListClientWithOptions extends _WaitingListClient {
   }
 
   @override
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListConfirm({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListConfirm({
     Map<String, Object?> extra = const {
       "openapi.security": [],
       "openapi.securitySchemes": {},
@@ -445,7 +453,7 @@ class _WaitingListClientWithOptions extends _WaitingListClient {
   }
 
   @override
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListLeave({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListLeave({
     Map<String, Object?> extra = const {
       "openapi.security": [],
       "openapi.securitySchemes": {},

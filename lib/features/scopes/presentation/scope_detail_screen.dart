@@ -17,6 +17,9 @@ import '../../../shared/widgets/list_scaffold.dart' show ListForbidden;
 import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../customer_accounts/domain/customer_account.dart';
+import '../../customer_accounts/domain/customer_account_repository.dart';
+import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../domain/scope.dart';
 import 'scope_detail_controller.dart';
 import 'scope_sign_in_settings_screen.dart' show signInSettingsSummary;
@@ -26,6 +29,9 @@ class ScopeDetailScreen extends ConsumerStatefulWidget {
   const ScopeDetailScreen({required this.scopeId, super.key});
 
   final String scopeId;
+
+  /// UC-82: bills a frozen scope to one of its owners' accounts.
+  static const Key moveKey = Key('scopeDetail.moveToAccount');
 
   @override
   ConsumerState<ScopeDetailScreen> createState() => _ScopeDetailScreenState();
@@ -121,13 +127,29 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
       _name.text.trim() != scope.name ||
       _description.text.trim() != scope.description;
 
-  /// AF-13e — only a System Admin deletes a scope.
-  bool get _maySeeDeletion => _isSystemAdmin;
+  /// AF-13e — a System Admin deletes a scope, and a customer logically
+  /// deletes one their own account pays for (spec §6.2).
+  bool _maySeeDeletion(Scope scope) => _isSystemAdmin || _paysFor(scope);
 
-  /// Only a System Admin updates a scope's name and description: the API
-  /// holds `PUT /api/scopes/{id}` to that role alone, so a Scope Admin is
-  /// shown them read-only rather than offered a save it would refuse.
-  bool get _mayUpdate => _isSystemAdmin;
+  /// A System Admin updates a scope's name and description, and so does the
+  /// customer whose account pays for it. Any other Scope Admin is shown them
+  /// read-only rather than offered a save the API would refuse.
+  bool _mayUpdate(Scope scope) => _isSystemAdmin || _paysFor(scope);
+
+  /// Whether the signed-in customer's own account pays for [scope]: the API
+  /// lets its holder alone update and delete it, not its other owners.
+  bool _paysFor(Scope scope) {
+    final session = ref.watch(sessionControllerProvider);
+
+    if (session is! Authenticated ||
+        !session.principal.isCustomer ||
+        scope.customerAccountId == null) {
+      return false;
+    }
+
+    return ref.watch(myCustomerAccountIdProvider).value ==
+        scope.customerAccountId;
+  }
 
   /// UC-49/UC-50: a System Admin, or a Scope Admin who owns this scope. The
   /// token's owned scopes say which; the API decides in the end.
@@ -137,6 +159,19 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     return session is Authenticated &&
         (session.principal.isSystemAdmin ||
             session.principal.ownedScopeIds.contains(scope.id));
+  }
+
+  Future<void> _moveToAccount(Scope scope) async {
+    final moved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _MoveToAccountDialog(scope: scope),
+    );
+
+    if ((moved ?? false) && mounted) {
+      await ref
+          .read(scopeDetailControllerProvider(widget.scopeId).notifier)
+          .refresh();
+    }
   }
 
   bool get _isSystemAdmin {
@@ -246,7 +281,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     final theme = Theme.of(context);
     _seed(state.scope);
     final scope = state.scope;
-    final mayEdit = !state.isReadOnly && _mayUpdate;
+    final mayEdit = !state.isReadOnly && _mayUpdate(scope);
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
@@ -352,6 +387,26 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                         final count =>
                           '$count owners. Open Owners below to see who.',
                       }),
+                      // UC-82: the account that paid for this scope lost its
+                      // holder; a System Admin bills it to an owner's.
+                      if (_isSystemAdmin &&
+                          !state.isReadOnly &&
+                          scope.customerAccountHolderless) ...<Widget>[
+                        const SizedBox(height: 12),
+                        const Notice(
+                          'The account that paid for this scope has no '
+                          'holder. Its users keep signing in, but it takes no '
+                          "new users until it is moved to an owner's account.",
+                          isError: true,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: ScopeDetailScreen.moveKey,
+                          icon: const Icon(Icons.swap_horiz),
+                          label: const Text('Move to account'),
+                          onPressed: () => _moveToAccount(scope),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -366,10 +421,10 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                 showPendingRegistrations:
                     !state.isReadOnly && _mayManageRegistrations(scope),
               ),
-              // AF-13e — a Scope Admin never sees either control. The API
-              // refuses them either way; showing them would only promise
-              // something that cannot happen.
-              if (_maySeeDeletion && !state.isReadOnly) ...<Widget>[
+              // AF-13e — any other Scope Admin sees neither control, and the
+              // paying customer only the logical deletion. The API refuses
+              // the rest; showing it would promise what cannot happen.
+              if (_maySeeDeletion(scope) && !state.isReadOnly) ...<Widget>[
                 const SizedBox(height: 24),
                 DeleteActions(
                   noun: 'scope',
@@ -381,6 +436,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                       'erased.',
                   deleting: state.deleting || state.saving,
                   failure: state.deleteFailure,
+                  mayDeletePermanently: _isSystemAdmin,
                   onDelete: () => ref
                       .read(
                         scopeDetailControllerProvider(widget.scopeId).notifier,
@@ -536,5 +592,148 @@ class _Links extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+/// UC-82 — the accounts a frozen scope may move to: those of its owners, each
+/// read from the customer-account list. Choosing one moves the scope there;
+/// a refusal is shown here and the dialog stays.
+class _MoveToAccountDialog extends ConsumerStatefulWidget {
+  const _MoveToAccountDialog({required this.scope});
+
+  final Scope scope;
+
+  @override
+  ConsumerState<_MoveToAccountDialog> createState() =>
+      _MoveToAccountDialogState();
+}
+
+class _MoveToAccountDialogState extends ConsumerState<_MoveToAccountDialog> {
+  /// The owners' accounts once read, or the failure that stopped the read.
+  Result<List<CustomerAccount>>? _accounts;
+
+  bool _moving = false;
+  Failure? _refusal;
+
+  CustomerAccountRepository get _repository =>
+      ref.read(customerAccountRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  /// Every page of accounts, kept when an owner holds the account. The list
+  /// has no owner filter, and there are few accounts.
+  Future<void> _load() async {
+    final owners = widget.scope.ownerIds.toSet();
+    final found = <CustomerAccount>[];
+
+    for (var page = 1; ; page++) {
+      final result = await _repository.list(page: page, pageSize: 100);
+
+      if (!mounted) {
+        return;
+      }
+
+      switch (result) {
+        case FailureResult(:final failure):
+          setState(() => _accounts = FailureResult(failure));
+          return;
+        case Success(value: final listed):
+          found.addAll(
+            listed.items.where(
+              (account) =>
+                  account.personId != null &&
+                  owners.contains(account.personId) &&
+                  account.id != widget.scope.customerAccountId,
+            ),
+          );
+
+          if (page >= listed.totalPages) {
+            setState(() => _accounts = Success(found));
+            return;
+          }
+      }
+    }
+  }
+
+  Future<void> _move(CustomerAccount account) async {
+    setState(() {
+      _moving = true;
+      _refusal = null;
+    });
+
+    final result = await _repository.moveScope(widget.scope.id, account.id);
+
+    if (!mounted) {
+      return;
+    }
+
+    switch (result) {
+      case Success():
+        Navigator.of(context).pop(true);
+      case FailureResult(:final failure):
+        setState(() {
+          _moving = false;
+          _refusal = failure;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text('Move ${widget.scope.name} to an account'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Text(
+          "Choose the owner whose account pays for this scope from now on. "
+          'The account must have a plan in force with room for one more '
+          'scope.',
+        ),
+        const SizedBox(height: 12),
+        if (_refusal case final refusal?) ...<Widget>[
+          Notice(refusal.displayMessage, isError: true),
+          const SizedBox(height: 12),
+        ],
+        switch (_accounts) {
+          null => const Center(child: CircularProgressIndicator()),
+          FailureResult(:final failure) => Notice(
+            failure.displayMessage,
+            isError: true,
+          ),
+          Success(value: final accounts) when accounts.isEmpty => const Text(
+            'None of its owners holds a customer account. An owner needs one '
+            'before the scope can move.',
+          ),
+          Success(value: final accounts) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final account in accounts)
+                ListTile(
+                  enabled: !_moving,
+                  title: Text(account.name ?? account.email ?? account.id),
+                  subtitle: Text(
+                    '${account.planName ?? 'No plan'} · '
+                    '${account.status.label}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _move(account),
+                ),
+            ],
+          ),
+        },
+      ],
+    ),
+    actions: <Widget>[
+      TextButton(
+        onPressed: _moving ? null : () => Navigator.of(context).pop(false),
+        child: const Text('Cancel'),
+      ),
+    ],
   );
 }

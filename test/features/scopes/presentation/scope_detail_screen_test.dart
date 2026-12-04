@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/theme.dart';
+import 'package:heimdall_ui/core/network/envelope.dart' as envelope;
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
@@ -25,6 +28,9 @@ import '../../../support/pump_app.dart';
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
 
+class _MockCustomerAccountRepository extends Mock
+    implements CustomerAccountRepository {}
+
 const _acme = Scope(
   id: 'scope-1',
   name: 'Acme',
@@ -33,6 +39,39 @@ const _acme = Scope(
   registrationMode: RegistrationMode.inviteOnly,
   ownerIds: <String>['person-1'],
 );
+
+/// Billed to an account whose holder is gone; Grace still owns it.
+const _frozen = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: 'The first tenant',
+  ownerIds: <String>['person-1', 'person-2'],
+  customerAccountId: 'account-old',
+  customerAccountHolderless: true,
+);
+
+const Scope _billed = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: '',
+  customerAccountId: 'account-1',
+);
+
+CustomerAccount _account(String id, {String? personId, String? name}) =>
+    CustomerAccount(
+      id: id,
+      personId: personId,
+      name: name,
+      email: name == null
+          ? null
+          : '${name.split(' ').first.toLowerCase()}@x.io',
+      status: CustomerAccountStatus.active,
+      planName: 'Growth',
+      scopes: 1,
+      users: 10,
+      complimentary: false,
+      createdAt: DateTime.utc(2026, 12, 1),
+    );
 
 const _deleted = Scope(
   id: 'scope-1',
@@ -47,6 +86,7 @@ const Size _expanded = Size(1400, 900);
 
 void main() {
   late _MockScopeRepository repository;
+  late _MockCustomerAccountRepository accounts;
   late InMemoryTokenStore store;
   late ProviderContainer container;
   late GoRouter router;
@@ -57,6 +97,7 @@ void main() {
     ThemeData? theme,
     int role = 1,
     String? ownedScopeIds,
+    bool customer = false,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/scope-1',
@@ -114,9 +155,16 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt(role: role, ownedScopeIds: ownedScopeIds)),
+      token: testToken(
+        testJwt(
+          role: role,
+          ownedScopeIds: ownedScopeIds,
+          extra: <String, Object?>{if (customer) 'customerAccount': true},
+        ),
+      ),
       overrides: <Override>[
         scopeRepositoryProvider.overrideWithValue(repository),
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
       ],
     );
   }
@@ -162,6 +210,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     repository = _MockScopeRepository();
+    accounts = _MockCustomerAccountRepository();
     store = InMemoryTokenStore();
   });
 
@@ -1507,4 +1556,132 @@ void main() {
     // Then
     expect(find.text('Discard your changes?'), findsOneWidget);
   });
+
+  // UC-82: a frozen scope is billed again to the account of one of its owners.
+  testWidgets(
+    'GivenAHolderlessBilledScope_WhenASystemAdminMovesIt_ThenMoveScopeIsCalled',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_frozen));
+      when(
+        () => accounts.list(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          status: any(named: 'status'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<CustomerAccount>>(
+          envelope.Page<CustomerAccount>(
+            items: <CustomerAccount>[
+              _account('account-old'),
+              _account('account-2', personId: 'person-2', name: 'Grace Hopper'),
+              _account('account-9', personId: 'person-9', name: 'Alan Turing'),
+            ],
+            pageNumber: 1,
+            pageSize: 100,
+            totalItems: 3,
+            totalPages: 1,
+          ),
+        ),
+      );
+      when(() => accounts.moveScope(any(), any()))
+          .thenAnswer((_) async => const Success<void>(null));
+      await pump(tester);
+
+      // When
+      await tapAfterScrolling(tester, find.byKey(ScopeDetailScreen.moveKey));
+      await tester.pumpAndSettle();
+
+      // Then — only an owner's account is offered
+      expect(find.text('Alan Turing'), findsNothing);
+      await tester.tap(find.text('Grace Hopper'));
+      await tester.pumpAndSettle();
+      verify(() => accounts.moveScope('scope-1', 'account-2')).called(1);
+      verify(
+        () => repository.getById(
+          'scope-1',
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).called(greaterThanOrEqualTo(2));
+    },
+  );
+
+  testWidgets('GivenAScopeWithItsHolder_ThenMoveIsNotOffered', (tester) async {
+    // Given
+    answerGetWith(
+      const Success<Scope>(
+        Scope(
+          id: 'scope-1',
+          name: 'Acme',
+          description: '',
+          customerAccountId: 'account-1',
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.byKey(ScopeDetailScreen.moveKey), findsNothing);
+  });
+
+  testWidgets(
+    'GivenAScopeAdmin_WhenAFrozenScopeIsOpened_ThenMoveIsNotOffered',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_frozen));
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1');
+
+      // Then
+      expect(find.byKey(ScopeDetailScreen.moveKey), findsNothing);
+    },
+  );
+
+  // Spec §6.2: a customer updates and logically deletes the scopes their own
+  // account pays for, so one at their plan's limit can free a place.
+  testWidgets(
+    'GivenTheCustomerWhoPaysForTheScope_WhenOpened_ThenTheyMayEditAndDeleteIt',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_billed));
+      when(() => accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(_account('account-1')),
+      );
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1', customer: true);
+
+      // Then
+      expect(find.text('Edit'), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Delete scope'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Delete permanently'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenACustomerCoOwningAnotherAccountsScope_WhenOpened_ThenItIsReadOnly',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_billed));
+      when(() => accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(_account('account-2')),
+      );
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1', customer: true);
+
+      // Then
+      expect(find.text('Edit'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Delete scope'), findsNothing);
+    },
+  );
 }

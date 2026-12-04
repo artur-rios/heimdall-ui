@@ -1,0 +1,77 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'customer_account_output.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+CustomerAccountOutput _$CustomerAccountOutputFromJson(
+  Map<String, dynamic> json,
+) {
+  $checkKeys(
+    json,
+    allowedKeys: const [
+      'id',
+      'personId',
+      'name',
+      'email',
+      'status',
+      'plan',
+      'planName',
+      'maxScopes',
+      'maxUsers',
+      'scopes',
+      'users',
+      'complimentary',
+      'complimentaryUntil',
+      'createdAt',
+    ],
+    disallowNullValues: const [
+      'id',
+      'scopes',
+      'users',
+      'complimentary',
+      'createdAt',
+    ],
+  );
+  return CustomerAccountOutput(
+    id: json['id'] as String?,
+    personId: json['personId'] as String?,
+    name: json['name'] as String?,
+    email: json['email'] as String?,
+    status: json['status'] as String?,
+    plan: json['plan'] as String?,
+    planName: json['planName'] as String?,
+    maxScopes: CustomerAccountOutput._read_maxScopes(json['maxScopes']),
+    maxUsers: CustomerAccountOutput._read_maxUsers(json['maxUsers']),
+    scopes: CustomerAccountOutput._read_scopes(json['scopes']),
+    users: CustomerAccountOutput._read_users(json['users']),
+    complimentary: json['complimentary'] as bool?,
+    complimentaryUntil: CustomerAccountOutput._read_complimentaryUntil(
+      json['complimentaryUntil'],
+    ),
+    createdAt: CustomerAccountOutput._read_createdAt(json['createdAt']),
+  );
+}
+
+Map<String, dynamic> _$CustomerAccountOutputToJson(
+  CustomerAccountOutput instance,
+) => <String, dynamic>{
+  'id': ?instance.id,
+  'personId': ?instance.personId,
+  'name': ?instance.name,
+  'email': ?instance.email,
+  'status': ?instance.status,
+  'plan': ?instance.plan,
+  'planName': ?instance.planName,
+  'maxScopes': ?CustomerAccountOutput._write_maxScopes(instance.maxScopes),
+  'maxUsers': ?CustomerAccountOutput._write_maxUsers(instance.maxUsers),
+  'scopes': ?CustomerAccountOutput._write_scopes(instance.scopes),
+  'users': ?CustomerAccountOutput._write_users(instance.users),
+  'complimentary': ?instance.complimentary,
+  'complimentaryUntil': ?CustomerAccountOutput._write_complimentaryUntil(
+    instance.complimentaryUntil,
+  ),
+  'createdAt': ?CustomerAccountOutput._write_createdAt(instance.createdAt),
+};

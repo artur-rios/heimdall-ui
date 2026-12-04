@@ -44,6 +44,7 @@ class _WaitingListClient extends WaitingListClient {
     CancelToken? cancelToken,
     Options? options,
     bool? confirmed,
+    bool? invited,
     int? pageNumber,
     int? pageSize,
   }) async {
@@ -51,6 +52,7 @@ class _WaitingListClient extends WaitingListClient {
     _extra.addAll(extra);
     final queryParameters = <String, dynamic>{
       r'Confirmed': confirmed,
+      r'Invited': invited,
       r'PageNumber': pageNumber,
       r'PageSize': pageSize,
     };
@@ -193,7 +195,7 @@ class _WaitingListClient extends WaitingListClient {
   }
 
   @override
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListConfirm({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListConfirm({
     Map<String, Object?> extra = const {
       "openapi.security": [],
       "openapi.securitySchemes": {},
@@ -214,7 +216,7 @@ class _WaitingListClient extends WaitingListClient {
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
     final _options =
-        _setStreamType<WaitingListEntryCommandOutputDataOutput$Response>(
+        _setStreamType<WaitingListLinkCommandOutputDataOutput$Response>(
           Options(
                 method: 'POST',
                 headers: _headers,
@@ -233,9 +235,9 @@ class _WaitingListClient extends WaitingListClient {
               ),
         );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late WaitingListEntryCommandOutputDataOutput$Response _value;
+    late WaitingListLinkCommandOutputDataOutput$Response _value;
     try {
-      _value = WaitingListEntryCommandOutputDataOutput$Response.fromJson(
+      _value = WaitingListLinkCommandOutputDataOutput$Response.fromJson(
         _result.data!,
       );
     } on Object catch (e, s) {
@@ -246,7 +248,7 @@ class _WaitingListClient extends WaitingListClient {
   }
 
   @override
-  Future<WaitingListEntryCommandOutputDataOutput$Response> waitingListLeave({
+  Future<WaitingListLinkCommandOutputDataOutput$Response> waitingListLeave({
     Map<String, Object?> extra = const {
       "openapi.security": [],
       "openapi.securitySchemes": {},
@@ -267,7 +269,7 @@ class _WaitingListClient extends WaitingListClient {
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
     final _options =
-        _setStreamType<WaitingListEntryCommandOutputDataOutput$Response>(
+        _setStreamType<WaitingListLinkCommandOutputDataOutput$Response>(
           Options(
                 method: 'POST',
                 headers: _headers,
@@ -286,9 +288,9 @@ class _WaitingListClient extends WaitingListClient {
               ),
         );
     final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late WaitingListEntryCommandOutputDataOutput$Response _value;
+    late WaitingListLinkCommandOutputDataOutput$Response _value;
     try {
-      _value = WaitingListEntryCommandOutputDataOutput$Response.fromJson(
+      _value = WaitingListLinkCommandOutputDataOutput$Response.fromJson(
         _result.data!,
       );
     } on Object catch (e, s) {

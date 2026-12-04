@@ -1,5 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+/// More for a confirmation to show — what else the action takes, say — read
+/// just before it opens.
+class ConfirmDetails {
+  const ConfirmDetails(this.content, {this.blocksConfirm = false});
+
+  /// Shown above the dialog's message.
+  final Widget content;
+
+  /// Whether the action cannot go ahead, which keeps the confirm button off;
+  /// [content] says why.
+  final bool blocksConfirm;
+}
+
 /// Asks before something that cannot simply be undone.
 ///
 /// Returns `true` only when the user confirmed; dismissing the dialog any
@@ -17,6 +30,7 @@ Future<bool> showConfirm({
   required String confirmLabel,
   String cancelLabel = 'Cancel',
   bool destructive = false,
+  ConfirmDetails? details,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -24,7 +38,17 @@ Future<bool> showConfirm({
       // Scrolls rather than overflowing when a phone's keyboard is open.
       scrollable: true,
       title: Text(title),
-      content: Text(message),
+      content: details == null
+          ? Text(message)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                details.content,
+                const SizedBox(height: 16),
+                Text(message),
+              ],
+            ),
       actions: <Widget>[
         TextButton(
           autofocus: destructive,
@@ -33,7 +57,9 @@ Future<bool> showConfirm({
         ),
         FilledButton(
           style: confirmButtonStyle(context, destructive),
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: details?.blocksConfirm ?? false
+              ? null
+              : () => Navigator.of(context).pop(true),
           child: Text(confirmLabel),
         ),
       ],
@@ -62,6 +88,7 @@ Future<bool> showTypeToConfirm({
   required String confirmLabel,
   String cancelLabel = 'Cancel',
   bool destructive = false,
+  ConfirmDetails? details,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -73,6 +100,7 @@ Future<bool> showTypeToConfirm({
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
       destructive: destructive,
+      details: details,
     ),
   );
 
@@ -88,6 +116,7 @@ class _TypeToConfirmDialog extends StatefulWidget {
     required this.confirmLabel,
     required this.cancelLabel,
     required this.destructive,
+    this.details,
   });
 
   final String title;
@@ -97,6 +126,7 @@ class _TypeToConfirmDialog extends StatefulWidget {
   final String confirmLabel;
   final String cancelLabel;
   final bool destructive;
+  final ConfirmDetails? details;
 
   @override
   State<_TypeToConfirmDialog> createState() => _TypeToConfirmDialogState();
@@ -128,6 +158,10 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          if (widget.details case final details?) ...<Widget>[
+            details.content,
+            const SizedBox(height: 16),
+          ],
           Text(widget.message),
           const SizedBox(height: 16),
           Text(widget.confirmationValue, style: theme.textTheme.titleMedium),
@@ -147,7 +181,9 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
         ),
         FilledButton(
           style: confirmButtonStyle(context, widget.destructive),
-          onPressed: _matches ? () => Navigator.of(context).pop(true) : null,
+          onPressed: _matches && !(widget.details?.blocksConfirm ?? false)
+              ? () => Navigator.of(context).pop(true)
+              : null,
           child: Text(widget.confirmLabel),
         ),
       ],

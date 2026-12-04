@@ -16,6 +16,10 @@ class CheckInvitationCodeRequest {
 
     /// The scope's public id; none checks a Heimdall invitation.
     this.scopeId,
+
+    /// The kind the code must have: `systemAdmin` (the default for Heimdall) or `customer`; a scope's codes
+    /// are `scopeUser`.
+    this.kind,
   });
 
   factory CheckInvitationCodeRequest.fromJson(Map<String, Object?> json) =>
@@ -28,6 +32,11 @@ class CheckInvitationCodeRequest {
   /// The scope's public id; none checks a Heimdall invitation.
   @JsonKey(includeIfNull: false)
   final String? scopeId;
+
+  /// The kind the code must have: `systemAdmin` (the default for Heimdall) or `customer`; a scope's codes
+  /// are `scopeUser`.
+  @JsonKey(includeIfNull: false)
+  final String? kind;
 
   Map<String, Object?> toJson() => _$CheckInvitationCodeRequestToJson(this);
 }

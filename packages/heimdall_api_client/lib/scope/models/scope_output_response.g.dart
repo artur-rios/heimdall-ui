@@ -23,6 +23,8 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
       'registrationInvitationUrl',
       'isDeleted',
       'ownerIds',
+      'customerAccountId',
+      'customerAccountHolderless',
       'createdAt',
       'updatedAt',
     ],
@@ -32,6 +34,7 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
       'selfRegistrationEnabled',
       'registrationMode',
       'isDeleted',
+      'customerAccountHolderless',
       'createdAt',
       'updatedAt',
     ],
@@ -56,6 +59,8 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
+    customerAccountId: json['customerAccountId'] as String?,
+    customerAccountHolderless: json['customerAccountHolderless'] as bool?,
     createdAt: ScopeOutput$Response._read_createdAt(json['createdAt']),
     updatedAt: ScopeOutput$Response._read_updatedAt(json['updatedAt']),
   );
@@ -81,6 +86,8 @@ Map<String, dynamic> _$ScopeOutput$ResponseToJson(
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
   'isDeleted': ?instance.isDeleted,
   'ownerIds': ?instance.ownerIds,
+  'customerAccountId': ?instance.customerAccountId,
+  'customerAccountHolderless': ?instance.customerAccountHolderless,
   'createdAt': ?ScopeOutput$Response._write_createdAt(instance.createdAt),
   'updatedAt': ?ScopeOutput$Response._write_updatedAt(instance.updatedAt),
 };

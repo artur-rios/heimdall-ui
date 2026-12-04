@@ -12,3 +12,8 @@ String formatDateTime(BuildContext context, DateTime at) {
 
   return '${localizations.formatShortDate(local)} $time';
 }
+
+/// An instant as the reader's local day, with its year, in the locale's
+/// words — for dates read ahead, such as the last day of a free plan.
+String formatDate(BuildContext context, DateTime at) =>
+    MaterialLocalizations.of(context).formatShortDate(at.toLocal());

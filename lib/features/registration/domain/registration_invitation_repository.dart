@@ -9,10 +9,17 @@ import 'registration_invitation.dart';
 abstract interface class RegistrationInvitationRepository {
   /// Invites each of [emails] to [target], each invitation valid for
   /// [lifetime]. Answers the outcome of every address, in the order sent.
+  ///
+  /// Heimdall's invitations say their [kind]; the API refuses one without it.
+  /// A scope's take none. A customer invitation may grant [complimentaryPlan]
+  /// (a plan code) free, until [complimentaryUntil] or with no end.
   Future<Result<List<InvitationSendResult>>> send(
     InvitationTarget target, {
     required List<String> emails,
     required Duration lifetime,
+    InvitationKind? kind,
+    String? complimentaryPlan,
+    DateTime? complimentaryUntil,
   });
 
   /// One page of [target]'s invitations, newest first, only those of

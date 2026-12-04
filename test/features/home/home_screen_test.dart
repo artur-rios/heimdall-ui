@@ -61,6 +61,7 @@ void main() {
     WidgetTester tester, {
     FakeDashboardRepositories? fakes,
     int role = 1,
+    bool customer = false,
     Size size = _expanded,
     ThemeData? theme,
     bool viaGoogle = false,
@@ -78,6 +79,7 @@ void main() {
           name: 'Ada',
           role: role,
           scopeId: viaGoogle ? 'scope-1' : null,
+          extra: <String, Object?>{if (customer) 'customerAccount': 'true'},
         ),
         viaGoogle: viaGoogle,
       ),
@@ -396,6 +398,19 @@ void main() {
     // Then
     expect(find.textContaining('Create the first one'), findsOneWidget);
     expect(find.text('New scope'), findsOneWidget);
+  });
+
+  testWidgets('GivenACustomer_WhenOpened_ThenScopeCreationIsOffered', (
+    tester,
+  ) async {
+    // Given no owned scopes
+
+    // When
+    await pump(tester, role: 2, customer: true);
+
+    // Then
+    expect(find.text('New scope'), findsOneWidget);
+    expect(find.textContaining('Create the first one'), findsOneWidget);
   });
 
   testWidgets('GivenAScopeAdmin_WhenOpened_ThenNoScopeCreationIsOffered', (

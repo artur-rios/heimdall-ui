@@ -28,6 +28,10 @@ import 'models/discard_pending_registration_command_output_data_output_response.
     show DiscardPendingRegistrationCommandOutputDataOutput$Response;
 import 'models/hard_delete_scope_command_output_data_output_response.dart'
     show HardDeleteScopeCommandOutputDataOutput$Response;
+import 'models/move_scope_to_customer_account_command.dart'
+    show MoveScopeToCustomerAccountCommand;
+import 'models/move_scope_to_customer_account_command_output_data_output_response.dart'
+    show MoveScopeToCustomerAccountCommandOutputDataOutput$Response;
 import 'models/pending_registration_output_paginated_output_response.dart'
     show PendingRegistrationOutputPaginatedOutput$Response;
 import 'models/scope_output_data_output_response.dart'
@@ -181,9 +185,11 @@ abstract class ScopeClient {
     );
   }
 
-  /// Creates a new scope with one or more initial owners (UC-01). Restricted to System Admins.
+  /// Creates a new scope (UC-01). A System Admin names one or more initial owners and the scope is unbilled; a
+  /// customer — a Scope Admin holding a customer account — names none, and the scope is billed to their account
+  /// and owned by them, within their plan's scope limit, its name unique within the account (FR-BI-04, FR-BI-06).
   ///
-  /// **Requires role:** System Admin.
+  /// **Requires role:** System Admin or Scope Admin.
   @POST('/api/scopes')
   @Headers({'Content-Type': 'application/json'})
   Future<CreateScopeCommandOutputDataOutput$Response> scopeCreate({
@@ -316,9 +322,10 @@ abstract class ScopeClient {
     );
   }
 
-  /// Updates an existing scope's name and description (UC-03). Restricted to System Admins.
+  /// Updates an existing scope's name and description (UC-03). A System Admin, or the holder of the customer
+  /// account the scope is billed to (FR-BI-04).
   ///
-  /// **Requires role:** System Admin.
+  /// **Requires role:** System Admin or Scope Admin.
   @PUT('/api/scopes/{id}')
   @Headers({'Content-Type': 'application/json'})
   Future<UpdateScopeCommandOutputDataOutput$Response> scopeUpdate({
@@ -377,10 +384,10 @@ abstract class ScopeClient {
     );
   }
 
-  /// Logically deletes a scope, cascading to its Users, Google Users, and applications (UC-04).
-  /// Restricted to System Admins.
+  /// Logically deletes a scope, cascading to its Users, Google Users, and applications (UC-04). A System Admin,
+  /// or the holder of the customer account the scope is billed to (FR-BI-04).
   ///
-  /// **Requires role:** System Admin.
+  /// **Requires role:** System Admin or Scope Admin.
   @DELETE('/api/scopes/{id}')
   Future<DeleteScopeCommandOutputDataOutput$Response> scopeDelete({
     @Extras()
@@ -463,6 +470,79 @@ abstract class ScopeClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Path('id') required String id,
+  });
+  Future<MoveScopeToCustomerAccountCommandOutputDataOutput$Response>
+  _scopeMoveToCustomerAccountWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String scopeId,
+    required MoveScopeToCustomerAccountCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/scopes/" + _pathSegment(scopeId) + "/customer-account",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return MoveScopeToCustomerAccountCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Bills a frozen scope to the account of one of its live owners (UC-82): the scope's account lost its holder
+  /// or its plan, and somebody else now pays for it. A holderless account left with no scope is deleted.
+  /// System Admin only.
+  ///
+  /// **Requires role:** System Admin.
+  @PUT('/api/scopes/{scopeId}/customer-account')
+  @Headers({'Content-Type': 'application/json'})
+  Future<MoveScopeToCustomerAccountCommandOutputDataOutput$Response>
+  scopeMoveToCustomerAccount({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('scopeId') required String scopeId,
+    @Body() required MoveScopeToCustomerAccountCommand body,
   });
   Future<SetGoogleSignInCommandOutputDataOutput$Response>
   _scopeSetGoogleSignInWithOptions({
@@ -1129,6 +1209,45 @@ class _ScopeClientWithOptions extends _ScopeClient {
             cancelToken: cancelToken,
             options: options,
             id: id,
+          );
+  }
+
+  @override
+  Future<MoveScopeToCustomerAccountCommandOutputDataOutput$Response>
+  scopeMoveToCustomerAccount({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String scopeId,
+    required MoveScopeToCustomerAccountCommand body,
+  }) {
+    return options == null
+        ? super.scopeMoveToCustomerAccount(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
+            body: body,
+          )
+        : _scopeMoveToCustomerAccountWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
+            body: body,
           );
   }
 

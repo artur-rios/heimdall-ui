@@ -9,10 +9,19 @@ import '../domain/waiting_list_repository.dart';
 
 /// What the waiting-list tab is asking the API for.
 class WaitingListQuery {
-  const WaitingListQuery({this.confirmed = true, this.pageNumber = 1});
+  const WaitingListQuery({
+    this.confirmed = true,
+    this.invited,
+    this.pageNumber = 1,
+  });
 
   /// The confirmed entries, or the unconfirmed ones.
   final bool confirmed;
+
+  /// Only the entries a customer invitation was (true) or wasn't (false) sent
+  /// to; every entry when `null`.
+  final bool? invited;
+
   final int pageNumber;
 }
 
@@ -110,7 +119,19 @@ class WaitingListController
   /// Confirmed entries, or unconfirmed ones, from page 1.
   Future<void> setConfirmed(bool confirmed) async {
     if (!_removing) {
-      await request(WaitingListQuery(confirmed: confirmed));
+      await request(
+        WaitingListQuery(confirmed: confirmed, invited: state.query.invited),
+      );
+    }
+  }
+
+  /// Only the entries not yet invited when [invited] is false, every entry
+  /// when it is `null`, from page 1 (UC-72).
+  Future<void> setInvited(bool? invited) async {
+    if (!_removing) {
+      await request(
+        WaitingListQuery(confirmed: state.query.confirmed, invited: invited),
+      );
     }
   }
 
@@ -179,7 +200,11 @@ class WaitingListController
 
   @override
   WaitingListQuery withPageNumber(WaitingListQuery query, int pageNumber) =>
-      WaitingListQuery(confirmed: query.confirmed, pageNumber: pageNumber);
+      WaitingListQuery(
+        confirmed: query.confirmed,
+        invited: query.invited,
+        pageNumber: pageNumber,
+      );
 
   @override
   Future<Result<Page<WaitingListEntry>>> fetch(WaitingListQuery query) =>
@@ -187,6 +212,7 @@ class WaitingListController
         page: query.pageNumber,
         pageSize: 20,
         confirmed: query.confirmed,
+        invited: query.invited,
       );
 
   @override

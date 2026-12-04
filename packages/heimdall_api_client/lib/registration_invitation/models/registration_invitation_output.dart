@@ -2,6 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'registration_invitation_kinds.dart';
 import 'registration_invitation_statuses.dart';
 
 part 'registration_invitation_output.g.dart';
@@ -14,6 +15,9 @@ part 'registration_invitation_output.g.dart';
 class RegistrationInvitationOutput {
   const RegistrationInvitationOutput({
     this.id,
+    this.kind,
+    this.complimentaryPlan,
+    this.complimentaryUntil,
     this.email,
     this.status,
     this.createdAt,
@@ -29,6 +33,24 @@ class RegistrationInvitationOutput {
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? id;
+
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: RegistrationInvitationOutput._read_kind,
+    toJson: RegistrationInvitationOutput._write_kind,
+  )
+  final RegistrationInvitationKinds? kind;
+
+  @JsonKey(includeIfNull: false)
+  final String? complimentaryPlan;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: RegistrationInvitationOutput._read_complimentaryUntil,
+    toJson: RegistrationInvitationOutput._write_complimentaryUntil,
+  )
+  final DateTime? complimentaryUntil;
 
   @JsonKey(includeIfNull: false)
   final String? email;
@@ -76,6 +98,18 @@ class RegistrationInvitationOutput {
 
   @JsonKey(includeIfNull: false)
   final String? invitedByName;
+
+  static RegistrationInvitationKinds? _read_kind(Object? value) =>
+      value == null ? null : RegistrationInvitationKinds.fromJson(value);
+
+  static Object? _write_kind(RegistrationInvitationKinds? value) =>
+      value?.toJson();
+
+  static DateTime? _read_complimentaryUntil(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_complimentaryUntil(DateTime? value) =>
+      value?.toUtc().toIso8601String();
 
   static RegistrationInvitationStatuses? _read_status(Object? value) =>
       value == null ? null : RegistrationInvitationStatuses.fromJson(value);

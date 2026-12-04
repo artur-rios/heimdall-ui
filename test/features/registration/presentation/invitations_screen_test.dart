@@ -614,4 +614,39 @@ void main() {
     expect(find.text('ada@example.com'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'GivenACustomerInvitation_WhenListed_ThenItsKindAndFreePlanShow',
+    (tester) async {
+      // Given
+      answerListWith(
+        Success<envelope.Page<RegistrationInvitation>>(
+          envelope.Page<RegistrationInvitation>(
+            items: <RegistrationInvitation>[
+              RegistrationInvitation(
+                id: 'i9',
+                email: 'ada@example.com',
+                status: InvitationStatus.pending,
+                createdAt: DateTime.utc(2026, 12, 1),
+                expiresAt: DateTime.utc(2026, 12, 8),
+                kind: InvitationKind.customer,
+                complimentaryPlan: 'growth',
+              ),
+            ],
+            pageNumber: 1,
+            pageSize: 20,
+            totalItems: 1,
+            totalPages: 1,
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester, target: const HeimdallTarget());
+
+      // Then
+      expect(find.text('Customer'), findsWidgets);
+      expect(find.text('Growth, free'), findsOneWidget);
+    },
+  );
 }

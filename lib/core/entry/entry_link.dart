@@ -38,8 +38,8 @@ class EntryLink {
   /// The token of a `/verify-email?token=…` link.
   final String? verificationToken;
 
-  /// The code of a `/sign-up?code=…` or `/admin-sign-up?code=…` invitation
-  /// link (FR-RG-16).
+  /// The code of a `/sign-up?code=…`, `/admin-sign-up?code=…` or
+  /// `/customer-sign-up?code=…` invitation link (FR-RG-16).
   final String? invitationCode;
 }
 
@@ -56,9 +56,10 @@ const String scopeParameter = 'scope';
 /// - `?token=…` on `/password-reset` or `/verify-email` is a credential. It is
 ///   kept in memory for the screen, and leaves the address, so it is not left
 ///   in the history entry or sent as the Referer of every later request.
-/// - `?code=…` on `/sign-up` or `/admin-sign-up` is an invitation code. It is
-///   kept in memory to prefill the form once, and leaves the address for the
-///   same reasons, so a later visit without the link opens an empty field.
+/// - `?code=…` on `/sign-up`, `/admin-sign-up` or `/customer-sign-up` is an
+///   invitation code. It is kept in memory to prefill the form once, and
+///   leaves the address for the same reasons, so a later visit without the
+///   link opens an empty field.
 /// - The session token builds before per-tab sessions kept in local storage,
 ///   and the raw key it was encrypted with beside it, are removed.
 ///
@@ -98,7 +99,10 @@ EntryLink takeEntryLink(EntryBrowser browser) {
     }
   }
 
-  final takesCode = route == 'sign-up' || route == 'admin-sign-up';
+  final takesCode =
+      route == 'sign-up' ||
+      route == 'admin-sign-up' ||
+      route == 'customer-sign-up';
   final code = takesCode ? query.remove('code') : null;
   final invitationCode = code == null || code.isEmpty ? null : code.first;
 

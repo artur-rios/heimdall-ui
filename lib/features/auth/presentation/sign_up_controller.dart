@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
 import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
+import '../../registration/domain/registration_invitation.dart';
 import '../domain/auth_repository.dart';
 import 'session_controller.dart';
 import 'sign_up_form.dart';
@@ -21,6 +22,9 @@ sealed class SignUpTarget {
 
   /// A System Admin of Heimdall.
   static const SignUpTarget heimdall = HeimdallSignUpTarget();
+
+  /// A customer of Heimdall: a Scope Admin with a customer account (UC-74).
+  static const SignUpTarget customer = CustomerSignUpTarget();
 
   /// The scope the API is asked about, or `null` for Heimdall.
   String? get scopeId;
@@ -59,6 +63,24 @@ final class HeimdallSignUpTarget extends SignUpTarget {
 
   @override
   String toString() => 'SignUpTarget.heimdall';
+}
+
+/// A sign-up to Heimdall with a customer code, which creates a Scope Admin
+/// and their customer account. Heimdall's mode decides, as for a System Admin.
+final class CustomerSignUpTarget extends SignUpTarget {
+  const CustomerSignUpTarget();
+
+  @override
+  String? get scopeId => null;
+
+  @override
+  bool operator ==(Object other) => other is CustomerSignUpTarget;
+
+  @override
+  int get hashCode => (CustomerSignUpTarget).hashCode;
+
+  @override
+  String toString() => 'SignUpTarget.customer';
 }
 
 /// Whether the target takes sign-ups by invitation, as far as is known.
@@ -167,6 +189,9 @@ class SignUpController extends Notifier<SignUpState>
       () => _repository.checkInvitationCode(
         code: code.trim(),
         scopeId: arg.scopeId,
+        // Only a customer code admits a customer (FR-BI-03); the others ask
+        // as before.
+        kind: arg is CustomerSignUpTarget ? InvitationKind.customer : null,
       ),
     );
 
@@ -195,6 +220,12 @@ class SignUpController extends Notifier<SignUpState>
           invitationCode: input.invitationCode,
         ),
         HeimdallSignUpTarget() => _repository.registerAdmin(
+          name: input.name,
+          email: input.email,
+          password: input.password,
+          invitationCode: input.invitationCode,
+        ),
+        CustomerSignUpTarget() => _repository.registerCustomer(
           name: input.name,
           email: input.email,
           password: input.password,

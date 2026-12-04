@@ -5,6 +5,7 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/auth/data/auth_repository_impl.dart';
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/two_factor.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 
 import '../../../support/stub_adapter.dart';
@@ -2778,6 +2779,89 @@ void main() {
         expect(result.failureOrNull?.kind, FailureKind.conflict);
       },
     );
+
+    Future<Result<void>> registerCustomerIn(ApiAuthRepository repository) =>
+        repository.registerCustomer(
+          name: 'Ada Lovelace',
+          email: 'ada@example.com',
+          password: 'correct horse battery',
+          invitationCode: 'ABCD-EFGH-IJKL-MNOP',
+        );
+
+    test('GivenACustomerInvitation_WhenRegisteringACustomer_ThenTheCustomerEndpointGetsIt', () async {
+      // Given
+      repository = repositoryAnswering(accountReady);
+
+      // When
+      final result = await registerCustomerIn(repository);
+
+      // Then
+      expect(result.isSuccess, isTrue);
+      expect(adapter.methods.single, 'POST');
+      expect(adapter.paths.single, '/api/auth/customer-registration');
+      expect(adapter.requests.single, <String, dynamic>{
+        'name': 'Ada Lovelace',
+        'email': 'ada@example.com',
+        'password': 'correct horse battery',
+        'invitationCode': 'ABCD-EFGH-IJKL-MNOP',
+      });
+    });
+
+    test('GivenAnInvalidCode_WhenRegisteringACustomer_ThenAValidationFailureCarriesTheApiErrors', () async {
+      // Given
+      repository = repositoryAnswering(
+        refusedWith(400, 'This invitation code is not valid.'),
+      );
+
+      // When
+      final result = await registerCustomerIn(repository);
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, <String>[
+        'This invitation code is not valid.',
+      ]);
+    });
+
+    test(
+      'GivenNoNetwork_WhenRegisteringACustomer_ThenANetworkFailure',
+      () async {
+        // Given
+        repository = repositoryAnswering(const StubAnswer(status: 0));
+
+        // When
+        final result = await registerCustomerIn(repository);
+
+        // Then
+        expect(result.failureOrNull?.kind, FailureKind.network);
+      },
+    );
+
+    test('GivenAKind_WhenACodeIsChecked_ThenTheKindTravels', () async {
+      // Given
+      repository = repositoryAnswering(
+        const StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'errors': <String>[],
+            'data': <String, dynamic>{'valid': true, 'expiresAt': null},
+          },
+        ),
+      );
+
+      // When
+      await repository.checkInvitationCode(
+        code: 'abcd',
+        kind: InvitationKind.customer,
+      );
+
+      // Then
+      expect(adapter.requests.single, <String, dynamic>{
+        'code': 'abcd',
+        'kind': 'customer',
+      });
+    });
 
     test(
       'GivenACodeAndAScope_WhenChecked_ThenBothTravelAndTheAnswerIsMapped',

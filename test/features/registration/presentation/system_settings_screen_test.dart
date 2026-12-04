@@ -44,6 +44,11 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Text('invitations page')),
         ),
+        GoRoute(
+          path: '/system-settings/customer-accounts',
+          builder: (context, state) =>
+              const Scaffold(body: Text('customer accounts page')),
+        ),
       ],
     );
     await pumpApp(
@@ -346,4 +351,23 @@ void main() {
     expect(find.text('Sign-up cannot be changed right now.'), findsWidgets);
     expect(find.text('Retry'), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenASystemAdmin_WhenShown_ThenTheCustomerAccountsTileOpensTheList',
+    (tester) async {
+      // Given
+      answerModeIs(RegistrationMode.closed);
+      await pump(tester);
+
+      // When
+      await tester.tap(find.widgetWithText(ListTile, 'Customer accounts'));
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/system-settings/customer-accounts',
+      );
+    },
+  );
 }

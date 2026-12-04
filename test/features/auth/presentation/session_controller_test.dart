@@ -1216,6 +1216,42 @@ void main() {
     expect(principal.subjectRightsOnly, isTrue);
   });
 
+  // FR-BI-12 — the API marks a customer account's holder with a string claim.
+  test('GivenACustomerClaim_WhenDecoded_ThenIsCustomer', () {
+    // Given
+    final token = AuthToken(
+      value: testApiJwt(<String, Object?>{
+        'id': '6f1d3a00-0000-0000-0000-000000000003',
+        'role': '2',
+        'customerAccount': 'true',
+      }),
+      expiresAt: DateTime.utc(2030),
+    );
+
+    // When
+    final principal = principalFromToken(token);
+
+    // Then
+    expect(principal.isCustomer, isTrue);
+  });
+
+  test('GivenNoCustomerClaim_WhenDecoded_ThenIsNoCustomer', () {
+    // Given
+    final token = AuthToken(
+      value: testApiJwt(<String, Object?>{
+        'id': '6f1d3a00-0000-0000-0000-000000000003',
+        'role': '2',
+      }),
+      expiresAt: DateTime.utc(2030),
+    );
+
+    // When
+    final principal = principalFromToken(token);
+
+    // Then
+    expect(principal.isCustomer, isFalse);
+  });
+
   test('GivenAFullToken_WhenPrincipalRead_ThenItIsNotRestricted', () {
     // Given
     final token = AuthToken(

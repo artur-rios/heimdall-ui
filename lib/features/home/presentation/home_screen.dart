@@ -125,6 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     AdminDashboard(
                       state: dashboard,
                       isSystemAdmin: principal.isSystemAdmin,
+                      mayCreateScope: principal.mayCreateScopes,
                       onRetry: () => _refresh(force: true),
                     ),
                     const SizedBox(height: 32),

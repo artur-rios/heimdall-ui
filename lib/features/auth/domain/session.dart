@@ -29,6 +29,7 @@ class Principal {
     this.emailVerified = true,
     this.name = '',
     this.subjectRightsOnly = false,
+    this.isCustomer = false,
   });
 
   final String id;
@@ -69,8 +70,18 @@ class Principal {
   /// session may go; this is.
   final bool subjectRightsOnly;
 
+  /// Whether the person holds a customer account (FR-BI-12): the API's token
+  /// says so, and the Billing page is offered for it. The account itself is
+  /// read from the API; a token issued before it was opened says nothing until
+  /// the next sign-in.
+  final bool isCustomer;
+
   bool get isSystemAdmin => role == Role.systemAdmin;
   bool get isScopeAdmin => role == Role.scopeAdmin;
+
+  /// Whether this principal may create scopes: a System Admin, or a customer
+  /// for the scopes their account pays for (FR-BI-04).
+  bool get mayCreateScopes => isSystemAdmin || (isScopeAdmin && isCustomer);
 
   /// Whether this principal is offered the administrative sections at all.
   bool get administersAnything => isSystemAdmin || isScopeAdmin;

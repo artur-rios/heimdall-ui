@@ -57,10 +57,10 @@ class _ScopeListScreenState extends ConsumerState<ScopeListScreen> {
     final state = ref.watch(scopeListControllerProvider);
     final controller = ref.read(scopeListControllerProvider.notifier);
     final session = ref.watch(sessionControllerProvider);
-    // AF-10c: only a System Admin may create a scope, so nobody else is shown
-    // the control. The API refuses either way.
+    // AF-10c: a System Admin, or a customer (FR-BI-04), may create a scope,
+    // so nobody else is shown the control. The API refuses either way.
     final mayCreate =
-        session is Authenticated && session.principal.isSystemAdmin;
+        session is Authenticated && session.principal.mayCreateScopes;
 
     return AppShell(
       currentRoute: '/scopes',

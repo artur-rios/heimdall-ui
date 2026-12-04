@@ -15,6 +15,7 @@ class WaitingListEntryOutput {
     this.email,
     this.joinedAt,
     this.confirmedAt,
+    this.invitedAt,
   });
 
   factory WaitingListEntryOutput.fromJson(Map<String, Object?> json) =>
@@ -41,6 +42,13 @@ class WaitingListEntryOutput {
   )
   final DateTime? confirmedAt;
 
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: WaitingListEntryOutput._read_invitedAt,
+    toJson: WaitingListEntryOutput._write_invitedAt,
+  )
+  final DateTime? invitedAt;
+
   static DateTime? _read_joinedAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
 
@@ -51,6 +59,12 @@ class WaitingListEntryOutput {
       value == null ? null : DateTime.parse(value as String).toUtc();
 
   static Object? _write_confirmedAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_invitedAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_invitedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
 
   Map<String, Object?> toJson() => _$WaitingListEntryOutputToJson(this);
