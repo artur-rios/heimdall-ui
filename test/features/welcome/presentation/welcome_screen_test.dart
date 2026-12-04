@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/about/presentation/about_screen.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
@@ -80,11 +81,12 @@ void main() {
       // When
       await pump(tester);
 
-      // Then — what it is, the projects, the pricing, the notice, the form
+      // Then — the hero, what it does, how, the plans, the notice, the form
       final tops = <double>[
         for (final text in <String>[
-          WelcomeScreen.whatItIsHeading,
-          WelcomeScreen.projectsHeading,
+          WelcomeScreen.headline,
+          WelcomeScreen.featuresHeading,
+          WelcomeScreen.howItWorksHeading,
           WelcomeScreen.pricingHeading,
           WelcomeScreen.inviteOnlyNotice,
         ])
@@ -110,31 +112,41 @@ void main() {
       );
     });
 
-    testWidgets('GivenThePlans_WhenOpened_ThenEachShowsItsLimitsAndPrices', (
+    testWidgets('GivenThePage_WhenOpened_ThenNoRepositoryIsNamedOrLinked', (
+      tester,
+    ) async {
+      // When
+      await pump(tester);
+
+      // Then — the documentation is the one outside link
+      expect(find.textContaining('heimdall-api'), findsNothing);
+      expect(find.textContaining('heimdall-ui'), findsNothing);
+      expect(find.textContaining('GitHub'), findsNothing);
+    });
+
+    testWidgets('GivenThePlans_WhenOpened_ThenMonthlyPricesAndLimitsShow', (
       tester,
     ) async {
       // When
       await pump(tester);
 
       // Then
-      for (final text in <String>[
-        'Starter',
-        '1 scope',
-        '1,000 users',
-        r'$9 / month',
-        r'$90 / year',
-        'Growth',
-        '5 scopes',
-        '10,000 users',
-        r'$29 / month',
-        r'$290 / year',
-        'Scale',
-        '20 scopes',
-        '50,000 users',
-        r'$79 / month',
-        r'$790 / year',
-      ]) {
-        expect(find.text(text), findsOneWidget, reason: text);
+      for (final plan in pricingPlans) {
+        final card = find.byKey(WelcomeScreen.planCardKey(plan.name));
+        Finder inCard(String text) =>
+            find.descendant(of: card, matching: find.text(text));
+        expect(inCard(plan.name), findsOneWidget, reason: plan.name);
+        expect(inCard('\$${plan.monthlyUsd}'), findsOneWidget);
+        expect(inCard('/ month'), findsOneWidget);
+        expect(
+          inCard(plan.scopes == 1 ? '1 scope' : '${plan.scopes} scopes'),
+          findsOneWidget,
+        );
+        expect(
+          inCard('${groupThousands(plan.users)} users across your scopes'),
+          findsOneWidget,
+        );
+        expect(inCard('Every Heimdall feature'), findsOneWidget);
       }
       expect(pricingPlans.map((p) => p.name), <String>[
         'Starter',
@@ -143,32 +155,113 @@ void main() {
       ]);
     });
 
-    testWidgets('GivenTheProjectsAndContact_WhenTapped_ThenTheirLinksOpen', (
+    testWidgets('GivenYearly_WhenChosen_ThenEachPlanShowsItsYearPrice', (
+      tester,
+    ) async {
+      // Given
+      await pump(tester);
+      final yearly = find.text('Yearly · 2 months free');
+      await scrollTo(tester, yearly);
+
+      // When
+      await tester.tap(yearly);
+      await tester.pumpAndSettle();
+
+      // Then
+      for (final plan in pricingPlans) {
+        final card = find.byKey(WelcomeScreen.planCardKey(plan.name));
+        Finder inCard(String text) =>
+            find.descendant(of: card, matching: find.text(text));
+        expect(
+          inCard('\$${plan.yearlyUsd}'),
+          findsOneWidget,
+          reason: plan.name,
+        );
+        expect(inCard('/ year'), findsOneWidget);
+        expect(inCard('\$${plan.monthlyUsd}'), findsNothing);
+      }
+    });
+
+    testWidgets('GivenGrowth_WhenOpened_ThenItAloneIsMarkedMostPopular', (
+      tester,
+    ) async {
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Most popular'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(WelcomeScreen.planCardKey('Growth')),
+          matching: find.text('Most popular'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final (name, key) in <(String, Key)>[
+      ('Hero', WelcomeScreen.heroJoinKey),
+      ('Starter', WelcomeScreen.planJoinKey('Starter')),
+      ('Scale', WelcomeScreen.planJoinKey('Scale')),
+    ]) {
+      testWidgets('Given${name}sJoin_WhenTapped_ThenTheFormComesIntoView', (
+        tester,
+      ) async {
+        // Given
+        await pump(tester);
+        await scrollTo(tester, find.byKey(key));
+
+        // When
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+
+        // Then — the form's field is inside the window
+        final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final top = tester.getTopLeft(field()).dy;
+        expect(top, greaterThanOrEqualTo(0));
+        expect(top, lessThan(window.height));
+      });
+    }
+
+    testWidgets(
+      'GivenTheDocumentationAndContactLinks_WhenTapped_ThenTheyOpen',
+      (tester) async {
+        // Given
+        await pump(tester);
+
+        // When
+        for (final target in <Finder>[
+          find.byKey(WelcomeScreen.heroDocsKey),
+          find.byKey(WelcomeScreen.navDocsKey),
+          find.text('Contact us'),
+        ]) {
+          await scrollTo(tester, target);
+          await tester.tap(target);
+          await tester.pump();
+        }
+
+        // Then
+        expect(opened, <Uri>[
+          documentationUrl,
+          documentationUrl,
+          largerNeedsContact,
+        ]);
+        expect(largerNeedsContact.scheme, 'mailto');
+      },
+    );
+
+    testWidgets('GivenTheTopBar_WhenSignInIsTapped_ThenSignInOpens', (
       tester,
     ) async {
       // Given
       await pump(tester);
 
       // When
-      for (final label in <String>[
-        'heimdall-api',
-        'heimdall-ui',
-        'Documentation site',
-        'Larger needs: contact us',
-      ]) {
-        await scrollTo(tester, find.text(label));
-        await tester.tap(find.text(label));
-        await tester.pump();
-      }
+      await tester.tap(find.byKey(WelcomeScreen.navSignInKey));
+      await tester.pumpAndSettle();
 
       // Then
-      expect(opened, <Uri>[
-        heimdallApiRepositoryUrl,
-        heimdallUiRepositoryUrl,
-        documentationUrl,
-        largerNeedsContact,
-      ]);
-      expect(largerNeedsContact.scheme, 'mailto');
+      expect(find.text('page /login'), findsOneWidget);
     });
 
     for (final (label, path) in <(String, String)>[
@@ -183,7 +276,10 @@ void main() {
         (tester) async {
           // Given
           await pump(tester);
-          final link = find.widgetWithText(TextButton, label).last;
+          final link = find.descendant(
+            of: find.byKey(WelcomeScreen.footerKey),
+            matching: find.text(label),
+          );
           await scrollTo(tester, link);
 
           // When
@@ -196,16 +292,64 @@ void main() {
       );
     }
 
-    testWidgets('GivenACompactWindow_WhenOpened_ThenNothingOverflows', (
+    testWidgets('GivenTheFooter_WhenDocumentationIsTapped_ThenTheDocsOpen', (
       tester,
     ) async {
+      // Given
+      await pump(tester);
+      final link = find.descendant(
+        of: find.byKey(WelcomeScreen.footerKey),
+        matching: find.text('Documentation'),
+      );
+      await scrollTo(tester, link);
+
       // When
-      await pump(tester, size: compactWindow);
+      await tester.tap(link);
+      await tester.pump();
 
       // Then
-      expect(tester.takeException(), isNull);
-      expect(field(), findsOneWidget);
+      expect(opened, <Uri>[documentationUrl]);
     });
+
+    for (final (name, size) in <(String, Size)>[
+      ('Compact', compactWindow),
+      ('Medium', mediumWindow),
+      ('Expanded', expandedWindow),
+    ]) {
+      testWidgets(
+        'GivenA${name}Window_WhenScrolledThrough_ThenNothingOverflows',
+        (tester) async {
+          // When
+          await pump(tester, size: size);
+          await scrollTo(tester, find.byKey(WelcomeScreen.footerKey));
+
+          // Then
+          expect(tester.takeException(), isNull);
+          expect(field(), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenTheDarkThemeAndLargeText_WhenScrolledThrough_ThenNothingOverflows',
+      (tester) async {
+        // When
+        await pumpApp(
+          tester,
+          size: compactWindow,
+          theme: buildDarkTheme(),
+          textScale: 1.5,
+          overrides: [
+            waitingListRepositoryProvider.overrideWithValue(repository),
+          ],
+          home: WelcomeScreen(openLink: openLink),
+        );
+        await scrollTo(tester, find.byKey(WelcomeScreen.footerKey));
+
+        // Then
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('the form', () {

@@ -3,13 +3,18 @@
 class PricingPlan {
   const PricingPlan({
     required this.name,
+    required this.tagline,
     required this.scopes,
     required this.users,
     required this.monthlyUsd,
     required this.yearlyUsd,
+    this.popular = false,
   });
 
   final String name;
+
+  /// Who the plan is for, in a line.
+  final String tagline;
 
   /// The most scopes the plan's customer may own.
   final int scopes;
@@ -21,12 +26,16 @@ class PricingPlan {
 
   /// Ten months' price for a year.
   final int yearlyUsd;
+
+  /// The plan the page recommends; one at most.
+  final bool popular;
 }
 
 /// The plans the paid-service design sets, smallest first.
 const List<PricingPlan> pricingPlans = <PricingPlan>[
   PricingPlan(
     name: 'Starter',
+    tagline: 'For a single app getting started.',
     scopes: 1,
     users: 1000,
     monthlyUsd: 9,
@@ -34,13 +43,16 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
   ),
   PricingPlan(
     name: 'Growth',
+    tagline: 'For a few apps and a growing audience.',
     scopes: 5,
     users: 10000,
     monthlyUsd: 29,
     yearlyUsd: 290,
+    popular: true,
   ),
   PricingPlan(
     name: 'Scale',
+    tagline: 'For a portfolio of apps at scale.',
     scopes: 20,
     users: 50000,
     monthlyUsd: 79,
