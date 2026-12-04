@@ -13,6 +13,7 @@ import '../features/applications/presentation/pending_secret.dart';
 import '../features/audit_log/presentation/audit_log_screen.dart';
 import '../features/auth/domain/session.dart';
 import '../features/auth/presentation/admin_sign_up_screen.dart';
+import '../features/auth/presentation/customer_sign_up_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/password_recovery_screen.dart';
 import '../features/auth/presentation/password_reset_screen.dart';
@@ -77,6 +78,7 @@ const Set<String> publicRoutes = <String>{
   '/about',
   signUpRoute,
   adminSignUpRoute,
+  customerSignUpRoute,
   welcomeRoute,
   '/waiting-list/confirm',
   '/waiting-list/leave',
@@ -99,6 +101,9 @@ const String signUpRoute = '/sign-up';
 /// UI-44 — where a person invited by a System Admin creates their
 /// administrator account.
 const String adminSignUpRoute = '/admin-sign-up';
+
+/// UI-47 — where a person invited as a customer creates their account.
+const String customerSignUpRoute = '/customer-sign-up';
 
 /// The one screen a restricted session (UI-30) is given.
 const String restrictedRoute = '/restricted';
@@ -183,7 +188,11 @@ String? redirectFor({
     Authenticated() when path == '/login' || path == '/login/two-factor' =>
       _returnTo(uri.queryParameters['from']),
     // Whoever is signed in has an account already.
-    Authenticated() when path == signUpRoute || path == adminSignUpRoute => '/',
+    Authenticated()
+        when path == signUpRoute ||
+            path == adminSignUpRoute ||
+            path == customerSignUpRoute =>
+      '/',
     // AF-07d: a screen this role is not offered answers plainly. Sending them
     // home instead would be the redirect loop the flow rules out, and would
     // also lie about why they did not arrive.
@@ -289,6 +298,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         path: adminSignUpRoute,
         // FR-RG-16: as on `/sign-up`.
         builder: (context, state) => AdminSignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
+        ),
+      ),
+      GoRoute(
+        path: customerSignUpRoute,
+        // FR-RG-16: as on `/sign-up`.
+        builder: (context, state) => CustomerSignUpScreen(
           initialCode:
               state.uri.queryParameters['code'] ??
               ref.read(entryLinkProvider).invitationCode,

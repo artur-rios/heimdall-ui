@@ -760,6 +760,41 @@ void main() {
     expect(publicRoutes, contains(adminSignUpRoute));
   });
 
+  // UI-47 — as UI-44: the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingCustomerSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(
+      session: session,
+      location: '/customer-sign-up?code=ABCD',
+    );
+
+    // Then
+    expect(redirect, isNull);
+    expect(publicRoutes, contains(customerSignUpRoute));
+  });
+
+  test('GivenAnyRole_WhenVisitingCustomerSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(
+        session: session,
+        location: '/customer-sign-up?code=ABCD',
+      );
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
+  });
+
   test('GivenAnyRole_WhenVisitingAdminSignUp_ThenRedirectsHome', () {
     for (final role in Role.values) {
       // Given

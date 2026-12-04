@@ -135,7 +135,11 @@ void main() {
 
   // FR-RG-16: an invitation link's code prefills the sign-up form once and
   // leaves the address bar, so a later visit without the link starts empty.
-  for (final route in <String>['sign-up', 'admin-sign-up']) {
+  for (final route in <String>[
+    'sign-up',
+    'admin-sign-up',
+    'customer-sign-up',
+  ]) {
     test(
       'GivenASignUpLink_WhenTheAppStarts_ThenItsCodeIsTakenAndStripped $route',
       () {
