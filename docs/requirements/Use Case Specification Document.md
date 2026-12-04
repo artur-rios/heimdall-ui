@@ -727,8 +727,8 @@ User's own record
   The client shows the returned errors against the offending field.
 - **AF-12d — Deleted scope.** A logically deleted scope is shown read-only, marked as deleted.
 - **AF-12e — Nothing changed.** The save control stays disabled until a field actually differs.
-- **AF-12f — Frozen scope.** For a System Admin, a live scope whose paying account lost its holder
-  (`customerAccountHolderless`) says so in its owners card and offers **Move to account**. Its
+- **AF-12f — Frozen scope.** For a System Admin, a live scope whose paying account is frozen — its
+  holder gone, logically deleted or suspended for erasure (`customerAccountFrozen`) — says so in its owners card and offers **Move to account**. Its
   dialog lists the customer accounts held by the scope's owners, read from
   `GET /api/customer-accounts`; choosing one calls `PUT /api/scopes/{id}/customer-account` and
   reads the scope again. A refusal (`403`, `409`) is shown in the dialog, which stays open (UC-82).
@@ -976,7 +976,8 @@ account pays for (UI-12's AF-12g), and the scope is open.
 - **AF-19d — Deleting yourself.** The controls are disabled on your own record.
 - **AF-19e — Not permitted.** A Scope Admin never sees the permanent deletion control.
 - **AF-19f — A customer's scopes.** Before either dialog opens, a System Admin's client reads
-  `GET /api/persons/{id}/deletion-impact`. When it names scopes, the dialog lists them: **Will be
+  `GET /api/persons/{id}/deletion-impact`, with `permanent=true` for the permanent deletion, whose purge also
+  takes the logically deleted billed scopes the person alone owns and counts every member of each. When it names scopes, the dialog lists them: **Will be
   deleted**, each with its users and applications; **Will stay, without a paying account**, each
   with its other owners, for the scopes the person's own account pays for; and **Blocks this**, the
   unbilled scopes the person alone owns, which keep the confirm control off. A preview that cannot be read keeps it off too, and says so (FR-BI-07).
@@ -1577,8 +1578,8 @@ only to a System Admin, and the route is refused for a Scope Admin and a User.
 
 The screen is the route `/scopes/:scopeId/pending-registrations`, titled **Pending registrations**,
 opened from the **Pending registrations** entry in the scope page's **In this scope** links. The
-entry is shown to a System Admin, and to a Scope Admin whose token's owned scopes hold this scope,
-but not on a deleted scope, for which the API answers `404`. The scope page's own controls are
+entry is shown to a System Admin, and to a Scope Admin whose token's owned scopes hold this scope or
+whom the scope's own owners name (a customer's scope created since they signed in), but not on a deleted scope, for which the API answers `404`. The scope page's own controls are
 System-Admin-only, so this is a separate check; the API remains the authority. The screen has a
 back control (tooltip **Back to the scope**).
 

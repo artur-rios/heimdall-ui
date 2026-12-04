@@ -30,6 +30,7 @@ class DeleteActions extends StatelessWidget {
     this.mayDeletePermanently = true,
     this.blockedReason,
     this.details,
+    this.permanentDetails,
     super.key,
   });
 
@@ -77,6 +78,10 @@ class DeleteActions extends StatelessWidget {
   /// dialog shows it, and holds the confirmation when it says to.
   final Future<ConfirmDetails?> Function()? details;
 
+  /// What a permanent deletion takes, when it is more than [details] says;
+  /// [details] is read for it otherwise.
+  final Future<ConfirmDetails?> Function()? permanentDetails;
+
   String get _hides => <String>[
     'This hides the $noun. Only an operator can restore it, from the '
         'database, within the retention window.',
@@ -109,7 +114,7 @@ class DeleteActions extends StatelessWidget {
 
   /// The confirm control stays disabled until the value matches.
   Future<void> _confirmDeletePermanently(BuildContext context) async {
-    final extra = await details?.call();
+    final extra = await (permanentDetails ?? details)?.call();
 
     if (!context.mounted) {
       return;

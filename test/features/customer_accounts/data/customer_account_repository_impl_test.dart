@@ -444,6 +444,26 @@ void main() {
       expect(result.valueOrNull!.isEmpty, isTrue);
     });
 
+    // UC-10: a hard deletion also purges the logically deleted billed scopes
+    // the person alone owns, with every member.
+    test('GivenAPermanentDeletion_WhenRead_ThenItsImpactIsAskedFor', () async {
+      // Given
+      final repository = repositoryAnswering(
+        answered(200, <String, dynamic>{
+          'deleted': <Object>[],
+          'frozen': <Object>[],
+          'blocking': <Object>[],
+        }),
+      );
+
+      // When
+      await repository.deletionImpact(personId: 'p1', permanent: true);
+
+      // Then
+      expect(adapter.paths.single, '/api/persons/p1/deletion-impact');
+      expect(adapter.queries.single['permanent'], true);
+    });
+
     test('GivenAnUnknownPerson_WhenRead_ThenANotFoundFailure', () async {
       // Given
       final repository = repositoryAnswering(refused(404, 'Person not found.'));

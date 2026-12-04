@@ -152,13 +152,16 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
   }
 
   /// UC-49/UC-50: a System Admin, or a Scope Admin who owns this scope. The
-  /// token's owned scopes say which; the API decides in the end.
+  /// token's owned scopes say which, or the scope's own owners, which also
+  /// name a scope created since the token was issued, such as a customer's
+  /// new one; the API decides in the end, from the same owners.
   bool _mayManageRegistrations(Scope scope) {
     final session = ref.watch(sessionControllerProvider);
 
     return session is Authenticated &&
         (session.principal.isSystemAdmin ||
-            session.principal.ownedScopeIds.contains(scope.id));
+            session.principal.ownedScopeIds.contains(scope.id) ||
+            scope.ownerIds.contains(session.principal.id));
   }
 
   Future<void> _moveToAccount(Scope scope) async {
@@ -387,15 +390,16 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                         final count =>
                           '$count owners. Open Owners below to see who.',
                       }),
-                      // UC-82: the account that paid for this scope lost its
-                      // holder; a System Admin bills it to an owner's.
+                      // UC-82: the account paying for this scope is frozen,
+                      // its holder deleted; a System Admin bills it to an
+                      // owner's.
                       if (_isSystemAdmin &&
                           !state.isReadOnly &&
-                          scope.customerAccountHolderless) ...<Widget>[
+                          scope.customerAccountFrozen) ...<Widget>[
                         const SizedBox(height: 12),
                         const Notice(
-                          'The account that paid for this scope has no '
-                          'holder. Its users keep signing in, but it takes no '
+                          'The holder of the account paying for this scope is '
+                          'deleted. Its users keep signing in, but it takes no '
                           "new users until it is moved to an owner's account.",
                           isError: true,
                         ),

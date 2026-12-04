@@ -27,7 +27,7 @@ class ScopeOutput$Response {
     this.isDeleted,
     this.ownerIds,
     this.customerAccountId,
-    this.customerAccountHolderless,
+    this.customerAccountFrozen,
     this.createdAt,
     this.updatedAt,
   });
@@ -87,7 +87,7 @@ class ScopeOutput$Response {
   final String? customerAccountId;
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final bool? customerAccountHolderless;
+  final bool? customerAccountFrozen;
 
   @JsonKey(
     disallowNullValue: true,

@@ -40,14 +40,14 @@ const _acme = Scope(
   ownerIds: <String>['person-1'],
 );
 
-/// Billed to an account whose holder is gone; Grace still owns it.
+/// Billed to a frozen account, its holder gone; Grace still owns it.
 const _frozen = Scope(
   id: 'scope-1',
   name: 'Acme',
   description: 'The first tenant',
   ownerIds: <String>['person-1', 'person-2'],
   customerAccountId: 'account-old',
-  customerAccountHolderless: true,
+  customerAccountFrozen: true,
 );
 
 const Scope _billed = Scope(
@@ -96,6 +96,7 @@ void main() {
     Size size = _expanded,
     ThemeData? theme,
     int role = 1,
+    String sub = 'person-1',
     String? ownedScopeIds,
     bool customer = false,
   }) async {
@@ -158,6 +159,7 @@ void main() {
       token: testToken(
         testJwt(
           role: role,
+          sub: sub,
           ownedScopeIds: ownedScopeIds,
           extra: <String, Object?>{if (customer) 'customerAccount': true},
         ),
@@ -320,6 +322,26 @@ void main() {
     },
   );
 
+  // A customer's new scope isn't in the token they signed in with; the scope's
+  // own owners, which the API reads, say they own it.
+  testWidgets(
+    'GivenAnOwnerWhoseTokenPredatesTheScope_WhenTheScopeOpens_ThenPendingRegistrationsAndInvitationsAreLinked',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-2');
+
+      // Then
+      expect(
+        find.widgetWithText(ListTile, 'Pending registrations'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(ListTile, 'Invitations'), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'GivenAScopeAdminNotOwningTheScope_WhenTheScopeOpens_ThenPendingRegistrationsIsNotLinked',
     (tester) async {
@@ -327,7 +349,7 @@ void main() {
       answerGetWith(const Success<Scope>(_acme));
 
       // When
-      await pump(tester, role: 2, ownedScopeIds: 'scope-2');
+      await pump(tester, role: 2, sub: 'person-9', ownedScopeIds: 'scope-2');
 
       // Then
       expect(
@@ -425,7 +447,7 @@ void main() {
       answerGetWith(const Success<Scope>(_acme));
 
       // When
-      await pump(tester, role: 2, ownedScopeIds: 'scope-2');
+      await pump(tester, role: 2, sub: 'person-9', ownedScopeIds: 'scope-2');
 
       // Then
       expect(find.widgetWithText(ListTile, 'Invitations'), findsNothing);
@@ -1559,7 +1581,7 @@ void main() {
 
   // UC-82: a frozen scope is billed again to the account of one of its owners.
   testWidgets(
-    'GivenAHolderlessBilledScope_WhenASystemAdminMovesIt_ThenMoveScopeIsCalled',
+    'GivenAFrozenBilledScope_WhenASystemAdminMovesIt_ThenMoveScopeIsCalled',
     (tester) async {
       // Given
       answerGetWith(const Success<Scope>(_frozen));

@@ -309,6 +309,35 @@ void main() {
     expect(scope.passwordResetUrl, 'https://acme.example/password-reset');
   });
 
+  // UC-82: the API says whether the paying account is frozen — its holder
+  // gone, logically deleted or suspended for erasure.
+  test('GivenAFrozenAccount_WhenRead_ThenTheScopeSaysSo', () async {
+    // Given
+    final repository = repositoryAnswering(
+      const StubAnswer(
+        status: 200,
+        body: <String, dynamic>{
+          'success': true,
+          'errors': <String>[],
+          'data': <String, dynamic>{
+            'id': 'scope-1',
+            'name': 'Acme',
+            'customerAccountId': 'account-1',
+            'customerAccountFrozen': true,
+          },
+        },
+      ),
+    );
+
+    // When
+    final result = await repository.getById('scope-1');
+
+    // Then
+    final scope = result.valueOrNull!;
+    expect(scope.customerAccountId, 'account-1');
+    expect(scope.customerAccountFrozen, isTrue);
+  });
+
   test('GivenAnEmptyLinkFromTheApi_WhenRead_ThenItIsNoLink', () async {
     // Given
     final repository = repositoryAnswering(

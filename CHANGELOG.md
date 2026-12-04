@@ -27,8 +27,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Deleting or erasing a person first shows what goes with them: the billed scopes deleted, those of their own
   account left without a paying account and who still owns them, and the scopes that block it. Those keep a
   System Admin's deletion from being confirmed; an erasure request is still sent, and the preview says it waits
-  for another owner. The erasure request's button names the scopes it erases.
-- A System Admin moves a scope whose paying account lost its holder to an owner's account, from the scope's page.
+  for another owner. A permanent deletion's preview also names the deleted scopes and members its purge removes.
+  The erasure request's button names the scopes it erases.
+- A System Admin moves a scope whose paying account is frozen — its holder gone, logically deleted or suspended
+  for erasure — to an owner's account, from the scope's page.
+- A customer's new scope offers its Pending registrations and Invitations at once, without signing in again.
 
 ### Changed
 

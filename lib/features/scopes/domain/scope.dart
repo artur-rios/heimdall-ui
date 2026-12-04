@@ -21,7 +21,7 @@ class Scope {
     this.isDeleted = false,
     this.ownerIds = const <String>[],
     this.customerAccountId,
-    this.customerAccountHolderless = false,
+    this.customerAccountFrozen = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -75,9 +75,10 @@ class Scope {
   /// unbilled one.
   final String? customerAccountId;
 
-  /// Whether that account has lost its holder, which leaves the scope frozen
-  /// until a System Admin moves it to an owner's account (UC-82).
-  final bool customerAccountHolderless;
+  /// Whether that account is frozen — its holder gone, logically deleted or
+  /// suspended for erasure — which leaves the scope taking no new users until
+  /// a System Admin moves it to an owner's account (UC-82).
+  final bool customerAccountFrozen;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 

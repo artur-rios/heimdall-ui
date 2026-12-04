@@ -1039,6 +1039,7 @@ abstract class PersonClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    bool? permanent,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -1049,6 +1050,9 @@ abstract class PersonClient {
     final response = await _transport.request<dynamic>(
       "/api/persons/" + _pathSegment(id) + "/deletion-impact",
       options: _options,
+      queryParameters: <String, Object?>{
+        if (permanent != null) "permanent": permanent,
+      },
       cancelToken: cancelToken,
     );
     return DeletionImpactOutputDataOutput$Response.fromJson(
@@ -1057,7 +1061,9 @@ abstract class PersonClient {
   }
 
   /// What deleting a person (UC-09, UC-10) would take with them, as
-  /// `GET /api/persons/me/deletion-impact` answers it for the caller. System Admin only.
+  /// `GET /api/persons/me/deletion-impact` answers it for the caller. With `permanent=true`, what
+  /// UC-10's hard deletion takes: also the billed scopes they alone own that are already logically deleted,
+  /// and every member of each, deleted or not. System Admin only.
   ///
   /// **Requires role:** System Admin.
   @GET('/api/persons/{id}/deletion-impact')
@@ -1080,6 +1086,7 @@ abstract class PersonClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Path('id') required String id,
+    @Query('permanent') bool? permanent,
   });
   Future<PersonSummaryOutputPaginatedOutput$Response>
   _personListScopeAdminsWithOptions({
@@ -1906,6 +1913,7 @@ class _PersonClientWithOptions extends _PersonClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    bool? permanent,
   }) {
     return options == null
         ? super.personGetDeletionImpact(
@@ -1913,12 +1921,14 @@ class _PersonClientWithOptions extends _PersonClient {
             cancelToken: cancelToken,
             options: options,
             id: id,
+            permanent: permanent,
           )
         : _personGetDeletionImpactWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
             id: id,
+            permanent: permanent,
           );
   }
 
