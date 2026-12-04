@@ -7,10 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Upgrading
+## [4.0.0] - 2026-12-04
 
-- **Requires heimdall-api with customer accounts; release them together.** The invitation form sends the kind
-  that API requires, and the customer screens read its new routes. Set its `HEIMDALL_CUSTOMER_INVITATION_URL` to
+### Upgrading from 3.x to 4.0
+
+- **Requires heimdall-api 8.0.0 or later; release them together.** The invitation form sends the kind that API
+  requires, and the customer screens read its new routes; this release is not meant to run against 7.x. Set its `HEIMDALL_CUSTOMER_INVITATION_URL` to
   this application's `/customer-sign-up` (for example `https://heimdall.example.com/customer-sign-up`). The bundled
   privacy notice is its version 1.5.
 
@@ -43,7 +45,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - A free plan's last day shows its year on Billing and the invitation screens.
-
 - A browser holding a restricted session (UI-30) now opens the waiting-list confirm and leave links, the public page,
   the terms of service and the refund policy, instead of being sent to the restricted session screen.
 
@@ -710,7 +711,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...v4.0.0
 [3.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0
