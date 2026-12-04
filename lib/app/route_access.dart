@@ -15,8 +15,12 @@ bool roleMayReach({required Role role, required String path}) => switch (path) {
   // refusal screen itself, or AF-07d would be the redirect loop it forbids.
   '/' || '/not-available' => true,
   final String p when p == '/profile' || p.startsWith('/profile/') => true,
-  // Creating and permanently deleting a scope is the System Admin's alone.
-  '/scopes/new' => role == Role.systemAdmin,
+  // A System Admin creates any scope; a customer, a Scope Admin, creates the
+  // scopes their account pays for (FR-BI-04). The API refuses a Scope Admin
+  // who holds no account.
+  '/scopes/new' => role == Role.systemAdmin || role == Role.scopeAdmin,
+  // UI-48: only a Scope Admin can hold a customer account.
+  '/billing' => role == Role.scopeAdmin,
   final String p when p == '/scopes' || p.startsWith('/scopes/') =>
     role != Role.user,
   // UC-43 excludes a Scope Admin on purpose: who has asked to be erased is not

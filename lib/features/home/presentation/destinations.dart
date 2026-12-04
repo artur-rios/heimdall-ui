@@ -24,6 +24,14 @@ List<AppDestination> destinationsFor(Principal principal) => <AppDestination>[
       route: '/scopes',
     ),
   ],
+  // UI-48: a customer's plan and usage, beside the scopes it pays for.
+  if (principal.isCustomer && principal.isScopeAdmin)
+    const AppDestination(
+      label: 'Billing',
+      icon: Icons.receipt_long_outlined,
+      selectedIcon: Icons.receipt_long,
+      route: '/billing',
+    ),
   const AppDestination(
     label: 'Profile',
     icon: Icons.person_outline,

@@ -9,6 +9,7 @@ import '../features/audit_log/presentation/audit_log_controller.dart';
 import '../features/auth/presentation/email_verification_controller.dart';
 import '../features/auth/presentation/sign_up_controller.dart';
 import '../features/auth/presentation/verification_banner.dart';
+import '../features/customer_accounts/presentation/billing_controller.dart';
 import '../features/data_rights/presentation/restricted_session_controller.dart';
 import '../features/erasure_requests/presentation/erasure_request_list_controller.dart';
 import '../features/google_users/presentation/google_user_detail_controller.dart';
@@ -73,6 +74,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   invitationListControllerProvider,
   sendInvitationsControllerProvider,
   waitingListControllerProvider,
+  billingControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,
   personListControllerProvider,

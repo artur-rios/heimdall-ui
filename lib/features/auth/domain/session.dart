@@ -29,6 +29,7 @@ class Principal {
     this.emailVerified = true,
     this.name = '',
     this.subjectRightsOnly = false,
+    this.isCustomer = false,
   });
 
   final String id;
@@ -68,6 +69,12 @@ class Principal {
   /// whatever the role says. So the role is not what decides where this
   /// session may go; this is.
   final bool subjectRightsOnly;
+
+  /// Whether the person holds a customer account (FR-BI-12): the API's token
+  /// says so, and the Billing page is offered for it. The account itself is
+  /// read from the API; a token issued before it was opened says nothing until
+  /// the next sign-in.
+  final bool isCustomer;
 
   bool get isSystemAdmin => role == Role.systemAdmin;
   bool get isScopeAdmin => role == Role.scopeAdmin;

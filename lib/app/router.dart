@@ -20,6 +20,7 @@ import '../features/auth/presentation/session_controller.dart';
 import '../features/auth/presentation/sign_up_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
+import '../features/customer_accounts/presentation/billing_screen.dart';
 import '../features/data_rights/presentation/restricted_session_screen.dart';
 import '../features/erasure_requests/presentation/erasure_request_list_screen.dart';
 import '../features/google_users/presentation/google_user_detail_screen.dart';
@@ -342,6 +343,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // screens under the scope's, so the pages below a screen are the ones it
       // was opened from. A system or browser Back then returns to them, and a
       // deep link arrives with them already underneath.
+      GoRoute(
+        path: '/billing',
+        builder: (context, state) => const BillingScreen(),
+      ),
       GoRoute(
         path: '/scopes',
         builder: (context, state) => const ScopeListScreen(),

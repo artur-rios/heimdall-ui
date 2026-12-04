@@ -61,14 +61,42 @@ void main() {
     expect(allowed, isFalse);
   });
 
-  // Creating a scope is the System Admin's alone.
-  test('GivenScopeAdmin_WhenAskingCreateScope_ThenItIsRefused', () {
+  // FR-BI-04: a customer, a Scope Admin, creates their own scopes; the API
+  // refuses one who holds no account.
+  test('GivenScopeAdmin_WhenAskingCreateScope_ThenItIsAllowed', () {
     // Given / When
     final allowed = roleMayReach(role: Role.scopeAdmin, path: '/scopes/new');
 
     // Then
+    expect(allowed, isTrue);
+  });
+
+  test('GivenUser_WhenAskingCreateScope_ThenItIsRefused', () {
+    // Given / When
+    final allowed = roleMayReach(role: Role.user, path: '/scopes/new');
+
+    // Then
     expect(allowed, isFalse);
   });
+
+  // UI-48: a customer's billing page; only a Scope Admin can hold an account.
+  test('GivenScopeAdmin_WhenAskingBilling_ThenItIsAllowed', () {
+    // Given / When
+    final allowed = roleMayReach(role: Role.scopeAdmin, path: '/billing');
+
+    // Then
+    expect(allowed, isTrue);
+  });
+
+  for (final role in <Role>[Role.systemAdmin, Role.user]) {
+    test('Given${role.name}_WhenAskingBilling_ThenItIsRefused', () {
+      // Given / When
+      final allowed = roleMayReach(role: role, path: '/billing');
+
+      // Then
+      expect(allowed, isFalse);
+    });
+  }
 
   test('GivenSystemAdmin_WhenAskingCreateScope_ThenItIsAllowed', () {
     // Given / When

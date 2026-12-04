@@ -47,6 +47,34 @@ void main() {
     },
   );
 
+  test('GivenACustomer_WhenNavigating_ThenBillingFollowsScopes', () {
+    // Given
+    const principal = Principal(
+      id: 'p',
+      email: '',
+      role: Role.scopeAdmin,
+      isCustomer: true,
+    );
+
+    // When
+    final routes = destinationsFor(principal).map((d) => d.route).toList();
+
+    // Then
+    expect(routes.indexOf('/billing'), routes.indexOf('/scopes') + 1);
+    expect(roleMayReach(role: principal.role, path: '/billing'), isTrue);
+  });
+
+  test('GivenAScopeAdminWithoutAccount_ThenNoBilling', () {
+    // Given
+    const principal = Principal(id: 'p', email: '', role: Role.scopeAdmin);
+
+    // When
+    final routes = destinationsFor(principal).map((d) => d.route);
+
+    // Then
+    expect(routes, isNot(contains('/billing')));
+  });
+
   test('GivenAScopeAdmin_WhenNavigationIsBuilt_ThenErasureRequestsIsNot', () {
     // Given
     const principal = Principal(id: 'p', email: '', role: Role.scopeAdmin);

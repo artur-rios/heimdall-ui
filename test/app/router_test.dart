@@ -301,26 +301,38 @@ void main() {
     expect(redirect, '/not-available');
   });
 
-  test(
-    'GivenScopeAdmin_WhenVisitingCreateScope_ThenRedirectsToNotAvailable',
-    () {
-      // Given
-      final session = Authenticated(
-        token: testToken('jwt'),
-        principal: const Principal(
-          id: 'id',
-          email: 'a@b.c',
-          role: Role.scopeAdmin,
-        ),
-      );
+  // FR-BI-04: a customer, a Scope Admin, creates their own scopes.
+  test('GivenScopeAdmin_WhenVisitingCreateScope_ThenNoRedirect', () {
+    // Given
+    final session = Authenticated(
+      token: testToken('jwt'),
+      principal: const Principal(
+        id: 'id',
+        email: 'a@b.c',
+        role: Role.scopeAdmin,
+      ),
+    );
 
-      // When
-      final redirect = redirectFor(session: session, location: '/scopes/new');
+    // When
+    final redirect = redirectFor(session: session, location: '/scopes/new');
 
-      // Then
-      expect(redirect, '/not-available');
-    },
-  );
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenUser_WhenVisitingCreateScope_ThenRedirectsToNotAvailable', () {
+    // Given
+    final session = Authenticated(
+      token: testToken('jwt'),
+      principal: const Principal(id: 'id', email: 'a@b.c', role: Role.user),
+    );
+
+    // When
+    final redirect = redirectFor(session: session, location: '/scopes/new');
+
+    // Then
+    expect(redirect, '/not-available');
+  });
 
   // AF-07d — and the refusal screen must be reachable, or it is the redirect
   // loop the flow rules out.
