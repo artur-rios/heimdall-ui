@@ -26,6 +26,8 @@ class ScopeOutput$Response {
     this.registrationInvitationUrl,
     this.isDeleted,
     this.ownerIds,
+    this.customerAccountId,
+    this.customerAccountHolderless,
     this.createdAt,
     this.updatedAt,
   });
@@ -80,6 +82,12 @@ class ScopeOutput$Response {
 
   @JsonKey(includeIfNull: false)
   final List<String>? ownerIds;
+
+  @JsonKey(includeIfNull: false)
+  final String? customerAccountId;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? customerAccountHolderless;
 
   @JsonKey(
     disallowNullValue: true,
