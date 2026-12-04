@@ -16,10 +16,14 @@ class AdminDashboard extends StatelessWidget {
     required this.state,
     required this.isSystemAdmin,
     required this.onRetry,
+    this.mayCreateScope = false,
   });
 
   final DashboardState state;
   final bool isSystemAdmin;
+
+  /// Whether New scope is offered: a System Admin's, or a customer's.
+  final bool mayCreateScope;
   final VoidCallback onRetry;
 
   @override
@@ -50,15 +54,21 @@ class AdminDashboard extends StatelessWidget {
     DashboardLoaded(:final stats) => _LoadedDashboard(
       stats: stats,
       isSystemAdmin: isSystemAdmin,
+      mayCreateScope: mayCreateScope,
     ),
   };
 }
 
 class _LoadedDashboard extends StatelessWidget {
-  const _LoadedDashboard({required this.stats, required this.isSystemAdmin});
+  const _LoadedDashboard({
+    required this.stats,
+    required this.isSystemAdmin,
+    required this.mayCreateScope,
+  });
 
   final DashboardStats stats;
   final bool isSystemAdmin;
+  final bool mayCreateScope;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +80,7 @@ class _LoadedDashboard extends StatelessWidget {
       children: <Widget>[
         SectionTitle(
           'Overview',
-          trailing: isSystemAdmin
+          trailing: mayCreateScope
               ? FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: () => context.go('/scopes/new'),
@@ -162,7 +172,7 @@ class _LoadedDashboard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                isSystemAdmin
+                mayCreateScope
                     ? 'There are no scopes yet. Create the first one to start '
                           'adding persons, applications and permissions.'
                     : 'You do not own any scopes yet. A System Admin can make '

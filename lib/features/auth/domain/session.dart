@@ -79,6 +79,10 @@ class Principal {
   bool get isSystemAdmin => role == Role.systemAdmin;
   bool get isScopeAdmin => role == Role.scopeAdmin;
 
+  /// Whether this principal may create scopes: a System Admin, or a customer
+  /// for the scopes their account pays for (FR-BI-04).
+  bool get mayCreateScopes => isSystemAdmin || (isScopeAdmin && isCustomer);
+
   /// Whether this principal is offered the administrative sections at all.
   bool get administersAnything => isSystemAdmin || isScopeAdmin;
 }

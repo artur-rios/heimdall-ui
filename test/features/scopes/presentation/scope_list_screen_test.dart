@@ -52,6 +52,7 @@ void main() {
     Size size = _expanded,
     ThemeData? theme,
     int role = 1,
+    bool customer = false,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes',
@@ -81,7 +82,12 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt(role: role)),
+      token: testToken(
+        testJwt(
+          role: role,
+          extra: <String, Object?>{if (customer) 'customerAccount': 'true'},
+        ),
+      ),
       overrides: <Override>[
         scopeRepositoryProvider.overrideWithValue(repository),
       ],
@@ -301,6 +307,37 @@ void main() {
       find.widgetWithText(FloatingActionButton, 'New scope'),
       findsOneWidget,
     );
+  });
+
+  // FR-BI-04: a customer creates the scopes their account pays for.
+  testWidgets('GivenACustomer_WhenListingScopes_ThenNewScopeIsOffered', (
+    tester,
+  ) async {
+    // Given
+    answerWith(Success<envelope.Page<Scope>>(_page(items: const <Scope>[])));
+
+    // When
+    await pump(tester, role: 2, customer: true);
+
+    // Then
+    expect(
+      find.widgetWithText(FloatingActionButton, 'New scope'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FilledButton, 'New scope'), findsOneWidget);
+  });
+
+  testWidgets('GivenAScopeAdminWithoutAccount_ThenNewScopeIsNotOffered', (
+    tester,
+  ) async {
+    // Given
+    answerWith(Success<envelope.Page<Scope>>(_page(items: const <Scope>[])));
+
+    // When
+    await pump(tester, role: 2);
+
+    // Then
+    expect(find.text('New scope'), findsNothing);
   });
 
   testWidgets('GivenAScopeAdmin_WhenListed_ThenCreateIsHidden', (tester) async {
