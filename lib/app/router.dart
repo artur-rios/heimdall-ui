@@ -104,10 +104,17 @@ const String restrictedRoute = '/restricted';
 
 /// What a restricted session may reach besides [restrictedRoute]: the public
 /// pages that are of use to a signed-in person. The privacy notice is the one
-/// that matters here — it says what the rights on that screen are.
+/// that matters most — it says what the rights on that screen are. The
+/// waiting-list pages are opened from an email, in whatever browser holds the
+/// session; the public page and its legal texts are for anyone.
 const Set<String> _restrictedSessionPublicRoutes = <String>{
   '/privacy',
   '/about',
+  welcomeRoute,
+  termsRoute,
+  refundsRoute,
+  '/waiting-list/confirm',
+  '/waiting-list/leave',
 };
 
 /// Decides where a caller in [session] asking for [location] should end up, or

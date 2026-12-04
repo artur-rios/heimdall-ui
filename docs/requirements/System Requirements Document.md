@@ -62,7 +62,7 @@ describes the flows that satisfy these requirements; the
 | FR-AU-19a | A copied credential secret, setup key or set of recovery codes shall, where the platform allows, be removed from the clipboard after 60 seconds, unless the clipboard has since changed. Where the platform does not let the application read the clipboard at that moment (an application in the background), the check stays pending and runs again each time the application returns to the foreground past the 60 seconds, until the clipboard can be read; it is never attempted on the web, and not done if the application is closed first. On Android the window shall be excluded from screenshots and the recents thumbnail while one is on screen. | UI-09, UI-37 |
 | FR-AU-20 | The client shall disable two-factor authentication through `POST /api/auth/2fa/disable` and regenerate recovery codes through `POST /api/auth/2fa/recovery-codes/regenerate`. | UI-09 |
 | FR-AU-21 | The client shall recognise a subject-rights-only session — one whose processing is restricted — from `processingRestricted` in the answers of `POST /api/auth/login`, `POST /api/auth/2fa/verify` and `POST /api/auth/google`, and from the token's `subjectRightsOnly` claim when a session is restored. | UI-30 |
-| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice and the About screen. | UI-07, UI-30, UI-40 |
+| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice, the About screen, and the public pages that need no account: `/welcome`, `/terms`, `/refunds` and the waiting-list link pages. | UI-07, UI-30, UI-40 |
 | FR-AU-23 | The client shall lift the caller's own restriction on processing through `POST /api/auth/processing-restriction/lift`, then end the session, since the token that lifted it stays confined to the rights endpoints. | UI-30 |
 | FR-AU-24 | The client shall obtain the caller's own data through `POST /api/auth/data-export` and save it as a JSON file: a browser download on the web, the downloads folder on every other target. | UI-30 |
 | FR-AU-25 | The client shall request erasure of the caller's own identity through `POST /api/auth/erasure-request`, confirmed with the password for a person and with a freshly issued Google ID token for a Google User. | UI-30 |
@@ -318,7 +318,8 @@ shows, and a request the API refuses is refused regardless of what appears here.
 
 A **restricted session** — one holding the subject-rights-only token the API issues to an identity
 whose processing is restricted (UI-30) — is offered the restricted session screen, the privacy
-notice and the About screen, whatever its role, and nothing else: the API refuses that token everywhere but the data
+notice, the About screen and the public pages that need no account (`/welcome`, `/terms`, `/refunds` and the
+waiting-list link pages), whatever its role, and nothing else: the API refuses that token everywhere but the data
 export, erasure, restriction and lift endpoints. A full session is not offered the restricted
 session screen.
 

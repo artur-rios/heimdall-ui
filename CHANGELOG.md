@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A browser holding a restricted session (UI-30) now opens the waiting-list confirm and leave links, the public page,
+  the terms of service and the refund policy, instead of being sent to the restricted session screen.
+
 ## [3.2.0] - 2026-12-04
 
 ### Changed
