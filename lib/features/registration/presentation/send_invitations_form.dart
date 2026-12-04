@@ -305,7 +305,7 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
                   _freeUntil == null
                       ? 'Free until'
                       : 'Free until '
-                            '${MaterialLocalizations.of(context).formatMediumDate(_freeUntil!)}',
+                            '${formatDate(context, _freeUntil!)}',
                 ),
               ),
               if (_freeUntil != null)

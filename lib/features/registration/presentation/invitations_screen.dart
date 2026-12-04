@@ -335,7 +335,7 @@ String _freePlanLabel(BuildContext context, RegistrationInvitation invitation) {
   return switch (invitation.complimentaryUntil) {
     final until? =>
       '$name, free until '
-          '${MaterialLocalizations.of(context).formatMediumDate(until.toLocal())}',
+          '${formatDate(context, until)}',
     null => '$name, free',
   };
 }

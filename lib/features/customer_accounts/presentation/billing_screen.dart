@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../welcome/domain/plans.dart';
@@ -122,8 +123,7 @@ class _Account extends StatelessWidget {
       return 'Free';
     }
 
-    final date = MaterialLocalizations.of(context)
-        .formatMediumDate(until.toLocal());
+    final date = formatDate(context, until);
 
     return 'Free until $date';
   }
