@@ -13,6 +13,7 @@ import 'package:heimdall_ui/features/auth/presentation/email_verification_contro
 import 'package:heimdall_ui/features/auth/presentation/sign_up_controller.dart';
 import 'package:heimdall_ui/features/auth/presentation/verification_banner.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/customer_accounts_controller.dart';
 import 'package:heimdall_ui/features/data_rights/presentation/restricted_session_controller.dart';
 import 'package:heimdall_ui/features/erasure_requests/presentation/erasure_request_list_controller.dart';
 import 'package:heimdall_ui/features/google_users/presentation/google_user_detail_controller.dart';
@@ -62,6 +63,7 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
   'invitationListControllerProvider': invitationListControllerProvider,
   'waitingListControllerProvider': waitingListControllerProvider,
   'billingControllerProvider': billingControllerProvider,
+  'customerAccountsControllerProvider': customerAccountsControllerProvider,
   'sendInvitationsControllerProvider': sendInvitationsControllerProvider,
   'scopeAdminPickerControllerProvider': scopeAdminPickerControllerProvider,
   'scopeMembersProvider': scopeMembersProvider,
