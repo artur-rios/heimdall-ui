@@ -484,6 +484,28 @@ void main() {
     expect(redirect, isNull);
   });
 
+  // UI-30 — a waiting-list email opened in a browser that holds a restricted
+  // session must still reach its page, and the public page and the legal
+  // texts it links to are for anyone.
+  test('GivenARestrictedSession_WhenVisitingAPublicPage_ThenNoRedirect', () {
+    for (final location in <String>[
+      welcomeRoute,
+      termsRoute,
+      refundsRoute,
+      '/waiting-list/confirm?token=abc',
+      '/waiting-list/leave?token=abc',
+    ]) {
+      // Given
+      final session = restricted();
+
+      // When
+      final redirect = redirectFor(session: session, location: location);
+
+      // Then
+      expect(redirect, isNull, reason: location);
+    }
+  });
+
   // UI-30 — the privacy notice says what the rights on that screen are.
   test('GivenARestrictedSession_WhenVisitingPrivacy_ThenNoRedirect', () {
     // Given

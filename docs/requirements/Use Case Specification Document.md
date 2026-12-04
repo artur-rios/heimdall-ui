@@ -470,8 +470,9 @@ delivered the same way.
 - **AF-07g — Expired stored token.** A token whose expiry has passed is discarded at start-up
   without contacting the API.
 - **AF-07h — Restricted session.** A subject-rights-only session (UI-30), whatever its role, is
-  redirected to the restricted session screen from every route but that screen and the privacy
-  notice. A full session asking for the restricted session screen is redirected to the home screen.
+  redirected to the restricted session screen from every route but that screen, the privacy
+  notice, the About screen, and the public page, the terms, the refund policy and the waiting-list
+  link pages, which need no account. A full session asking for the restricted session screen is redirected to the home screen.
 - **AF-07i — Malformed id.** A route whose id is not a `PublicId` GUID is redirected to a "not
   found" screen, whatever the session, before any screen is built with it or any request is made.
 
