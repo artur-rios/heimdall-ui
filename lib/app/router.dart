@@ -518,8 +518,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         routes: <RouteBase>[
           GoRoute(
             path: 'invitations',
-            builder: (context, state) =>
-                const InvitationsScreen(target: HeimdallTarget()),
+            // UI-46: the waiting list hands the addresses chosen to invite.
+            builder: (context, state) => InvitationsScreen(
+              target: const HeimdallTarget(),
+              initialEmails: switch (state.extra) {
+                final List<String> emails => emails,
+                _ => null,
+              },
+            ),
           ),
           // UI-46.
           GoRoute(

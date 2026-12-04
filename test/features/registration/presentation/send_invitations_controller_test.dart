@@ -58,6 +58,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_scope);
     registerFallbackValue(Duration.zero);
+    registerFallbackValue(InvitationKind.customer);
+    registerFallbackValue(DateTime.utc(2026));
   });
 
   setUp(() {
@@ -309,6 +311,46 @@ void main() {
       verify(() => settings.registrationMode()).called(1);
     },
   );
+
+  test('GivenGrowthUntilADate_WhenSent_ThenTheGrantIsPassed', () async {
+    // Given
+    when(
+      () => repository.send(
+        any(),
+        emails: any(named: 'emails'),
+        lifetime: any(named: 'lifetime'),
+        kind: any(named: 'kind'),
+        complimentaryPlan: any(named: 'complimentaryPlan'),
+        complimentaryUntil: any(named: 'complimentaryUntil'),
+      ),
+    ).thenAnswer(
+      (_) async => Success<List<InvitationSendResult>>(<InvitationSendResult>[
+        _sentToAda,
+      ]),
+    );
+    final controller = controllerUnderTest(target: const HeimdallTarget());
+
+    // When
+    await controller.send(
+      emails: <String>['ada@example.com'],
+      lifetime: const Duration(days: 7),
+      kind: InvitationKind.customer,
+      complimentaryPlan: 'growth',
+      complimentaryUntil: DateTime.utc(2027, 1, 31),
+    );
+
+    // Then
+    verify(
+      () => repository.send(
+        const HeimdallTarget(),
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+        kind: InvitationKind.customer,
+        complimentaryPlan: 'growth',
+        complimentaryUntil: DateTime.utc(2027, 1, 31),
+      ),
+    ).called(1);
+  });
 
   test('GivenARateLimit_WhenSent_ThenTheFailureIsKept', () async {
     // Given

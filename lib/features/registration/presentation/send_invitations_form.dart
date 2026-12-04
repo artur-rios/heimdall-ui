@@ -6,6 +6,7 @@ import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
+import '../../welcome/domain/plans.dart';
 import '../domain/invitation_addresses.dart';
 import '../domain/registration_invitation.dart';
 import 'send_invitations_controller.dart';
@@ -17,9 +18,20 @@ import 'system_settings_controller.dart';
 /// The target's mode is read by the screen; this form only follows it, off
 /// while the mode takes no invitations (AF-42d).
 class SendInvitationsForm extends ConsumerStatefulWidget {
-  const SendInvitationsForm({required this.target, super.key});
+  const SendInvitationsForm({
+    required this.target,
+    this.initialEmails,
+    super.key,
+  });
 
   final InvitationTarget target;
+
+  /// Addresses to start the field with, one a line: the waiting-list entries
+  /// a System Admin chose to invite (UI-46).
+  final List<String>? initialEmails;
+
+  static const Key kindKey = Key('sendInvitations.kind');
+  static const Key freePlanKey = Key('sendInvitations.freePlan');
 
   @override
   ConsumerState<SendInvitationsForm> createState() =>
@@ -36,12 +48,26 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
   final TextEditingController _hours = TextEditingController();
   InvitationValidity _validity = InvitationValidity.defaultValidity;
 
+  /// What a Heimdall invitation registers; a customer unless changed.
+  InvitationKind _kind = InvitationKind.customer;
+
+  /// The plan code a customer invitation grants free, or none.
+  String? _freePlan;
+
+  /// The last day of that free plan, or none for no end.
+  DateTime? _freeUntil;
+
+  bool get _forHeimdall => widget.target is HeimdallTarget;
+
   SendInvitationsController get _controller =>
       ref.read(sendInvitationsControllerProvider(widget.target).notifier);
 
   @override
   void initState() {
     super.initState();
+    if (widget.initialEmails case final emails? when emails.isNotEmpty) {
+      _emails.text = emails.join('\n');
+    }
     // The outcome of a send from an earlier visit is not this one's.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -121,6 +147,34 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
           'only first.',
   };
 
+  void _update(VoidCallback change) => setState(change);
+
+  /// The last day of the free plan, from tomorrow on. The plan ends at that
+  /// day's close, the reader's time.
+  Future<void> _pickFreeUntil() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _freeUntil ?? today.add(const Duration(days: 30)),
+      firstDate: today.add(const Duration(days: 1)),
+      lastDate: today.add(const Duration(days: 365 * 5)),
+      helpText: 'Free until',
+    );
+
+    if (picked != null && mounted) {
+      setState(
+        () => _freeUntil = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          23,
+          59,
+          59,
+        ),
+      );
+    }
+  }
+
   /// AF-42a to AF-42c are refused here, before any request.
   Future<void> _send() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -133,9 +187,16 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
 
     final emails = parseInvitationAddresses(_emails.text);
 
+    final grants = _forHeimdall && _kind == InvitationKind.customer;
+
     await _controller.send(
       emails: emails,
       lifetime: _validity.lifetime(customHours: customHours),
+      // The API requires a Heimdall invitation's kind, and takes none for a
+      // scope's.
+      kind: _forHeimdall ? _kind : null,
+      complimentaryPlan: grants ? _freePlan : null,
+      complimentaryUntil: grants && _freePlan != null ? _freeUntil : null,
     );
 
     if (!mounted) {
@@ -176,6 +237,90 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
         .where((email) => !sent.contains(email.toLowerCase()))
         .join('\n');
   }
+
+  /// A Heimdall invitation's kind and, for a customer, the plan it grants
+  /// free and until when (FR-RI-25).
+  Widget _kindAndGrant({required bool enabled}) => Wrap(
+    spacing: 12,
+    runSpacing: 12,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: <Widget>[
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _fieldMaxWidth),
+        child: DropdownButtonFormField<InvitationKind>(
+          key: SendInvitationsForm.kindKey,
+          initialValue: _kind,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Kind'),
+          items: <DropdownMenuItem<InvitationKind>>[
+            for (final kind in <InvitationKind>[
+              InvitationKind.customer,
+              InvitationKind.systemAdmin,
+            ])
+              DropdownMenuItem<InvitationKind>(
+                value: kind,
+                child: Text(kind.label, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: enabled
+              ? (kind) => _update(() => _kind = kind ?? InvitationKind.customer)
+              : null,
+        ),
+      ),
+      if (_kind == InvitationKind.customer) ...<Widget>[
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _fieldMaxWidth),
+          child: DropdownButtonFormField<String?>(
+            key: SendInvitationsForm.freePlanKey,
+            initialValue: _freePlan,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Free plan'),
+            items: <DropdownMenuItem<String?>>[
+              const DropdownMenuItem<String?>(child: Text('None')),
+              for (final plan in pricingPlans)
+                DropdownMenuItem<String?>(
+                  value: plan.code,
+                  child: Text(plan.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: enabled
+                ? (plan) => _update(() {
+                    _freePlan = plan;
+                    if (plan == null) {
+                      _freeUntil = null;
+                    }
+                  })
+                : null,
+          ),
+        ),
+        if (_freePlan != null)
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              OutlinedButton.icon(
+                onPressed: enabled ? _pickFreeUntil : null,
+                icon: const Icon(Icons.event_outlined),
+                label: Text(
+                  _freeUntil == null
+                      ? 'Free until'
+                      : 'Free until '
+                            '${MaterialLocalizations.of(context).formatMediumDate(_freeUntil!)}',
+                ),
+              ),
+              if (_freeUntil != null)
+                IconButton(
+                  tooltip: 'No end date',
+                  icon: const Icon(Icons.clear),
+                  onPressed: enabled
+                      ? () => _update(() => _freeUntil = null)
+                      : null,
+                ),
+            ],
+          ),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +408,10 @@ class _SendInvitationsFormState extends ConsumerState<SendInvitationsForm> {
                 ),
             ],
           ),
+          if (_forHeimdall) ...<Widget>[
+            const SizedBox(height: 12),
+            _kindAndGrant(enabled: enabled),
+          ],
           const SizedBox(height: 16),
           // Held while a send is in flight, so a second tap sends nothing.
           FilledButton(

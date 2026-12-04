@@ -15,6 +15,7 @@ import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/list_scaffold.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
+import '../../welcome/domain/plans.dart';
 import '../domain/registration_invitation.dart';
 import 'invitation_list_controller.dart';
 import 'send_invitations_form.dart';
@@ -24,9 +25,17 @@ import 'system_settings_controller.dart';
 /// send form above the list, filtered by status, with a Revoke on each
 /// pending one.
 class InvitationsScreen extends ConsumerStatefulWidget {
-  const InvitationsScreen({required this.target, super.key});
+  const InvitationsScreen({
+    required this.target,
+    this.initialEmails,
+    super.key,
+  });
 
   final InvitationTarget target;
+
+  /// Addresses the send form starts with: the waiting-list entries a System
+  /// Admin chose to invite (UI-46).
+  final List<String>? initialEmails;
 
   @override
   ConsumerState<InvitationsScreen> createState() => _InvitationsScreenState();
@@ -141,7 +150,10 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: SendInvitationsForm(target: target),
+                      child: SendInvitationsForm(
+                        target: target,
+                        initialEmails: widget.initialEmails,
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -287,12 +299,45 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
       label: 'Expires',
       cell: (invitation) => Text(formatDateTime(context, invitation.expiresAt)),
     ),
+    // FR-RI-25: what a Heimdall invitation registers, and the plan a
+    // customer one grants free. A scope's always registers its users.
+    if (widget.target
+        is HeimdallTarget) ...<CollectionColumn<RegistrationInvitation>>[
+      CollectionColumn<RegistrationInvitation>(
+        label: 'Kind',
+        cell: (invitation) => Text(invitation.kind?.label ?? '—'),
+      ),
+      CollectionColumn<RegistrationInvitation>(
+        label: 'Free plan',
+        cell: (invitation) => Text(_freePlanLabel(context, invitation)),
+      ),
+    ],
     CollectionColumn<RegistrationInvitation>(
       label: 'Invited by',
       // The API withholds the sender once that person is gone.
       cell: (invitation) => Text(invitation.invitedByName ?? '—'),
     ),
   ];
+}
+
+/// The plan a customer invitation grants free — "Growth, free", or "Growth,
+/// free until 31 Jan 2027" — or a dash for none.
+String _freePlanLabel(BuildContext context, RegistrationInvitation invitation) {
+  final code = invitation.complimentaryPlan;
+
+  if (code == null) {
+    return '—';
+  }
+
+  final name =
+      pricingPlans.where((plan) => plan.code == code).firstOrNull?.name ?? code;
+
+  return switch (invitation.complimentaryUntil) {
+    final until? =>
+      '$name, free until '
+          '${MaterialLocalizations.of(context).formatMediumDate(until.toLocal())}',
+    null => '$name, free',
+  };
 }
 
 /// [child] at the full height it is given, centred as it would be on its own,
