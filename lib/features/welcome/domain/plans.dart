@@ -2,6 +2,7 @@
 /// page reads `GET /api/plans` instead.
 class PricingPlan {
   const PricingPlan({
+    required this.code,
     required this.name,
     required this.tagline,
     required this.scopes,
@@ -10,6 +11,10 @@ class PricingPlan {
     required this.yearlyUsd,
     this.popular = false,
   });
+
+  /// The code the API names the plan by (FR-BI-01), which the grant and
+  /// invitation forms send.
+  final String code;
 
   final String name;
 
@@ -34,6 +39,7 @@ class PricingPlan {
 /// The plans the paid-service design sets, smallest first.
 const List<PricingPlan> pricingPlans = <PricingPlan>[
   PricingPlan(
+    code: 'starter',
     name: 'Starter',
     tagline: 'For a single app getting started.',
     scopes: 1,
@@ -42,6 +48,7 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     yearlyUsd: 90,
   ),
   PricingPlan(
+    code: 'growth',
     name: 'Growth',
     tagline: 'For a few apps and a growing audience.',
     scopes: 5,
@@ -51,6 +58,7 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     popular: true,
   ),
   PricingPlan(
+    code: 'scale',
     name: 'Scale',
     tagline: 'For a portfolio of apps at scale.',
     scopes: 20,

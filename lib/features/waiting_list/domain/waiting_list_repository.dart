@@ -20,11 +20,13 @@ abstract interface class WaitingListRepository {
   Future<Result<String>> leave(String token);
 
   /// One page of the list, oldest first: the confirmed entries, or the
-  /// unconfirmed ones when [confirmed] is false.
+  /// unconfirmed ones when [confirmed] is false. With [invited], only the
+  /// entries a customer invitation was (true) or wasn't (false) sent to.
   Future<Result<Page<WaitingListEntry>>> list({
     required int page,
     required int pageSize,
     bool confirmed = true,
+    bool? invited,
   });
 
   /// Removes an entry.

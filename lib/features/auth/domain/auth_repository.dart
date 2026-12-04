@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import '../../../core/storage/token_store.dart';
+import '../../registration/domain/registration_invitation.dart';
 import '../../registration/domain/registration_mode.dart';
 import 'two_factor.dart';
 
@@ -138,11 +139,24 @@ abstract interface class AuthRepository {
     required String invitationCode,
   });
 
+  /// UI-47 — creates a verified Scope Admin with no scope, and their customer
+  /// account, with a Heimdall `customer` invitation code (UC-74). Refused with
+  /// `403` while Heimdall's sign-up is closed, `400` for a code that is not a
+  /// valid customer code, and `409` for an address that has an account.
+  Future<Result<void>> registerCustomer({
+    required String name,
+    required String email,
+    required String password,
+    required String invitationCode,
+  });
+
   /// Asks whether [code] would be accepted by [scopeId], or by Heimdall when
-  /// [scopeId] is `null`.
+  /// [scopeId] is `null`. With [kind], only a code of that kind is valid; a
+  /// Heimdall code without one is asked about as a System Admin's.
   Future<Result<InvitationCodeCheck>> checkInvitationCode({
     required String code,
     String? scopeId,
+    InvitationKind? kind,
   });
 
   /// How people join [scopeId], or Heimdall when [scopeId] is `null`. Open to

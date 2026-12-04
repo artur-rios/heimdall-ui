@@ -248,6 +248,52 @@ void main() {
       expect(adapter.queries.single['Confirmed'], false);
     });
 
+    test('GivenUninvited_WhenListed_ThenInvitedFalseIsSent', () async {
+      // Given
+      final repository = repositoryAnswering(listed(<Map<String, dynamic>>[]));
+
+      // When
+      await repository.list(page: 1, pageSize: 20, invited: false);
+
+      // Then
+      expect(adapter.queries.single['Invited'], false);
+    });
+
+    test('GivenNoInvitedFilter_WhenListed_ThenNoneIsSent', () async {
+      // Given
+      final repository = repositoryAnswering(listed(<Map<String, dynamic>>[]));
+
+      // When
+      await repository.list(page: 1, pageSize: 20);
+
+      // Then
+      expect(adapter.queries.single.containsKey('Invited'), isFalse);
+    });
+
+    test('GivenAnInvitedEntry_WhenListed_ThenItsInvitedAtIsMapped', () async {
+      // Given
+      final repository = repositoryAnswering(
+        listed(<Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'e1',
+            'email': 'ada@example.com',
+            'joinedAt': '2026-11-01T09:00:00Z',
+            'confirmedAt': '2026-11-01T09:05:00Z',
+            'invitedAt': '2026-12-04T10:00:00Z',
+          },
+        ]),
+      );
+
+      // When
+      final result = await repository.list(page: 1, pageSize: 20);
+
+      // Then
+      expect(
+        result.valueOrNull!.items.single.invitedAt,
+        DateTime.utc(2026, 12, 4, 10),
+      );
+    });
+
     test('GivenANonAdmin_WhenListed_ThenAForbiddenFailure', () async {
       // Given
       final repository = repositoryAnswering(

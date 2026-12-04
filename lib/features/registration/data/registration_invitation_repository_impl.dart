@@ -20,9 +20,15 @@ class ApiRegistrationInvitationRepository
     InvitationTarget target, {
     required List<String> emails,
     required Duration lifetime,
+    InvitationKind? kind,
+    String? complimentaryPlan,
+    DateTime? complimentaryUntil,
   }) async {
     try {
       final body = api.SendRegistrationInvitationsCommand(
+        kind: kind?.wire,
+        complimentaryPlan: complimentaryPlan,
+        complimentaryUntil: complimentaryUntil,
         emails: emails,
         lifetimeInSeconds: lifetime.inSeconds,
       );
@@ -222,7 +228,24 @@ RegistrationInvitation _invitationFrom(
   usedAt: output.usedAt,
   revokedAt: output.revokedAt,
   invitedByName: output.invitedByName,
+  kind: _kindFrom(output.kind),
+  complimentaryPlan: output.complimentaryPlan,
+  complimentaryUntil: output.complimentaryUntil,
 );
+
+/// A kind this client doesn't know yet reads as none rather than failing the
+/// whole list.
+InvitationKind? _kindFrom(
+  api.RegistrationInvitationKinds? kind,
+) => switch (kind) {
+  api.RegistrationInvitationKindsKnown(:final value) => switch (value) {
+    api.RegistrationInvitationKindsValue.scopeUser => InvitationKind.scopeUser,
+    api.RegistrationInvitationKindsValue.systemAdmin =>
+      InvitationKind.systemAdmin,
+    api.RegistrationInvitationKindsValue.customer => InvitationKind.customer,
+  },
+  api.RegistrationInvitationKindsUnknown() || null => null,
+};
 
 /// An invitation without its dates cannot be listed honestly.
 Never _missing(String field) =>

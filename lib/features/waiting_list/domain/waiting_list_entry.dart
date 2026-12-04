@@ -5,6 +5,7 @@ class WaitingListEntry {
     required this.email,
     required this.joinedAt,
     this.confirmedAt,
+    this.invitedAt,
   });
 
   final String id;
@@ -13,4 +14,7 @@ class WaitingListEntry {
 
   /// When the address was confirmed from its email; null until then.
   final DateTime? confirmedAt;
+
+  /// When a customer invitation was sent to the address; null until then.
+  final DateTime? invitedAt;
 }

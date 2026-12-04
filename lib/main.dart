@@ -25,6 +25,8 @@ import 'features/audit_log/domain/audit_log_repository.dart';
 import 'features/auth/data/auth_repository_impl.dart';
 import 'features/auth/data/google_sign_in_gateway_impl.dart';
 import 'features/auth/presentation/session_controller.dart';
+import 'features/customer_accounts/data/customer_account_repository_impl.dart';
+import 'features/customer_accounts/domain/customer_account_repository.dart';
 import 'features/data_rights/data/data_rights_repository_impl.dart';
 import 'features/data_rights/domain/data_rights_repository.dart';
 import 'features/erasure_requests/data/erasure_request_repository_impl.dart';
@@ -162,6 +164,13 @@ void main() {
           waitingListRepositoryProvider.overrideWith(
             (ref) => ApiWaitingListRepository(
               WaitingListClient(ref.watch(dioProvider)),
+            ),
+          ),
+          customerAccountRepositoryProvider.overrideWith(
+            (ref) => ApiCustomerAccountRepository(
+              accounts: CustomerAccountClient(ref.watch(dioProvider)),
+              persons: PersonClient(ref.watch(dioProvider)),
+              scopes: ScopeClient(ref.watch(dioProvider)),
             ),
           ),
           googleSignInGatewayProvider.overrideWithValue(
