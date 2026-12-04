@@ -13,6 +13,9 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
     json,
     allowedKeys: const [
       'id',
+      'kind',
+      'complimentaryPlan',
+      'complimentaryUntil',
       'email',
       'status',
       'createdAt',
@@ -22,10 +25,21 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
       'invitedById',
       'invitedByName',
     ],
-    disallowNullValues: const ['id', 'status', 'createdAt', 'expiresAt'],
+    disallowNullValues: const [
+      'id',
+      'kind',
+      'status',
+      'createdAt',
+      'expiresAt',
+    ],
   );
   return RegistrationInvitationOutput(
     id: json['id'] as String?,
+    kind: RegistrationInvitationOutput._read_kind(json['kind']),
+    complimentaryPlan: json['complimentaryPlan'] as String?,
+    complimentaryUntil: RegistrationInvitationOutput._read_complimentaryUntil(
+      json['complimentaryUntil'],
+    ),
     email: json['email'] as String?,
     status: RegistrationInvitationOutput._read_status(json['status']),
     createdAt: RegistrationInvitationOutput._read_createdAt(json['createdAt']),
@@ -41,6 +55,11 @@ Map<String, dynamic> _$RegistrationInvitationOutputToJson(
   RegistrationInvitationOutput instance,
 ) => <String, dynamic>{
   'id': ?instance.id,
+  'kind': ?RegistrationInvitationOutput._write_kind(instance.kind),
+  'complimentaryPlan': ?instance.complimentaryPlan,
+  'complimentaryUntil': ?RegistrationInvitationOutput._write_complimentaryUntil(
+    instance.complimentaryUntil,
+  ),
   'email': ?instance.email,
   'status': ?RegistrationInvitationOutput._write_status(instance.status),
   'createdAt': ?RegistrationInvitationOutput._write_createdAt(

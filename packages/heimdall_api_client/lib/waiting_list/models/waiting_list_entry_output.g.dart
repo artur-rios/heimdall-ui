@@ -11,7 +11,7 @@ WaitingListEntryOutput _$WaitingListEntryOutputFromJson(
 ) {
   $checkKeys(
     json,
-    allowedKeys: const ['id', 'email', 'joinedAt', 'confirmedAt'],
+    allowedKeys: const ['id', 'email', 'joinedAt', 'confirmedAt', 'invitedAt'],
     disallowNullValues: const ['id', 'joinedAt'],
   );
   return WaitingListEntryOutput(
@@ -19,6 +19,7 @@ WaitingListEntryOutput _$WaitingListEntryOutputFromJson(
     email: json['email'] as String?,
     joinedAt: WaitingListEntryOutput._read_joinedAt(json['joinedAt']),
     confirmedAt: WaitingListEntryOutput._read_confirmedAt(json['confirmedAt']),
+    invitedAt: WaitingListEntryOutput._read_invitedAt(json['invitedAt']),
   );
 }
 
@@ -31,4 +32,5 @@ Map<String, dynamic> _$WaitingListEntryOutputToJson(
   'confirmedAt': ?WaitingListEntryOutput._write_confirmedAt(
     instance.confirmedAt,
   ),
+  'invitedAt': ?WaitingListEntryOutput._write_invitedAt(instance.invitedAt),
 };

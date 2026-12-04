@@ -64,6 +64,9 @@ import 'models/register_admin_command_output_data_output_response.dart'
 import 'models/register_command.dart' show RegisterCommand;
 import 'models/register_command_output_data_output_response.dart'
     show RegisterCommandOutputDataOutput$Response;
+import 'models/register_customer_command.dart' show RegisterCustomerCommand;
+import 'models/register_customer_command_output_data_output_response.dart'
+    show RegisterCustomerCommandOutputDataOutput$Response;
 import 'models/registration_mode_output_data_output_response.dart'
     show RegistrationModeOutputDataOutput$Response;
 import 'models/request_erasure_command.dart' show RequestErasureCommand;
@@ -336,6 +339,67 @@ abstract class AuthClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
     @Body() required RegisterAdminCommand body,
+  });
+  Future<RegisterCustomerCommandOutputDataOutput$Response>
+  _authRegisterCustomerWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required RegisterCustomerCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/auth/customer-registration",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return RegisterCustomerCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Registers a customer — a `ScopeAdmin` holding a customer account — with a customer invitation code a
+  /// System Admin sent to the address (UC-74, FR-BI-03). Open to anonymous callers — the code is the caller's
+  /// whole authority — and rate-limited with the other anonymous authentication endpoints.
+  ///
+  /// 201 "Your account is ready. You can sign in now." with the new person's `personId`: a verified
+  /// `ScopeAdmin` with no scope and their customer account — `Active` on the invitation's free plan when
+  /// it carries one, `NoPlan` otherwise — exist, the code is spent and the address's waiting-list entry is
+  /// deleted, in one transaction. While Heimdall's registration mode is `Closed` it answers 403 "Sign-up is
+  /// closed." and the code is not looked at (AF-74a). A missing code, and every failure of one — including a
+  /// System Admin's or a scope's code — answers 400 "This invitation code is not valid." (AF-74b). An address a
+  /// live `ScopeAdmin` or `SystemAdmin` holds answers 409 "This address already has an account. Sign
+  /// in instead." and the code is not spent (AF-74c). A malformed name, email or password answers 400 with UC-06
+  /// path b's message (AF-74d).
+  ///
+  /// **Anonymous** — no bearer token required.
+  @POST('/api/auth/customer-registration')
+  @Headers({'Content-Type': 'application/json'})
+  Future<RegisterCustomerCommandOutputDataOutput$Response>
+  authRegisterCustomer({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required RegisterCustomerCommand body,
   });
   Future<ResetPasswordCommandOutputDataOutput$Response>
   _authResetPasswordWithOptions({
@@ -1894,6 +1958,32 @@ class _AuthClientWithOptions extends _AuthClient {
             body: body,
           )
         : _authRegisterAdminWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<RegisterCustomerCommandOutputDataOutput$Response>
+  authRegisterCustomer({
+    Map<String, Object?> extra = const {
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required RegisterCustomerCommand body,
+  }) {
+    return options == null
+        ? super.authRegisterCustomer(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _authRegisterCustomerWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

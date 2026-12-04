@@ -28,6 +28,8 @@ import 'models/create_scope_owner_command.dart' show CreateScopeOwnerCommand;
 import 'models/create_user_command.dart' show CreateUserCommand;
 import 'models/delete_person_command_output_data_output_response.dart'
     show DeletePersonCommandOutputDataOutput$Response;
+import 'models/deletion_impact_output_data_output_response.dart'
+    show DeletionImpactOutputDataOutput$Response;
 import 'models/hard_delete_person_command_output_data_output_response.dart'
     show HardDeletePersonCommandOutputDataOutput$Response;
 import 'models/person_output_data_output_response.dart'
@@ -957,6 +959,128 @@ abstract class PersonClient {
     Options? options,
     @Path('id') required String id,
   });
+  Future<DeletionImpactOutputDataOutput$Response>
+  _personGetMyDeletionImpactWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/persons/me/deletion-impact",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return DeletionImpactOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// What deleting or erasing the caller's own account would take with it: the billed scopes nobody else
+  /// owns (deleted with it), the billed scopes somebody else owns (kept, frozen until someone pays), and the
+  /// unbilled scopes nobody else owns (which refuse the deletion, NFR-12). Shown before they deactivate or
+  /// erase it, so reachable by a restricted session.
+  ///
+  /// **Any authenticated caller** — the handler decides who may act, so no role is required at the door.
+  @GET('/api/persons/me/deletion-impact')
+  Future<DeletionImpactOutputDataOutput$Response> personGetMyDeletionImpact({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<DeletionImpactOutputDataOutput$Response>
+  _personGetDeletionImpactWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/persons/" + _pathSegment(id) + "/deletion-impact",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return DeletionImpactOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// What deleting a person (UC-09, UC-10) would take with them, as
+  /// `GET /api/persons/me/deletion-impact` answers it for the caller. System Admin only.
+  ///
+  /// **Requires role:** System Admin.
+  @GET('/api/persons/{id}/deletion-impact')
+  Future<DeletionImpactOutputDataOutput$Response> personGetDeletionImpact({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('id') required String id,
+  });
   Future<PersonSummaryOutputPaginatedOutput$Response>
   _personListScopeAdminsWithOptions({
     Map<String, Object?> extra = const {
@@ -1724,6 +1848,73 @@ class _PersonClientWithOptions extends _PersonClient {
             id: id,
           )
         : _personHardDeleteWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          );
+  }
+
+  @override
+  Future<DeletionImpactOutputDataOutput$Response> personGetMyDeletionImpact({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.personGetMyDeletionImpact(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _personGetMyDeletionImpactWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<DeletionImpactOutputDataOutput$Response> personGetDeletionImpact({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) {
+    return options == null
+        ? super.personGetDeletionImpact(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          )
+        : _personGetDeletionImpactWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
