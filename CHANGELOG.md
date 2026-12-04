@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-04
+
 ### Changed
 
 - The public page at `/welcome` is redesigned as Heimdall's front page: a pinned top bar, a hero, the six things
@@ -668,7 +670,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v1.11.0...v2.0.0
