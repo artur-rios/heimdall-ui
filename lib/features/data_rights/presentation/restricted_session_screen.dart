@@ -329,7 +329,7 @@ class _ErasureCard extends ConsumerWidget {
       return;
     }
 
-    final details = deletionConfirmDetails(impact, self: true);
+    final details = deletionConfirmDetails(impact, self: true, erasure: true);
     final deletedScopes = impact.valueOrNull?.deleted.length ?? 0;
 
     if (!viaGoogle) {
@@ -467,8 +467,8 @@ class _PasswordErasureDialogState extends State<_PasswordErasureDialog> {
 class _GoogleErasureDialog extends ConsumerStatefulWidget {
   const _GoogleErasureDialog({required this.details});
 
-  /// What else the erasure takes, when it takes anything. When it blocks the
-  /// erasure, Google's button is not offered.
+  /// What else the erasure takes, when it takes anything. When it could not be
+  /// read, Google's button is not offered.
   final ConfirmDetails? details;
 
   @override

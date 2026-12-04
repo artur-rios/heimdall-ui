@@ -10,12 +10,19 @@ import '../domain/customer_account.dart';
 /// other owners, and the unbilled ones that stop the deletion.
 ///
 /// [self] words it for the person themselves ("you"), or for a System Admin
-/// reading about someone else ("they").
+/// reading about someone else ("they"). On an [erasure] request a blocking
+/// scope doesn't refuse it: the request is recorded and waits (AF-42d).
 class DeletionImpactView extends StatelessWidget {
-  const DeletionImpactView(this.impact, {required this.self, super.key});
+  const DeletionImpactView(
+    this.impact, {
+    required this.self,
+    this.erasure = false,
+    super.key,
+  });
 
   final DeletionImpact impact;
   final bool self;
+  final bool erasure;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -42,7 +49,16 @@ class DeletionImpactView extends StatelessWidget {
               ? 'Kept by its other owners'
               : 'Kept by ${_names(scope.otherOwners)}',
         ),
-      if (impact.blocking.isNotEmpty)
+      if (impact.blocking.isNotEmpty && erasure)
+        _Section(
+          title: 'Waits for another owner',
+          lead:
+              'You are the only owner of these scopes. Your request is '
+              'recorded and its deadline runs, but your account stays as it '
+              'is until each has another owner or is deleted:',
+          scopes: impact.blocking,
+        )
+      else if (impact.blocking.isNotEmpty)
         _Section(
           title: 'Blocks this',
           lead: self
@@ -58,17 +74,19 @@ class DeletionImpactView extends StatelessWidget {
 }
 
 /// The details a deletion's confirmation shows for [result]: nothing when the
-/// deletion takes no scope, the preview otherwise. A preview that names a
-/// blocking scope, or that could not be read, holds the confirmation — the
-/// person is told everything a deletion takes before they confirm it.
+/// deletion takes no scope, the preview otherwise. A preview that could not
+/// be read holds the confirmation — the person is told everything a deletion
+/// takes before they confirm it — and so does a blocking scope, which the API
+/// refuses, except on an [erasure] request, which it records to wait.
 ConfirmDetails? deletionConfirmDetails(
   Result<DeletionImpact> result, {
   required bool self,
+  bool erasure = false,
 }) => switch (result) {
   Success(value: final impact) when impact.isEmpty => null,
   Success(value: final impact) => ConfirmDetails(
-    DeletionImpactView(impact, self: self),
-    blocksConfirm: impact.blocking.isNotEmpty,
+    DeletionImpactView(impact, self: self, erasure: erasure),
+    blocksConfirm: !erasure && impact.blocking.isNotEmpty,
   ),
   FailureResult(:final failure) => ConfirmDetails(
     Notice(

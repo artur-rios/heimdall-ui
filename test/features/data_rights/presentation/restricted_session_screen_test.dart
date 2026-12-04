@@ -656,42 +656,46 @@ void main() {
     );
   });
 
-  testWidgets('GivenABlockingScope_WhenConfirmingErasure_ThenItCannotBeSent', (
-    tester,
-  ) async {
-    // Given
-    impactIs(
-      const DeletionImpact(
-        blocking: <ScopeImpact>[
-          ScopeImpact(id: 's3', name: 'Initech', users: 1, applications: 0),
-        ],
-      ),
-    );
-    await pump(tester);
-    await tapButton(tester, 'Request erasure');
+  // AF-42d: an unbilled scope the person alone owns doesn't refuse an erasure
+  // request; the request is recorded and waits for another owner.
+  testWidgets(
+    'GivenABlockingScope_WhenConfirmingErasure_ThenItCanBeSentAndSaysItWaits',
+    (tester) async {
+      // Given
+      impactIs(
+        const DeletionImpact(
+          blocking: <ScopeImpact>[
+            ScopeImpact(id: 's3', name: 'Initech', users: 1, applications: 0),
+          ],
+        ),
+      );
+      await pump(tester);
+      await tapButton(tester, 'Request erasure');
 
-    // When
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      'secret',
-    );
-    await tester.pump();
+      // When
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'secret',
+      );
+      await tester.pump();
 
-    // Then
-    expect(find.text('Blocks this'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byType(FilledButton),
-            ),
-          )
-          .onPressed,
-      isNull,
-    );
-  });
+      // Then
+      expect(find.text('Blocks this'), findsNothing);
+      expect(find.text('Waits for another owner'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(FilledButton),
+              ),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
 }

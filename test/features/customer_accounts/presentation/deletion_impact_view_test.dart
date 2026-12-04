@@ -73,6 +73,29 @@ void main() {
   });
 
   testWidgets(
+    'GivenABlockingScopeOnAnErasureRequest_ThenTheConfirmationIsNotHeld',
+    (tester) async {
+      // Given
+      final details = deletionConfirmDetails(
+        const Success<DeletionImpact>(_impact),
+        self: true,
+        erasure: true,
+      );
+
+      // When
+      await pump(tester, details!.content);
+
+      // Then
+      expect(details.blocksConfirm, isFalse);
+      expect(find.text('Waits for another owner'), findsOneWidget);
+      expect(
+        find.textContaining('Your request is recorded and its deadline runs'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
     'GivenTheImpactCannotBeRead_ThenTheConfirmationIsHeldAndSaysWhy',
     (tester) async {
       // Given
