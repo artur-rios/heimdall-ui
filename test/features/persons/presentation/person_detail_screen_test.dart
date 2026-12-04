@@ -169,7 +169,10 @@ void main() {
   setUp(() {
     accounts = _MockCustomerAccountRepository();
     when(
-      () => accounts.deletionImpact(personId: any(named: 'personId')),
+      () => accounts.deletionImpact(
+        personId: any(named: 'personId'),
+        permanent: any(named: 'permanent'),
+      ),
     ).thenAnswer((_) async => const Success<DeletionImpact>(DeletionImpact()));
     SharedPreferences.setMockInitialValues(<String, Object>{});
     repository = _MockPersonRepository();
@@ -1251,7 +1254,9 @@ void main() {
     'GivenABlockingScope_WhenErasingPermanently_ThenItCannotBeConfirmed',
     (tester) async {
       // Given
-      when(() => accounts.deletionImpact(personId: 'person-1')).thenAnswer(
+      when(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).thenAnswer(
         (_) async => const Success<DeletionImpact>(
           DeletionImpact(
             blocking: <ScopeImpact>[
@@ -1287,6 +1292,40 @@ void main() {
             .onPressed,
         isNull,
       );
+    },
+  );
+
+  // UC-10's purge takes more than a logical deletion: the dialog reads its own
+  // preview.
+  testWidgets(
+    'GivenACustomer_WhenErasingPermanently_ThenThePermanentImpactIsRead',
+    (tester) async {
+      // Given
+      when(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).thenAnswer(
+        (_) async => const Success<DeletionImpact>(
+          DeletionImpact(
+            deleted: <ScopeImpact>[
+              ScopeImpact(id: 's4', name: 'Hooli', users: 7, applications: 0),
+            ],
+          ),
+        ),
+      );
+      answerGetWith(const Success<Person>(_ada));
+      await pump(tester);
+
+      // When
+      await tapAfterScrolling(
+        tester,
+        find.widgetWithText(FilledButton, 'Delete permanently'),
+      );
+
+      // Then
+      expect(find.text('Hooli'), findsOneWidget);
+      verify(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).called(1);
     },
   );
 }

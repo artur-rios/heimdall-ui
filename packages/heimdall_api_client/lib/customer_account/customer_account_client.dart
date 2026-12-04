@@ -283,7 +283,7 @@ abstract class CustomerAccountClient {
     );
   }
 
-  /// Puts an account on a plan for free (UC-81), until `until` or with no end, whatever it had before.
+  /// Puts an account on a plan for free (UC-80), until `until` or with no end, whatever it had before.
   /// System Admin only.
   ///
   /// **Requires role:** System Admin.
@@ -347,7 +347,7 @@ abstract class CustomerAccountClient {
     );
   }
 
-  /// Ends an account's free plan now (UC-81), which leaves it without a plan. 409 for an account with no free
+  /// Ends an account's free plan now (UC-80), which leaves it without a plan. 409 for an account with no free
   /// plan. System Admin only.
   ///
   /// **Requires role:** System Admin.

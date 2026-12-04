@@ -446,6 +446,19 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                           self: false,
                         )
                       : null,
+                  // UC-10's purge also takes the logically deleted billed
+                  // scopes they alone own, with every member.
+                  permanentDetails: _maySeeHardDelete
+                      ? () async => deletionConfirmDetails(
+                          await ref
+                              .read(customerAccountRepositoryProvider)
+                              .deletionImpact(
+                                personId: widget.personId,
+                                permanent: true,
+                              ),
+                          self: false,
+                        )
+                      : null,
                   onDelete: () => ref
                       .read(
                         personDetailControllerProvider(widget.personId)

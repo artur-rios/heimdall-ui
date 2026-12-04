@@ -37,8 +37,12 @@ abstract interface class CustomerAccountRepository {
   Future<Result<CustomerAccount>> endGrant(String accountId);
 
   /// What deleting [personId] would take with them, or the caller when it is
-  /// `null`.
-  Future<Result<DeletionImpact>> deletionImpact({String? personId});
+  /// `null`; with [permanent], what UC-10's hard deletion takes, which also
+  /// purges the logically deleted billed scopes they alone own.
+  Future<Result<DeletionImpact>> deletionImpact({
+    String? personId,
+    bool permanent = false,
+  });
 
   /// Bills the frozen scope [scopeId] to [accountId] (UC-82).
   Future<Result<void>> moveScope(String scopeId, String accountId);

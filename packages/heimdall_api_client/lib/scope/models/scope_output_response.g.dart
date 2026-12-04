@@ -24,7 +24,7 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
       'isDeleted',
       'ownerIds',
       'customerAccountId',
-      'customerAccountHolderless',
+      'customerAccountFrozen',
       'createdAt',
       'updatedAt',
     ],
@@ -34,7 +34,7 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
       'selfRegistrationEnabled',
       'registrationMode',
       'isDeleted',
-      'customerAccountHolderless',
+      'customerAccountFrozen',
       'createdAt',
       'updatedAt',
     ],
@@ -60,7 +60,7 @@ ScopeOutput$Response _$ScopeOutput$ResponseFromJson(Map<String, dynamic> json) {
         ?.map((e) => e as String)
         .toList(),
     customerAccountId: json['customerAccountId'] as String?,
-    customerAccountHolderless: json['customerAccountHolderless'] as bool?,
+    customerAccountFrozen: json['customerAccountFrozen'] as bool?,
     createdAt: ScopeOutput$Response._read_createdAt(json['createdAt']),
     updatedAt: ScopeOutput$Response._read_updatedAt(json['updatedAt']),
   );
@@ -87,7 +87,7 @@ Map<String, dynamic> _$ScopeOutput$ResponseToJson(
   'isDeleted': ?instance.isDeleted,
   'ownerIds': ?instance.ownerIds,
   'customerAccountId': ?instance.customerAccountId,
-  'customerAccountHolderless': ?instance.customerAccountHolderless,
+  'customerAccountFrozen': ?instance.customerAccountFrozen,
   'createdAt': ?ScopeOutput$Response._write_createdAt(instance.createdAt),
   'updatedAt': ?ScopeOutput$Response._write_updatedAt(instance.updatedAt),
 };

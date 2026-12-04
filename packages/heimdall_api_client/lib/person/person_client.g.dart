@@ -790,10 +790,11 @@ class _PersonClient extends PersonClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    bool? permanent,
   }) async {
     final _extra = <String, dynamic>{};
     _extra.addAll(extra);
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'permanent': permanent};
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'Accept': 'application/json'};
     _headers.removeWhere((k, v) => v == null);

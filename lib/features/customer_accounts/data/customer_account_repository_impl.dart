@@ -106,30 +106,35 @@ class ApiCustomerAccountRepository implements CustomerAccountRepository {
       });
 
   @override
-  Future<Result<DeletionImpact>> deletionImpact({String? personId}) =>
-      _guard(() async {
-        final response = personId == null
-            ? await _persons.personGetMyDeletionImpact()
-            : await _persons.personGetDeletionImpact(id: personId);
+  Future<Result<DeletionImpact>> deletionImpact({
+    String? personId,
+    bool permanent = false,
+  }) => _guard(() async {
+    final response = personId == null
+        ? await _persons.personGetMyDeletionImpact()
+        : await _persons.personGetDeletionImpact(
+            id: personId,
+            permanent: permanent ? true : null,
+          );
 
-        if (response.success != true) {
-          return FailureResult<DeletionImpact>(_refusal(response.errors));
-        }
+    if (response.success != true) {
+      return FailureResult<DeletionImpact>(_refusal(response.errors));
+    }
 
-        final data = response.data;
+    final data = response.data;
 
-        if (data == null) {
-          return const FailureResult<DeletionImpact>(_incompleteResponse);
-        }
+    if (data == null) {
+      return const FailureResult<DeletionImpact>(_incompleteResponse);
+    }
 
-        return Success<DeletionImpact>(
-          DeletionImpact(
-            deleted: _impacts(data.deleted),
-            frozen: _impacts(data.frozen),
-            blocking: _impacts(data.blocking),
-          ),
-        );
-      });
+    return Success<DeletionImpact>(
+      DeletionImpact(
+        deleted: _impacts(data.deleted),
+        frozen: _impacts(data.frozen),
+        blocking: _impacts(data.blocking),
+      ),
+    );
+  });
 
   @override
   Future<Result<void>> moveScope(String scopeId, String accountId) =>
