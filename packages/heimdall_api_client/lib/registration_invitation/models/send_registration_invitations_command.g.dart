@@ -9,8 +9,23 @@ part of 'send_registration_invitations_command.dart';
 SendRegistrationInvitationsCommand _$SendRegistrationInvitationsCommandFromJson(
   Map<String, dynamic> json,
 ) {
-  $checkKeys(json, allowedKeys: const ['emails', 'lifetimeInSeconds']);
+  $checkKeys(
+    json,
+    allowedKeys: const [
+      'kind',
+      'complimentaryPlan',
+      'complimentaryUntil',
+      'emails',
+      'lifetimeInSeconds',
+    ],
+  );
   return SendRegistrationInvitationsCommand(
+    kind: json['kind'] as String?,
+    complimentaryPlan: json['complimentaryPlan'] as String?,
+    complimentaryUntil:
+        SendRegistrationInvitationsCommand._read_complimentaryUntil(
+          json['complimentaryUntil'],
+        ),
     emails: (json['emails'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
@@ -24,6 +39,12 @@ SendRegistrationInvitationsCommand _$SendRegistrationInvitationsCommandFromJson(
 Map<String, dynamic> _$SendRegistrationInvitationsCommandToJson(
   SendRegistrationInvitationsCommand instance,
 ) => <String, dynamic>{
+  'kind': ?instance.kind,
+  'complimentaryPlan': ?instance.complimentaryPlan,
+  'complimentaryUntil':
+      ?SendRegistrationInvitationsCommand._write_complimentaryUntil(
+        instance.complimentaryUntil,
+      ),
   'emails': ?instance.emails,
   'lifetimeInSeconds':
       ?SendRegistrationInvitationsCommand._write_lifetimeInSeconds(

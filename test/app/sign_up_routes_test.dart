@@ -12,9 +12,11 @@ import 'package:heimdall_ui/core/scope/scope_source.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/presentation/admin_sign_up_screen.dart';
+import 'package:heimdall_ui/features/auth/presentation/customer_sign_up_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
 import 'package:heimdall_ui/features/auth/presentation/sign_up_screen.dart';
 import 'package:heimdall_ui/features/home/presentation/home_screen.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -29,19 +31,30 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 const String _scopeId = '6f1d3a00-0000-0000-0000-0000000000aa';
 const String _code = 'ABCD-EFGH-JKMN-PQRS';
 
-/// The two sign-up pages, by route, with the scope each checks a code
-/// against: the calling application's for a scope's sign-up, none for
-/// Heimdall's.
-const List<(String, Type, String?)> _pages = <(String, Type, String?)>[
-  (signUpRoute, SignUpScreen, _scopeId),
-  (adminSignUpRoute, AdminSignUpScreen, null),
-];
+/// The three sign-up pages, by route, with the scope each checks a code
+/// against — the calling application's for a scope's sign-up, none for
+/// Heimdall's — and the kind of code it asks about, if it names one.
+const List<(String, Type, String?, InvitationKind?)> _pages =
+    <(String, Type, String?, InvitationKind?)>[
+      (signUpRoute, SignUpScreen, _scopeId, null),
+      (adminSignUpRoute, AdminSignUpScreen, null, null),
+      (
+        customerSignUpRoute,
+        CustomerSignUpScreen,
+        null,
+        InvitationKind.customer,
+      ),
+    ];
 
 /// UI-43, UI-44 through the application's own routes: the `code` each route
 /// hands its page, from the address or from what start-up took out of it.
 void main() {
   late InMemoryTokenStore store;
   late _MockAuthRepository repository;
+
+  setUpAll(() {
+    registerFallbackValue(InvitationKind.customer);
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -57,6 +70,7 @@ void main() {
       () => repository.checkInvitationCode(
         code: any(named: 'code'),
         scopeId: any(named: 'scopeId'),
+        kind: any(named: 'kind'),
       ),
     ).thenAnswer(
       (_) async =>
@@ -105,7 +119,7 @@ void main() {
       .controller!
       .text;
 
-  for (final (route, page, scopeId) in _pages) {
+  for (final (route, page, scopeId, kind) in _pages) {
     // Off the web nothing takes the code out of the address: the route hands
     // the page the one in its query.
     testWidgets(
@@ -122,7 +136,11 @@ void main() {
         expect(find.byType(page), findsOneWidget);
         expect(codeTyped(tester), _code);
         verify(
-          () => repository.checkInvitationCode(code: _code, scopeId: scopeId),
+          () => repository.checkInvitationCode(
+            code: _code,
+            scopeId: scopeId,
+            kind: kind,
+          ),
         ).called(1);
       },
     );

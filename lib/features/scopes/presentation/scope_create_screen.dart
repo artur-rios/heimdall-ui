@@ -93,6 +93,17 @@ class _ScopeCreateScreenState extends ConsumerState<ScopeCreateScreen> {
     );
   }
 
+  /// Whether a customer is creating the scope (FR-BI-04): it is billed to
+  /// their account and owned by them alone, so the form names no owners and
+  /// co-owners are invited from the scope afterwards.
+  bool get _forCustomer {
+    final session = ref.watch(sessionControllerProvider);
+
+    return session is Authenticated &&
+        session.principal.isScopeAdmin &&
+        session.principal.isCustomer;
+  }
+
   /// Applies [change] to the owner list, and lets an "owner required" error
   /// already on screen go as soon as it no longer applies.
   void _changeOwners(VoidCallback change) {
@@ -134,6 +145,7 @@ class _ScopeCreateScreenState extends ConsumerState<ScopeCreateScreen> {
     final state = ref.watch(scopeCreateControllerProvider);
     final sending = state is ScopeCreateSending;
     final me = _me;
+    final forCustomer = _forCustomer;
 
     // The new scope's detail is where the flow ends. Listening rather than
     // reacting in the build keeps the navigation out of a widget build.
@@ -168,8 +180,12 @@ class _ScopeCreateScreenState extends ConsumerState<ScopeCreateScreen> {
                   Text('Create a scope', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
-                    'A scope is one tenant. It needs a name and at least one '
-                    'owner — a Scope Admin, or you.',
+                    forCustomer
+                        ? 'A scope is one tenant, billed to your account. You '
+                              'will own it; invite co-owners from it once it '
+                              'exists.'
+                        : 'A scope is one tenant. It needs a name and at least '
+                              'one owner — a Scope Admin, or you.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 24),
@@ -199,69 +215,71 @@ class _ScopeCreateScreenState extends ConsumerState<ScopeCreateScreen> {
                     maxLines: 4,
                     decoration: const InputDecoration(labelText: 'Description'),
                   ),
-                  const SizedBox(height: 24),
-                  Text('Owners', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      OutlinedButton.icon(
-                        onPressed: sending ? null : _addOwner,
-                        icon: const Icon(Icons.person_add_alt),
-                        label: const Text('Add owner'),
-                      ),
-                      if (me != null &&
-                          !_owners.any((owner) => owner.id == me.id))
-                        OutlinedButton.icon(
-                          onPressed: sending
-                              ? null
-                              : () => _changeOwners(() => _owners.add(me)),
-                          icon: const Icon(Icons.how_to_reg_outlined),
-                          label: const Text('Add me'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FormField<List<PersonSummary>>(
-                    key: _ownersField,
-                    validator: (_) => _owners.isEmpty
-                        ? 'Add at least one owner — a Scope Admin, or '
-                              'yourself.'
-                        : null,
-                    builder: (field) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  if (!forCustomer) ...<Widget>[
+                    const SizedBox(height: 24),
+                    Text('Owners', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: <Widget>[
-                        if (_owners.isEmpty)
-                          Text(
-                            'No owners added yet.',
-                            style: theme.textTheme.bodySmall,
-                          )
-                        else
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: <Widget>[
-                              for (final owner in _owners)
-                                InputChip(
-                                  label: Text(owner.name),
-                                  deleteIcon: const Icon(Icons.close),
-                                  deleteButtonTooltipMessage: 'Remove owner',
-                                  onDeleted: sending
-                                      ? null
-                                      : () => _changeOwners(
-                                          () => _owners.remove(owner),
-                                        ),
-                                ),
-                            ],
+                        OutlinedButton.icon(
+                          onPressed: sending ? null : _addOwner,
+                          icon: const Icon(Icons.person_add_alt),
+                          label: const Text('Add owner'),
+                        ),
+                        if (me != null &&
+                            !_owners.any((owner) => owner.id == me.id))
+                          OutlinedButton.icon(
+                            onPressed: sending
+                                ? null
+                                : () => _changeOwners(() => _owners.add(me)),
+                            icon: const Icon(Icons.how_to_reg_outlined),
+                            label: const Text('Add me'),
                           ),
-                        if (field.errorText case final error?) ...<Widget>[
-                          const SizedBox(height: 8),
-                          FormRequirementError(error),
-                        ],
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    FormField<List<PersonSummary>>(
+                      key: _ownersField,
+                      validator: (_) => _owners.isEmpty
+                          ? 'Add at least one owner — a Scope Admin, or '
+                                'yourself.'
+                          : null,
+                      builder: (field) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          if (_owners.isEmpty)
+                            Text(
+                              'No owners added yet.',
+                              style: theme.textTheme.bodySmall,
+                            )
+                          else
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: <Widget>[
+                                for (final owner in _owners)
+                                  InputChip(
+                                    label: Text(owner.name),
+                                    deleteIcon: const Icon(Icons.close),
+                                    deleteButtonTooltipMessage: 'Remove owner',
+                                    onDeleted: sending
+                                        ? null
+                                        : () => _changeOwners(
+                                            () => _owners.remove(owner),
+                                          ),
+                                  ),
+                              ],
+                            ),
+                          if (field.errorText case final error?) ...<Widget>[
+                            const SizedBox(height: 8),
+                            FormRequirementError(error),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: sending ? null : _submit,

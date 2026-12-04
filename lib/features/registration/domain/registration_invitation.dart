@@ -38,6 +38,22 @@ final class HeimdallTarget extends InvitationTarget {
   String toString() => 'HeimdallTarget()';
 }
 
+/// What an invitation registers (FR-RI-25): a scope's invitations always
+/// register its users; Heimdall's register a System Admin or a customer, and
+/// must say which.
+enum InvitationKind {
+  scopeUser('scopeUser', 'Scope user'),
+  systemAdmin('systemAdmin', 'System Admin'),
+  customer('customer', 'Customer');
+
+  const InvitationKind(this.wire, this.label);
+
+  /// The name the API reads and writes.
+  final String wire;
+
+  final String label;
+}
+
 /// Where an invitation stands (FR-RG-10).
 enum InvitationStatus {
   pending('Pending'),
@@ -63,6 +79,9 @@ class RegistrationInvitation {
     this.usedAt,
     this.revokedAt,
     this.invitedByName,
+    this.kind,
+    this.complimentaryPlan,
+    this.complimentaryUntil,
   });
 
   final String id;
@@ -75,6 +94,15 @@ class RegistrationInvitation {
 
   /// Who sent it, or `null` when that person is gone.
   final String? invitedByName;
+
+  /// What it registers; `null` only if the API left it out.
+  final InvitationKind? kind;
+
+  /// The plan code a customer invitation grants free, if any.
+  final String? complimentaryPlan;
+
+  /// When that free plan ends; `null` for no end, or no free plan.
+  final DateTime? complimentaryUntil;
 }
 
 /// What became of one address in a send (FR-RG-09).

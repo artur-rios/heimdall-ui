@@ -13,6 +13,8 @@ import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../customer_accounts/domain/customer_account_repository.dart';
+import '../../customer_accounts/presentation/deletion_impact_view.dart';
 import '../../home/presentation/home_screen.dart';
 import '../domain/person.dart';
 import 'account_emails_card.dart';
@@ -433,6 +435,30 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       : null,
                   // AF-19e: a Scope Admin never sees the permanent deletion.
                   mayDeletePermanently: _maySeeHardDelete,
+                  // FR-BI-07: a System Admin is told the scopes a customer's
+                  // deletion takes. The preview is theirs alone, and a
+                  // Scope Admin deletes only users, who hold no account.
+                  details: _maySeeHardDelete
+                      ? () async => deletionConfirmDetails(
+                          await ref
+                              .read(customerAccountRepositoryProvider)
+                              .deletionImpact(personId: widget.personId),
+                          self: false,
+                        )
+                      : null,
+                  // UC-10's purge also takes the logically deleted billed
+                  // scopes they alone own, with every member.
+                  permanentDetails: _maySeeHardDelete
+                      ? () async => deletionConfirmDetails(
+                          await ref
+                              .read(customerAccountRepositoryProvider)
+                              .deletionImpact(
+                                personId: widget.personId,
+                                permanent: true,
+                              ),
+                          self: false,
+                        )
+                      : null,
                   onDelete: () => ref
                       .read(
                         personDetailControllerProvider(widget.personId)

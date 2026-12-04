@@ -75,9 +75,15 @@ class SendInvitationsController extends Notifier<SendInvitationsState>
   /// again and the form says why it is off. A `429` with a wait pauses
   /// sending for it (FR-UX-09). A call while one is in flight, or paused,
   /// sends nothing.
+  ///
+  /// A Heimdall invitation names its [kind]; a customer one may grant
+  /// [complimentaryPlan] free until [complimentaryUntil] (FR-RI-25).
   Future<void> send({
     required List<String> emails,
     required Duration lifetime,
+    InvitationKind? kind,
+    String? complimentaryPlan,
+    DateTime? complimentaryUntil,
   }) async {
     if (state.sending || state.paused) {
       return;
@@ -88,7 +94,14 @@ class SendInvitationsController extends Notifier<SendInvitationsState>
     final epoch = this.epoch;
     final result = await ref
         .read(registrationInvitationRepositoryProvider)
-        .send(arg, emails: emails, lifetime: lifetime);
+        .send(
+          arg,
+          emails: emails,
+          lifetime: lifetime,
+          kind: kind,
+          complimentaryPlan: complimentaryPlan,
+          complimentaryUntil: complimentaryUntil,
+        );
 
     // Reset since it was asked: the answer is an earlier build's.
     if (!isCurrent(epoch)) {

@@ -84,6 +84,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_scope);
     registerFallbackValue(Duration.zero);
+    registerFallbackValue(InvitationKind.customer);
+    registerFallbackValue(DateTime.utc(2026));
   });
 
   void scopeModeIs(RegistrationMode mode) {
@@ -107,6 +109,9 @@ void main() {
         any(),
         emails: any(named: 'emails'),
         lifetime: any(named: 'lifetime'),
+        kind: any(named: 'kind'),
+        complimentaryPlan: any(named: 'complimentaryPlan'),
+        complimentaryUntil: any(named: 'complimentaryUntil'),
       ),
     ).thenAnswer((_) async => result);
   }
@@ -116,6 +121,9 @@ void main() {
       any(),
       emails: any(named: 'emails'),
       lifetime: any(named: 'lifetime'),
+      kind: any(named: 'kind'),
+      complimentaryPlan: any(named: 'complimentaryPlan'),
+      complimentaryUntil: any(named: 'complimentaryUntil'),
     ),
   );
 
@@ -125,6 +133,7 @@ void main() {
     Size size = expandedWindow,
     ThemeData? theme,
     double? textScale,
+    List<String>? initialEmails,
   }) async {
     await pumpApp(
       tester,
@@ -152,8 +161,10 @@ void main() {
           ),
           GoRoute(
             path: '/system-settings/invitations',
-            builder: (context, state) =>
-                const InvitationsScreen(target: HeimdallTarget()),
+            builder: (context, state) => InvitationsScreen(
+              target: const HeimdallTarget(),
+              initialEmails: initialEmails,
+            ),
           ),
         ],
       ),
@@ -499,6 +510,9 @@ void main() {
         any(),
         emails: any(named: 'emails'),
         lifetime: any(named: 'lifetime'),
+        kind: any(named: 'kind'),
+        complimentaryPlan: any(named: 'complimentaryPlan'),
+        complimentaryUntil: any(named: 'complimentaryUntil'),
       ),
     ).thenAnswer((_) => answer.future);
     await pump(tester);
@@ -523,6 +537,9 @@ void main() {
         any(),
         emails: any(named: 'emails'),
         lifetime: any(named: 'lifetime'),
+        kind: any(named: 'kind'),
+        complimentaryPlan: any(named: 'complimentaryPlan'),
+        complimentaryUntil: any(named: 'complimentaryUntil'),
       ),
     ).called(1);
     expect(sendEnabled(tester), isTrue);
@@ -592,6 +609,9 @@ void main() {
         any(),
         emails: any(named: 'emails'),
         lifetime: any(named: 'lifetime'),
+        kind: any(named: 'kind'),
+        complimentaryPlan: any(named: 'complimentaryPlan'),
+        complimentaryUntil: any(named: 'complimentaryUntil'),
       ),
     ).called(1);
   });
@@ -703,6 +723,7 @@ void main() {
         const HeimdallTarget(),
         emails: <String>['ada@example.com'],
         lifetime: const Duration(days: 7),
+        kind: InvitationKind.customer,
       ),
     ).called(1);
   });
@@ -1179,6 +1200,158 @@ void main() {
       await tapSend(tester);
 
       // Then
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  // FR-RI-25: a Heimdall invitation always says what it registers; a
+  // customer is the common case, so it is chosen first.
+  testWidgets(
+    'GivenAHeimdallTarget_WhenSendingWithDefaults_ThenKindIsCustomer',
+    (tester) async {
+      // Given
+      heimdallModeIs(RegistrationMode.inviteOnly);
+      answerSendWith(
+        Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+      );
+      await pump(tester, target: const HeimdallTarget());
+      await enterAddresses(tester, 'ada@example.com');
+
+      // When
+      await tapSend(tester);
+
+      // Then
+      expect(find.byKey(const Key('sendInvitations.kind')), findsOneWidget);
+      verify(
+        () => repository.send(
+          const HeimdallTarget(),
+          emails: <String>['ada@example.com'],
+          lifetime: const Duration(days: 7),
+          kind: InvitationKind.customer,
+        ),
+      ).called(1);
+    },
+  );
+
+  testWidgets('GivenSystemAdminKind_ThenNoFreePlanIsOffered', (tester) async {
+    // Given
+    heimdallModeIs(RegistrationMode.inviteOnly);
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester, target: const HeimdallTarget());
+    expect(find.byKey(const Key('sendInvitations.freePlan')), findsOneWidget);
+
+    // When
+    await tester.tap(find.byKey(const Key('sendInvitations.kind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System Admin').last);
+    await tester.pumpAndSettle();
+    await enterAddresses(tester, 'ada@example.com');
+    await tapSend(tester);
+
+    // Then
+    expect(find.byKey(const Key('sendInvitations.freePlan')), findsNothing);
+    expect(find.text('Free until'), findsNothing);
+    verify(
+      () => repository.send(
+        const HeimdallTarget(),
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+        kind: InvitationKind.systemAdmin,
+      ),
+    ).called(1);
+  });
+
+  testWidgets('GivenGrowthUntilADate_WhenSent_ThenTheGrantIsPassed', (
+    tester,
+  ) async {
+    // Given
+    heimdallModeIs(RegistrationMode.inviteOnly);
+    answerSendWith(
+      Success<List<InvitationSendResult>>(<InvitationSendResult>[_sentToAda]),
+    );
+    await pump(tester, target: const HeimdallTarget());
+    await tester.tap(find.byKey(const Key('sendInvitations.freePlan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Growth').last);
+    await tester.pumpAndSettle();
+
+    // When — the picker's suggested date is accepted
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Free until'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await enterAddresses(tester, 'ada@example.com');
+    await tapSend(tester);
+
+    // Then
+    final captured = verify(
+      () => repository.send(
+        const HeimdallTarget(),
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+        kind: InvitationKind.customer,
+        complimentaryPlan: 'growth',
+        complimentaryUntil: captureAny(named: 'complimentaryUntil'),
+      ),
+    ).captured;
+    final until = captured.single as DateTime;
+    expect(until.isAfter(DateTime.now()), isTrue);
+  });
+
+  testWidgets('GivenAScopeTarget_ThenNoKindIsOffered', (tester) async {
+    // Given
+    scopeModeIs(RegistrationMode.inviteOnly);
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.byKey(const Key('sendInvitations.kind')), findsNothing);
+    expect(find.byKey(const Key('sendInvitations.freePlan')), findsNothing);
+  });
+
+  testWidgets('GivenInitialEmails_WhenOpened_ThenTheAddressesAreFilled', (
+    tester,
+  ) async {
+    // Given
+    heimdallModeIs(RegistrationMode.inviteOnly);
+
+    // When
+    await pump(
+      tester,
+      target: const HeimdallTarget(),
+      initialEmails: <String>['ada@example.com', 'grace@example.com'],
+    );
+
+    // Then
+    expect(find.text('ada@example.com\ngrace@example.com'), findsOneWidget);
+  });
+
+  testWidgets(
+    'GivenAFreePlanAndLargeText_WhenShownCompact_ThenNothingOverflows',
+    (tester) async {
+      // Given
+      heimdallModeIs(RegistrationMode.inviteOnly);
+      await pump(
+        tester,
+        target: const HeimdallTarget(),
+        size: compactWindow,
+        textScale: 2,
+      );
+
+      // When
+      await tester.ensureVisible(
+        find.byKey(const Key('sendInvitations.freePlan')),
+      );
+      await tester.tap(find.byKey(const Key('sendInvitations.freePlan')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scale').last);
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.widgetWithText(OutlinedButton, 'Free until'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

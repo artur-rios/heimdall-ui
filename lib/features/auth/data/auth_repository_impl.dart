@@ -4,6 +4,7 @@ import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import '../../../core/storage/token_store.dart';
 import '../../registration/data/registration_mode_wire.dart';
+import '../../registration/domain/registration_invitation.dart';
 import '../../registration/domain/registration_mode.dart';
 import '../domain/auth_repository.dart';
 import '../domain/two_factor.dart';
@@ -304,13 +305,41 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> registerCustomer({
+    required String name,
+    required String email,
+    required String password,
+    required String invitationCode,
+  }) async {
+    try {
+      final response = await _client.authRegisterCustomer(
+        body: RegisterCustomerCommand(
+          name: name,
+          email: email,
+          password: password,
+          invitationCode: invitationCode,
+        ),
+      );
+
+      return _outcome(response.success, response.errors);
+    } catch (error, stackTrace) {
+      return FailureResult<void>(failureFromRequest(error, stackTrace));
+    }
+  }
+
+  @override
   Future<Result<InvitationCodeCheck>> checkInvitationCode({
     required String code,
     String? scopeId,
+    InvitationKind? kind,
   }) async {
     try {
       final response = await _client.authCheckInvitationCode(
-        body: CheckInvitationCodeRequest(code: code, scopeId: scopeId),
+        body: CheckInvitationCodeRequest(
+          code: code,
+          scopeId: scopeId,
+          kind: kind?.wire,
+        ),
       );
 
       if (response.success != true) {

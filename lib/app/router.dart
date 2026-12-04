@@ -13,6 +13,7 @@ import '../features/applications/presentation/pending_secret.dart';
 import '../features/audit_log/presentation/audit_log_screen.dart';
 import '../features/auth/domain/session.dart';
 import '../features/auth/presentation/admin_sign_up_screen.dart';
+import '../features/auth/presentation/customer_sign_up_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/password_recovery_screen.dart';
 import '../features/auth/presentation/password_reset_screen.dart';
@@ -20,6 +21,8 @@ import '../features/auth/presentation/session_controller.dart';
 import '../features/auth/presentation/sign_up_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
+import '../features/customer_accounts/presentation/billing_screen.dart';
+import '../features/customer_accounts/presentation/customer_accounts_screen.dart';
 import '../features/data_rights/presentation/restricted_session_screen.dart';
 import '../features/erasure_requests/presentation/erasure_request_list_screen.dart';
 import '../features/google_users/presentation/google_user_detail_screen.dart';
@@ -76,6 +79,7 @@ const Set<String> publicRoutes = <String>{
   '/about',
   signUpRoute,
   adminSignUpRoute,
+  customerSignUpRoute,
   welcomeRoute,
   '/waiting-list/confirm',
   '/waiting-list/leave',
@@ -99,15 +103,25 @@ const String signUpRoute = '/sign-up';
 /// administrator account.
 const String adminSignUpRoute = '/admin-sign-up';
 
+/// UI-47 — where a person invited as a customer creates their account.
+const String customerSignUpRoute = '/customer-sign-up';
+
 /// The one screen a restricted session (UI-30) is given.
 const String restrictedRoute = '/restricted';
 
 /// What a restricted session may reach besides [restrictedRoute]: the public
 /// pages that are of use to a signed-in person. The privacy notice is the one
-/// that matters here — it says what the rights on that screen are.
+/// that matters most — it says what the rights on that screen are. The
+/// waiting-list pages are opened from an email, in whatever browser holds the
+/// session; the public page and its legal texts are for anyone.
 const Set<String> _restrictedSessionPublicRoutes = <String>{
   '/privacy',
   '/about',
+  welcomeRoute,
+  termsRoute,
+  refundsRoute,
+  '/waiting-list/confirm',
+  '/waiting-list/leave',
 };
 
 /// Decides where a caller in [session] asking for [location] should end up, or
@@ -175,7 +189,11 @@ String? redirectFor({
     Authenticated() when path == '/login' || path == '/login/two-factor' =>
       _returnTo(uri.queryParameters['from']),
     // Whoever is signed in has an account already.
-    Authenticated() when path == signUpRoute || path == adminSignUpRoute => '/',
+    Authenticated()
+        when path == signUpRoute ||
+            path == adminSignUpRoute ||
+            path == customerSignUpRoute =>
+      '/',
     // AF-07d: a screen this role is not offered answers plainly. Sending them
     // home instead would be the redirect loop the flow rules out, and would
     // also lie about why they did not arrive.
@@ -286,6 +304,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
               ref.read(entryLinkProvider).invitationCode,
         ),
       ),
+      GoRoute(
+        path: customerSignUpRoute,
+        // FR-RG-16: as on `/sign-up`.
+        builder: (context, state) => CustomerSignUpScreen(
+          initialCode:
+              state.uri.queryParameters['code'] ??
+              ref.read(entryLinkProvider).invitationCode,
+        ),
+      ),
       GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
       GoRoute(
         path: welcomeRoute,
@@ -335,6 +362,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // screens under the scope's, so the pages below a screen are the ones it
       // was opened from. A system or browser Back then returns to them, and a
       // deep link arrives with them already underneath.
+      GoRoute(
+        path: '/billing',
+        builder: (context, state) => const BillingScreen(),
+      ),
       GoRoute(
         path: '/scopes',
         builder: (context, state) => const ScopeListScreen(),
@@ -488,13 +519,24 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         routes: <RouteBase>[
           GoRoute(
             path: 'invitations',
-            builder: (context, state) =>
-                const InvitationsScreen(target: HeimdallTarget()),
+            // UI-46: the waiting list hands the addresses chosen to invite.
+            builder: (context, state) => InvitationsScreen(
+              target: const HeimdallTarget(),
+              initialEmails: switch (state.extra) {
+                final List<String> emails => emails,
+                _ => null,
+              },
+            ),
           ),
           // UI-46.
           GoRoute(
             path: 'waiting-list',
             builder: (context, state) => const WaitingListScreen(),
+          ),
+          // UI-50.
+          GoRoute(
+            path: 'customer-accounts',
+            builder: (context, state) => const CustomerAccountsScreen(),
           ),
         ],
       ),

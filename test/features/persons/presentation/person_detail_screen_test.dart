@@ -7,6 +7,8 @@ import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/auth/domain/session.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/persons/domain/person.dart';
 import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
 import 'package:heimdall_ui/features/persons/presentation/person_detail_screen.dart';
@@ -20,6 +22,9 @@ import '../../../support/jwt.dart';
 import '../../../support/pump_app.dart';
 
 class _MockPersonRepository extends Mock implements PersonRepository {}
+
+class _MockCustomerAccountRepository extends Mock
+    implements CustomerAccountRepository {}
 
 const _ada = Person(
   id: 'person-1',
@@ -61,6 +66,7 @@ const Size _expanded = Size(1400, 900);
 
 void main() {
   late _MockPersonRepository repository;
+  late _MockCustomerAccountRepository accounts;
   late InMemoryTokenStore store;
   late GoRouter router;
 
@@ -116,6 +122,7 @@ void main() {
       token: testToken(testJwt(sub: signedInAs, role: role)),
       overrides: <Override>[
         personRepositoryProvider.overrideWithValue(repository),
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
       ],
     );
   }
@@ -160,6 +167,13 @@ void main() {
   }
 
   setUp(() {
+    accounts = _MockCustomerAccountRepository();
+    when(
+      () => accounts.deletionImpact(
+        personId: any(named: 'personId'),
+        permanent: any(named: 'permanent'),
+      ),
+    ).thenAnswer((_) async => const Success<DeletionImpact>(DeletionImpact()));
     SharedPreferences.setMockInitialValues(<String, Object>{});
     repository = _MockPersonRepository();
     store = InMemoryTokenStore();
@@ -1197,4 +1211,121 @@ void main() {
     expect(find.text('Discard your changes?'), findsNothing);
     expect(find.text('listing'), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenACustomer_WhenTheirDeletionIsConfirmed_ThenWhatGoesIsListed',
+    (tester) async {
+      // Given
+      when(() => accounts.deletionImpact(personId: 'person-1')).thenAnswer(
+        (_) async => const Success<DeletionImpact>(
+          DeletionImpact(
+            deleted: <ScopeImpact>[
+              ScopeImpact(id: 's1', name: 'Acme', users: 3, applications: 1),
+            ],
+            frozen: <ScopeImpact>[
+              ScopeImpact(
+                id: 's2',
+                name: 'Globex',
+                users: 4,
+                applications: 0,
+                otherOwners: <String>['Grace Hopper'],
+              ),
+            ],
+          ),
+        ),
+      );
+      answerGetWith(const Success<Person>(_ada));
+      await pump(tester);
+
+      // When
+      await tapAfterScrolling(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Delete person'),
+      );
+
+      // Then
+      expect(find.text('Delete Ada?'), findsOneWidget);
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.textContaining('Grace Hopper'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenABlockingScope_WhenErasingPermanently_ThenItCannotBeConfirmed',
+    (tester) async {
+      // Given
+      when(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).thenAnswer(
+        (_) async => const Success<DeletionImpact>(
+          DeletionImpact(
+            blocking: <ScopeImpact>[
+              ScopeImpact(id: 's3', name: 'Initech', users: 1, applications: 0),
+            ],
+          ),
+        ),
+      );
+      answerGetWith(const Success<Person>(_ada));
+      await pump(tester);
+
+      // When
+      await tapAfterScrolling(
+        tester,
+        find.widgetWithText(FilledButton, 'Delete permanently'),
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        _ada.email,
+      );
+      await tester.pump();
+
+      // Then
+      expect(find.text('Initech'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Delete permanently').last,
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+
+  // UC-10's purge takes more than a logical deletion: the dialog reads its own
+  // preview.
+  testWidgets(
+    'GivenACustomer_WhenErasingPermanently_ThenThePermanentImpactIsRead',
+    (tester) async {
+      // Given
+      when(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).thenAnswer(
+        (_) async => const Success<DeletionImpact>(
+          DeletionImpact(
+            deleted: <ScopeImpact>[
+              ScopeImpact(id: 's4', name: 'Hooli', users: 7, applications: 0),
+            ],
+          ),
+        ),
+      );
+      answerGetWith(const Success<Person>(_ada));
+      await pump(tester);
+
+      // When
+      await tapAfterScrolling(
+        tester,
+        find.widgetWithText(FilledButton, 'Delete permanently'),
+      );
+
+      // Then
+      expect(find.text('Hooli'), findsOneWidget);
+      verify(
+        () => accounts.deletionImpact(personId: 'person-1', permanent: true),
+      ).called(1);
+    },
+  );
 }

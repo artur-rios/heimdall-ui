@@ -22,6 +22,8 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
       'registrationInvitationUrl',
       'isDeleted',
       'ownerIds',
+      'customerAccountId',
+      'customerAccountFrozen',
       'createdAt',
       'updatedAt',
     ],
@@ -30,6 +32,7 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
       'googleSignInEnabled',
       'registrationMode',
       'isDeleted',
+      'customerAccountFrozen',
       'createdAt',
       'updatedAt',
     ],
@@ -53,6 +56,8 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
+    customerAccountId: json['customerAccountId'] as String?,
+    customerAccountFrozen: json['customerAccountFrozen'] as bool?,
     createdAt: ScopeOutput$Request._read_createdAt(json['createdAt']),
     updatedAt: ScopeOutput$Request._read_updatedAt(json['updatedAt']),
   );
@@ -77,6 +82,8 @@ Map<String, dynamic> _$ScopeOutput$RequestToJson(
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
   'isDeleted': ?instance.isDeleted,
   'ownerIds': ?instance.ownerIds,
+  'customerAccountId': ?instance.customerAccountId,
+  'customerAccountFrozen': ?instance.customerAccountFrozen,
   'createdAt': ?ScopeOutput$Request._write_createdAt(instance.createdAt),
   'updatedAt': ?ScopeOutput$Request._write_updatedAt(instance.updatedAt),
 };

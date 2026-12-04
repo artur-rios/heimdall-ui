@@ -107,6 +107,30 @@ void main() {
       },
     );
 
+    test('GivenACustomerKindAndAFreePlan_WhenSent_ThenTheyTravel', () async {
+      // Given
+      final repository = repositoryAnswering(sent(<Map<String, dynamic>>[]));
+
+      // When
+      await repository.send(
+        const HeimdallTarget(),
+        emails: <String>['ada@example.com'],
+        lifetime: const Duration(days: 7),
+        kind: InvitationKind.customer,
+        complimentaryPlan: 'growth',
+        complimentaryUntil: DateTime.utc(2027, 1, 31),
+      );
+
+      // Then
+      expect(adapter.requests.single, <String, dynamic>{
+        'kind': 'customer',
+        'complimentaryPlan': 'growth',
+        'complimentaryUntil': '2027-01-31T00:00:00.000Z',
+        'emails': <String>['ada@example.com'],
+        'lifetimeInSeconds': 604800,
+      });
+    });
+
     test('GivenAScope_WhenSent_ThenTheScopesEndpointIsAddressed', () async {
       // Given
       final repository = repositoryAnswering(sent(<Map<String, dynamic>>[]));
@@ -391,6 +415,45 @@ void main() {
       expect(item.usedAt, DateTime.utc(2026, 11, 2, 10));
       expect(item.revokedAt, isNull);
       expect(item.invitedByName, 'Grace Hopper');
+    });
+
+    test(
+      'GivenACustomerInvitation_WhenListed_ThenItsKindAndFreePlanAreMapped',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          listed(<Map<String, dynamic>>[
+            <String, dynamic>{
+              ...invitation,
+              'kind': 'Customer',
+              'complimentaryPlan': 'growth',
+              'complimentaryUntil': '2027-01-31T00:00:00Z',
+            },
+          ]),
+        );
+
+        // When
+        final result = await repository.list(const HeimdallTarget());
+
+        // Then
+        final item = result.valueOrNull!.items.single;
+        expect(item.kind, InvitationKind.customer);
+        expect(item.complimentaryPlan, 'growth');
+        expect(item.complimentaryUntil, DateTime.utc(2027, 1, 31));
+      },
+    );
+
+    test('GivenEachKind_WhenWritten_ThenItIsTheApisNameAndLabelled', () {
+      expect(InvitationKind.values.map((kind) => kind.wire), <String>[
+        'scopeUser',
+        'systemAdmin',
+        'customer',
+      ]);
+      expect(InvitationKind.values.map((kind) => kind.label), <String>[
+        'Scope user',
+        'System Admin',
+        'Customer',
+      ]);
     });
 
     test('GivenEachStatus_WhenLabelled_ThenTheLabelIsItsName', () {

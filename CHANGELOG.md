@@ -7,6 +7,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-04
+
+### Upgrading from 3.x to 4.0
+
+- **Requires heimdall-api 8.0.0 or later; release them together.** The invitation form sends the kind that API
+  requires, and the customer screens read its new routes; this release is not meant to run against 7.x. Set its `HEIMDALL_CUSTOMER_INVITATION_URL` to
+  this application's `/customer-sign-up` (for example `https://heimdall.example.com/customer-sign-up`). The bundled
+  privacy notice is its version 1.5.
+
+### Added
+
+- UI-47, `/customer-sign-up`: a customer invited by a System Admin creates their account with the code from the
+  email.
+- UI-48, **Billing**: a customer sees their plan, its status, a free plan's last day, and their scopes and users
+  against the plan's limits. It has no actions until billing through Paddle.
+- A customer creates their own scopes, billed to their account and owned by them alone, and renames or deletes the
+  ones their account pays for.
+- UI-50, **Customer accounts** under System settings: System Admins list the accounts by status, grant or end a
+  free plan, and open an account for an existing Scope Admin.
+- Deleting or erasing a person first shows what goes with them: the billed scopes deleted, those of their own
+  account left without a paying account and who still owns them, and the scopes that block it. Those keep a
+  System Admin's deletion from being confirmed; an erasure request is still sent, and the preview says it waits
+  for another owner. A permanent deletion's preview also names the deleted scopes and members its purge removes.
+  The erasure request's button names the scopes it erases.
+- A System Admin moves a scope whose paying account is frozen — its holder gone, logically deleted or suspended
+  for erasure — to an owner's account, from the scope's page.
+- A customer's new scope offers its Pending registrations and Invitations at once, without signing in again.
+
+### Changed
+
+- Heimdall's invitations ask whether they invite a customer or a System Admin, and may give a customer a free
+  plan until a date; the list shows each invitation's kind and free plan.
+- The waiting list invites the selected entries: Heimdall's invitation form opens with their addresses. It shows
+  when each entry was invited and can list only those not invited yet.
+
+### Fixed
+
+- A free plan's last day shows its year on Billing and the invitation screens.
+- A browser holding a restricted session (UI-30) now opens the waiting-list confirm and leave links, the public page,
+  the terms of service and the refund policy, instead of being sent to the restricted session screen.
+
 ## [3.2.0] - 2026-12-04
 
 ### Changed
@@ -670,7 +711,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...v4.0.0
 [3.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v2.0.0...v3.0.0

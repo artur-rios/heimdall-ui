@@ -108,6 +108,7 @@ Principal principalFromToken(AuthToken token) {
     emailVerified: token.emailVerified,
     subjectRightsOnly:
         token.processingRestricted || _isTrue(payload['subjectRightsOnly']),
+    isCustomer: _isTrue(payload['customerAccount']),
   );
 }
 

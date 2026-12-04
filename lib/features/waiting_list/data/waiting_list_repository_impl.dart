@@ -40,10 +40,12 @@ class ApiWaitingListRepository implements WaitingListRepository {
     required int page,
     required int pageSize,
     bool confirmed = true,
+    bool? invited,
   }) async {
     try {
       final response = await _client.waitingListList(
         confirmed: confirmed,
+        invited: invited,
         pageNumber: page,
         pageSize: pageSize,
       );
@@ -141,4 +143,5 @@ WaitingListEntry _entryFrom(api.WaitingListEntryOutput output) =>
           output.joinedAt ??
           (throw const FormatException('Waiting-list entry without joinedAt')),
       confirmedAt: output.confirmedAt,
+      invitedAt: output.invitedAt,
     );

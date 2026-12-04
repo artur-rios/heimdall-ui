@@ -15,12 +15,14 @@ import '../domain/waiting_list_entry.dart';
 import 'waiting_list_controller.dart';
 
 /// UI-46 — the waiting list, for System Admins: confirmed or unconfirmed
-/// entries, oldest first, and a selection of them removed at once. Inviting
-/// from the list comes with customer accounts.
+/// entries, oldest first, optionally only those not invited yet; a selection
+/// of them is removed at once, or invited as customers from Heimdall's send
+/// form, which opens with their addresses.
 class WaitingListScreen extends ConsumerStatefulWidget {
   const WaitingListScreen({super.key});
 
   static const Key removeKey = Key('waitingList.remove');
+  static const Key inviteKey = Key('waitingList.invite');
 
   /// The checkbox that selects the entry [id].
   static Key selectKey(String id) => Key('waitingList.select.$id');
@@ -109,6 +111,32 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen> {
                         : (_) =>
                               _then(() => _controller.setConfirmed(confirmed)),
                   ),
+                FilterChip(
+                  label: const Text('Not invited yet'),
+                  selected: state.query.invited == false,
+                  onSelected: busy
+                      ? null
+                      : (only) => _then(
+                          () => _controller.setInvited(only ? false : null),
+                        ),
+                ),
+                FilledButton.tonalIcon(
+                  key: WaitingListScreen.inviteKey,
+                  icon: const Icon(Icons.forward_to_inbox_outlined),
+                  label: Text(
+                    picked.isEmpty
+                        ? 'Invite selected'
+                        : 'Invite selected (${picked.length})',
+                  ),
+                  onPressed: busy || picked.isEmpty
+                      ? null
+                      : () => context.go(
+                          '/system-settings/invitations',
+                          extra: <String>[
+                            for (final entry in picked) entry.email,
+                          ],
+                        ),
+                ),
                 FilledButton.icon(
                   key: WaitingListScreen.removeKey,
                   icon: const Icon(Icons.delete_outline),
@@ -207,6 +235,14 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen> {
         entry.confirmedAt == null
             ? '—'
             : formatDateTime(context, entry.confirmedAt!),
+      ),
+    ),
+    CollectionColumn<WaitingListEntry>(
+      label: 'Invited',
+      cell: (entry) => Text(
+        entry.invitedAt == null
+            ? '—'
+            : formatDateTime(context, entry.invitedAt!),
       ),
     ),
   ];

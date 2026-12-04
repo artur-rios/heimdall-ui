@@ -62,6 +62,7 @@ void main() {
     WidgetTester tester, {
     Size size = _expanded,
     ThemeData? theme,
+    String? jwt,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/new',
@@ -92,7 +93,7 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt()),
+      token: testToken(jwt ?? testJwt()),
       overrides: <Override>[
         scopeRepositoryProvider.overrideWithValue(repository),
         personRepositoryProvider.overrideWithValue(persons),
@@ -515,6 +516,77 @@ void main() {
   });
 
   // AF-11d — leaving a modified form asks first.
+  // FR-BI-04: a customer owns their new scope alone; co-owners are invited
+  // from it afterwards.
+  testWidgets(
+    'GivenACustomer_WhenCreating_ThenNoOwnerPickerAndOwnerIdsAreEmpty',
+    (tester) async {
+      // Given
+      answerCreateWith(const Success<Scope>(_created));
+      await pump(
+        tester,
+        jwt: testJwt(
+          role: 2,
+          extra: <String, Object?>{'customerAccount': 'true'},
+        ),
+      );
+
+      // When
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Shop',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create scope'));
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.text('Add owner'), findsNothing);
+      expect(find.text('Add me'), findsNothing);
+      expect(find.text(_ownerRequired), findsNothing);
+      verify(
+        () => repository.create(
+          name: 'Shop',
+          description: '',
+          ownerIds: const <String>[],
+        ),
+      ).called(1);
+    },
+  );
+
+  testWidgets(
+    'GivenTheScopeLimitIsReached_WhenCreating_ThenTheMessageIsShown',
+    (tester) async {
+      // Given
+      answerCreateWith(
+        const FailureResult<Scope>(
+          Failure(
+            kind: FailureKind.forbidden,
+            errors: <String>["Your plan's scope limit is reached."],
+          ),
+        ),
+      );
+      await pump(
+        tester,
+        jwt: testJwt(
+          role: 2,
+          extra: <String, Object?>{'customerAccount': 'true'},
+        ),
+      );
+
+      // When
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Shop',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create scope'));
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.text("Your plan's scope limit is reached."), findsOneWidget);
+      expect(find.text('Shop'), findsOneWidget);
+    },
+  );
+
   testWidgets('GivenAModifiedForm_WhenCancelled_ThenConfirmationIsAsked', (
     tester,
   ) async {

@@ -140,6 +140,20 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
                   onTap: () => context.go('/system-settings/waiting-list'),
                 ),
               ),
+              // UI-50: the customers' accounts, their plans and free grants.
+              const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.receipt_long),
+                  title: const Text('Customer accounts'),
+                  subtitle: const Text(
+                    "Each customer's plan and usage; free plans granted or "
+                    'ended, and accounts opened for Scope Admins.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/system-settings/customer-accounts'),
+                ),
+              ),
             ],
           ),
         ),

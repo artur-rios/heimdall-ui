@@ -11,6 +11,9 @@ part 'send_registration_invitations_command.g.dart';
 )
 class SendRegistrationInvitationsCommand {
   const SendRegistrationInvitationsCommand({
+    this.kind,
+    this.complimentaryPlan,
+    this.complimentaryUntil,
     this.emails,
     this.lifetimeInSeconds,
   });
@@ -18,6 +21,19 @@ class SendRegistrationInvitationsCommand {
   factory SendRegistrationInvitationsCommand.fromJson(
     Map<String, Object?> json,
   ) => _$SendRegistrationInvitationsCommandFromJson(json);
+
+  @JsonKey(includeIfNull: false)
+  final String? kind;
+
+  @JsonKey(includeIfNull: false)
+  final String? complimentaryPlan;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: SendRegistrationInvitationsCommand._read_complimentaryUntil,
+    toJson: SendRegistrationInvitationsCommand._write_complimentaryUntil,
+  )
+  final DateTime? complimentaryUntil;
 
   @JsonKey(includeIfNull: false)
   final List<String>? emails;
@@ -28,6 +44,12 @@ class SendRegistrationInvitationsCommand {
     toJson: SendRegistrationInvitationsCommand._write_lifetimeInSeconds,
   )
   final int? lifetimeInSeconds;
+
+  static DateTime? _read_complimentaryUntil(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_complimentaryUntil(DateTime? value) =>
+      value?.toUtc().toIso8601String();
 
   static int? _read_lifetimeInSeconds(Object? value) => value as int?;
 

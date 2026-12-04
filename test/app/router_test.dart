@@ -301,26 +301,38 @@ void main() {
     expect(redirect, '/not-available');
   });
 
-  test(
-    'GivenScopeAdmin_WhenVisitingCreateScope_ThenRedirectsToNotAvailable',
-    () {
-      // Given
-      final session = Authenticated(
-        token: testToken('jwt'),
-        principal: const Principal(
-          id: 'id',
-          email: 'a@b.c',
-          role: Role.scopeAdmin,
-        ),
-      );
+  // FR-BI-04: a customer, a Scope Admin, creates their own scopes.
+  test('GivenScopeAdmin_WhenVisitingCreateScope_ThenNoRedirect', () {
+    // Given
+    final session = Authenticated(
+      token: testToken('jwt'),
+      principal: const Principal(
+        id: 'id',
+        email: 'a@b.c',
+        role: Role.scopeAdmin,
+      ),
+    );
 
-      // When
-      final redirect = redirectFor(session: session, location: '/scopes/new');
+    // When
+    final redirect = redirectFor(session: session, location: '/scopes/new');
 
-      // Then
-      expect(redirect, '/not-available');
-    },
-  );
+    // Then
+    expect(redirect, isNull);
+  });
+
+  test('GivenUser_WhenVisitingCreateScope_ThenRedirectsToNotAvailable', () {
+    // Given
+    final session = Authenticated(
+      token: testToken('jwt'),
+      principal: const Principal(id: 'id', email: 'a@b.c', role: Role.user),
+    );
+
+    // When
+    final redirect = redirectFor(session: session, location: '/scopes/new');
+
+    // Then
+    expect(redirect, '/not-available');
+  });
 
   // AF-07d — and the refusal screen must be reachable, or it is the redirect
   // loop the flow rules out.
@@ -482,6 +494,28 @@ void main() {
 
     // Then
     expect(redirect, isNull);
+  });
+
+  // UI-30 — a waiting-list email opened in a browser that holds a restricted
+  // session must still reach its page, and the public page and the legal
+  // texts it links to are for anyone.
+  test('GivenARestrictedSession_WhenVisitingAPublicPage_ThenNoRedirect', () {
+    for (final location in <String>[
+      welcomeRoute,
+      termsRoute,
+      refundsRoute,
+      '/waiting-list/confirm?token=abc',
+      '/waiting-list/leave?token=abc',
+    ]) {
+      // Given
+      final session = restricted();
+
+      // When
+      final redirect = redirectFor(session: session, location: location);
+
+      // Then
+      expect(redirect, isNull, reason: location);
+    }
   });
 
   // UI-30 — the privacy notice says what the rights on that screen are.
@@ -724,6 +758,41 @@ void main() {
     // Then
     expect(redirect, isNull);
     expect(publicRoutes, contains(adminSignUpRoute));
+  });
+
+  // UI-47 — as UI-44: the visitor signing up has no account yet.
+  test('GivenUnauthenticated_WhenVisitingCustomerSignUp_ThenNoRedirect', () {
+    // Given
+    const session = Unauthenticated();
+
+    // When
+    final redirect = redirectFor(
+      session: session,
+      location: '/customer-sign-up?code=ABCD',
+    );
+
+    // Then
+    expect(redirect, isNull);
+    expect(publicRoutes, contains(customerSignUpRoute));
+  });
+
+  test('GivenAnyRole_WhenVisitingCustomerSignUp_ThenRedirectsHome', () {
+    for (final role in Role.values) {
+      // Given
+      final session = Authenticated(
+        token: testToken('jwt'),
+        principal: Principal(id: 'id', email: 'a@b.c', role: role),
+      );
+
+      // When
+      final redirect = redirectFor(
+        session: session,
+        location: '/customer-sign-up?code=ABCD',
+      );
+
+      // Then
+      expect(redirect, '/', reason: role.name);
+    }
   });
 
   test('GivenAnyRole_WhenVisitingAdminSignUp_ThenRedirectsHome', () {

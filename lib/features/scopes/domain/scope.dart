@@ -20,6 +20,8 @@ class Scope {
     this.privacyNoticeUri,
     this.isDeleted = false,
     this.ownerIds = const <String>[],
+    this.customerAccountId,
+    this.customerAccountFrozen = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -68,6 +70,15 @@ class Scope {
   final bool isDeleted;
 
   final List<String> ownerIds;
+
+  /// The customer account that pays for the scope (FR-BI-04); `null` for an
+  /// unbilled one.
+  final String? customerAccountId;
+
+  /// Whether that account is frozen — its holder gone, logically deleted or
+  /// suspended for erasure — which leaves the scope taking no new users until
+  /// a System Admin moves it to an owner's account (UC-82).
+  final bool customerAccountFrozen;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
