@@ -14,6 +14,8 @@ import '../../auth/domain/google_sign_in_gateway.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/google_button.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../customer_accounts/domain/customer_account_repository.dart';
+import '../../customer_accounts/presentation/deletion_impact_view.dart';
 import '../domain/data_rights.dart';
 import 'restricted_session_controller.dart';
 
@@ -317,10 +319,26 @@ class _ErasureCard extends ConsumerWidget {
   ) async {
     final controller = ref.read(restrictedSessionControllerProvider.notifier);
 
+    // The owner's ruling 4: the person is told every scope their erasure
+    // takes, or keeps frozen, before they confirm it (FR-BI-07).
+    final impact = await ref
+        .read(customerAccountRepositoryProvider)
+        .deletionImpact();
+
+    if (!context.mounted) {
+      return;
+    }
+
+    final details = deletionConfirmDetails(impact, self: true);
+    final deletedScopes = impact.valueOrNull?.deleted.length ?? 0;
+
     if (!viaGoogle) {
       final password = await showDialog<String>(
         context: context,
-        builder: (context) => const _PasswordErasureDialog(),
+        builder: (context) => _PasswordErasureDialog(
+          details: details,
+          deletedScopes: deletedScopes,
+        ),
       );
 
       if (password != null) {
@@ -335,7 +353,7 @@ class _ErasureCard extends ConsumerWidget {
       // gateway's stream rather than from a call.
       final idToken = await showDialog<String>(
         context: context,
-        builder: (context) => const _GoogleErasureDialog(),
+        builder: (context) => _GoogleErasureDialog(details: details),
       );
 
       if (idToken != null) {
@@ -355,6 +373,7 @@ class _ErasureCard extends ConsumerWidget {
       message: _erasureWarning,
       confirmLabel: 'Confirm with Google',
       destructive: true,
+      details: details,
     );
 
     if (confirmed) {
@@ -369,7 +388,16 @@ const String _erasureWarning =
 
 /// Asks for the password that confirms an erasure request.
 class _PasswordErasureDialog extends StatefulWidget {
-  const _PasswordErasureDialog();
+  const _PasswordErasureDialog({
+    required this.details,
+    required this.deletedScopes,
+  });
+
+  /// What else the erasure takes, when it takes anything.
+  final ConfirmDetails? details;
+
+  /// How many scopes go with the account, named on the confirm button.
+  final int deletedScopes;
 
   @override
   State<_PasswordErasureDialog> createState() => _PasswordErasureDialogState();
@@ -384,8 +412,10 @@ class _PasswordErasureDialogState extends State<_PasswordErasureDialog> {
     super.dispose();
   }
 
+  bool get _blocked => widget.details?.blocksConfirm ?? false;
+
   void _submit() {
-    if (_password.text.isNotEmpty) {
+    if (_password.text.isNotEmpty && !_blocked) {
       Navigator.of(context).pop(_password.text);
     }
   }
@@ -401,6 +431,10 @@ class _PasswordErasureDialogState extends State<_PasswordErasureDialog> {
       children: <Widget>[
         const Text(_erasureWarning),
         const SizedBox(height: 16),
+        if (widget.details case final details?) ...<Widget>[
+          details.content,
+          const SizedBox(height: 16),
+        ],
         TextField(
           controller: _password,
           autofocus: true,
@@ -418,8 +452,12 @@ class _PasswordErasureDialogState extends State<_PasswordErasureDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: _password.text.isEmpty ? null : _submit,
-        child: const Text('Request erasure'),
+        onPressed: _password.text.isEmpty || _blocked ? null : _submit,
+        child: Text(switch (widget.deletedScopes) {
+          0 => 'Request erasure',
+          1 => 'Erase my account and 1 scope',
+          final count => 'Erase my account and $count scopes',
+        }),
       ),
     ],
   );
@@ -427,7 +465,11 @@ class _PasswordErasureDialogState extends State<_PasswordErasureDialog> {
 
 /// Confirms an erasure request with Google's own button, on the web.
 class _GoogleErasureDialog extends ConsumerStatefulWidget {
-  const _GoogleErasureDialog();
+  const _GoogleErasureDialog({required this.details});
+
+  /// What else the erasure takes, when it takes anything. When it blocks the
+  /// erasure, Google's button is not offered.
+  final ConfirmDetails? details;
 
   @override
   ConsumerState<_GoogleErasureDialog> createState() =>
@@ -468,7 +510,12 @@ class _GoogleErasureDialogState extends ConsumerState<_GoogleErasureDialog> {
       children: <Widget>[
         const Text(_erasureWarning),
         const SizedBox(height: 16),
-        buildPlatformGoogleButton(),
+        if (widget.details case final details?) ...<Widget>[
+          details.content,
+          const SizedBox(height: 16),
+        ],
+        if (!(widget.details?.blocksConfirm ?? false))
+          buildPlatformGoogleButton(),
       ],
     ),
     actions: <Widget>[

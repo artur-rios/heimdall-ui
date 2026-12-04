@@ -11,6 +11,8 @@ import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/domain/session.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/data_rights/domain/data_rights.dart';
 import 'package:heimdall_ui/features/data_rights/domain/data_rights_repository.dart';
 import 'package:heimdall_ui/features/data_rights/presentation/restricted_session_screen.dart';
@@ -23,6 +25,9 @@ import '../../../support/pump_app.dart';
 class _MockDataRightsRepository extends Mock implements DataRightsRepository {}
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
+
+class _MockCustomerAccountRepository extends Mock
+    implements CustomerAccountRepository {}
 
 class _FakeFileSaver implements FileSaver {
   final Map<String, String> saved = <String, String>{};
@@ -108,6 +113,7 @@ void main() {
   late _MockDataRightsRepository repository;
   late _FakeFileSaver saver;
   late _FakeGoogleSignInGateway google;
+  late _MockCustomerAccountRepository accounts;
   late InMemoryTokenStore store;
   late ProviderContainer container;
 
@@ -146,9 +152,14 @@ void main() {
         fileSaverProvider.overrideWithValue(saver),
         authRepositoryProvider.overrideWithValue(_MockAuthRepository()),
         googleSignInGatewayProvider.overrideWithValue(google),
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
       ],
     );
   }
+
+  void impactIs(DeletionImpact impact) =>
+      when(() => accounts.deletionImpact(personId: any(named: 'personId')))
+          .thenAnswer((_) async => Success<DeletionImpact>(impact));
 
   Future<void> tapButton(WidgetTester tester, String label) async {
     final button = find
@@ -167,6 +178,10 @@ void main() {
   });
 
   setUp(() {
+    accounts = _MockCustomerAccountRepository();
+    when(
+      () => accounts.deletionImpact(personId: any(named: 'personId')),
+    ).thenAnswer((_) async => const Success<DeletionImpact>(DeletionImpact()));
     repository = _MockDataRightsRepository();
     saver = _FakeFileSaver();
     google = _FakeGoogleSignInGateway();
@@ -587,5 +602,96 @@ void main() {
     final session = container.read(sessionControllerProvider);
     expect(session, isA<Unauthenticated>());
     expect((session as Unauthenticated).restrictionLifted, isFalse);
+  });
+
+  // The owner's ruling 4: before erasing, a customer is told every scope that
+  // goes with them.
+  testWidgets(
+    'GivenAnImpactWithTwoDeletedScopes_WhenConfirmingErasure_ThenBothAreListedWithTheirCounts',
+    (tester) async {
+      // Given
+      impactIs(
+        const DeletionImpact(
+          deleted: <ScopeImpact>[
+            ScopeImpact(id: 's1', name: 'Acme', users: 3, applications: 1),
+            ScopeImpact(id: 's2', name: 'Globex', users: 1, applications: 2),
+          ],
+        ),
+      );
+      await pump(tester);
+
+      // When
+      await tapButton(tester, 'Request erasure');
+
+      // Then
+      verify(() => accounts.deletionImpact()).called(1);
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.text('3 users, 1 application'), findsOneWidget);
+      expect(find.text('Globex'), findsOneWidget);
+      expect(find.text('1 user, 2 applications'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Erase my account and 2 scopes'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GivenNoScopesAffected_ThenTheConfirmationIsUnchanged', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+
+    // When
+    await tapButton(tester, 'Request erasure');
+
+    // Then
+    expect(find.text('Will be deleted'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Request erasure'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('GivenABlockingScope_WhenConfirmingErasure_ThenItCannotBeSent', (
+    tester,
+  ) async {
+    // Given
+    impactIs(
+      const DeletionImpact(
+        blocking: <ScopeImpact>[
+          ScopeImpact(id: 's3', name: 'Initech', users: 1, applications: 0),
+        ],
+      ),
+    );
+    await pump(tester);
+    await tapButton(tester, 'Request erasure');
+
+    // When
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'secret',
+    );
+    await tester.pump();
+
+    // Then
+    expect(find.text('Blocks this'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(FilledButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 }

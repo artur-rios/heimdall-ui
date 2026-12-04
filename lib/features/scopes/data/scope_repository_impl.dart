@@ -516,6 +516,8 @@ Scope scopeFromOutput(ScopeOutput$Response output) => Scope(
   privacyNoticeUri: output.privacyNoticeUri,
   isDeleted: output.isDeleted ?? false,
   ownerIds: output.ownerIds ?? const <String>[],
+  customerAccountId: output.customerAccountId,
+  customerAccountHolderless: output.customerAccountHolderless ?? false,
   createdAt: output.createdAt,
   updatedAt: output.updatedAt,
 );
