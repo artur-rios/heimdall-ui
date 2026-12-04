@@ -19,6 +19,7 @@ import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../customer_accounts/domain/customer_account.dart';
 import '../../customer_accounts/domain/customer_account_repository.dart';
+import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../domain/scope.dart';
 import 'scope_detail_controller.dart';
 import 'scope_sign_in_settings_screen.dart' show signInSettingsSummary;
@@ -126,13 +127,29 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
       _name.text.trim() != scope.name ||
       _description.text.trim() != scope.description;
 
-  /// AF-13e — only a System Admin deletes a scope.
-  bool get _maySeeDeletion => _isSystemAdmin;
+  /// AF-13e — a System Admin deletes a scope, and a customer logically
+  /// deletes one their own account pays for (spec §6.2).
+  bool _maySeeDeletion(Scope scope) => _isSystemAdmin || _paysFor(scope);
 
-  /// Only a System Admin updates a scope's name and description: the API
-  /// holds `PUT /api/scopes/{id}` to that role alone, so a Scope Admin is
-  /// shown them read-only rather than offered a save it would refuse.
-  bool get _mayUpdate => _isSystemAdmin;
+  /// A System Admin updates a scope's name and description, and so does the
+  /// customer whose account pays for it. Any other Scope Admin is shown them
+  /// read-only rather than offered a save the API would refuse.
+  bool _mayUpdate(Scope scope) => _isSystemAdmin || _paysFor(scope);
+
+  /// Whether the signed-in customer's own account pays for [scope]: the API
+  /// lets its holder alone update and delete it, not its other owners.
+  bool _paysFor(Scope scope) {
+    final session = ref.watch(sessionControllerProvider);
+
+    if (session is! Authenticated ||
+        !session.principal.isCustomer ||
+        scope.customerAccountId == null) {
+      return false;
+    }
+
+    return ref.watch(myCustomerAccountIdProvider).value ==
+        scope.customerAccountId;
+  }
 
   /// UC-49/UC-50: a System Admin, or a Scope Admin who owns this scope. The
   /// token's owned scopes say which; the API decides in the end.
@@ -264,7 +281,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     final theme = Theme.of(context);
     _seed(state.scope);
     final scope = state.scope;
-    final mayEdit = !state.isReadOnly && _mayUpdate;
+    final mayEdit = !state.isReadOnly && _mayUpdate(scope);
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
@@ -404,10 +421,10 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                 showPendingRegistrations:
                     !state.isReadOnly && _mayManageRegistrations(scope),
               ),
-              // AF-13e — a Scope Admin never sees either control. The API
-              // refuses them either way; showing them would only promise
-              // something that cannot happen.
-              if (_maySeeDeletion && !state.isReadOnly) ...<Widget>[
+              // AF-13e — any other Scope Admin sees neither control, and the
+              // paying customer only the logical deletion. The API refuses
+              // the rest; showing it would promise what cannot happen.
+              if (_maySeeDeletion(scope) && !state.isReadOnly) ...<Widget>[
                 const SizedBox(height: 24),
                 DeleteActions(
                   noun: 'scope',
@@ -419,6 +436,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                       'erased.',
                   deleting: state.deleting || state.saving,
                   failure: state.deleteFailure,
+                  mayDeletePermanently: _isSystemAdmin,
                   onDelete: () => ref
                       .read(
                         scopeDetailControllerProvider(widget.scopeId).notifier,

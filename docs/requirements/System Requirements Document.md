@@ -226,9 +226,10 @@ describes the flows that satisfy these requirements; the
 | FR-CA-04 | A customer can create scopes, with no owners section: each is billed to their account and owned by them alone. | UI-10, UI-11 |
 | FR-CA-05 | A System Admin can list customer accounts at `/system-settings/customer-accounts`, oldest first, filtered by status, each with its holder ("No holder" when gone), status, plan, free end and usage. | UI-50 |
 | FR-CA-06 | A System Admin can grant a free plan to an account with a holder, end one, and open an account for a Scope Admin, optionally on a free plan; refusals show the API's message. | UI-50 |
-| FR-CA-07 | Before deleting or erasing a person, the client shall show what the API's deletion impact names: the billed scopes deleted with them, those that stay frozen with their other owners, and the unbilled scopes that block it. A blocking scope, or a preview that cannot be read, keeps the confirmation off. | UI-19, UI-30 |
+| FR-CA-07 | Before deleting or erasing a person, the client shall show what the API's deletion impact names: the billed scopes deleted with them, those their own account pays for that stay frozen with their other owners, and the unbilled scopes that block it. A blocking scope keeps a person's deletion's confirmation off, but not an erasure request's, which the API records to wait; a preview that cannot be read keeps either off. | UI-19, UI-30 |
 | FR-CA-08 | A System Admin can move a frozen scope, one whose paying account lost its holder, to the account of one of its owners from the scope's page. | UI-12 |
 | FR-CA-09 | Dates a customer reads ahead, such as a free plan's last day, shall show their year. | UI-42, UI-48, UI-50 |
+| FR-CA-10 | A customer shall edit, and logically delete, the scopes their own account pays for, so one at their plan's limit can free a place; a co-owner of another customer's scope sees it read-only. | UI-12, UI-13 |
 
 ---
 

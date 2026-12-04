@@ -50,6 +50,13 @@ const _frozen = Scope(
   customerAccountHolderless: true,
 );
 
+const Scope _billed = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: '',
+  customerAccountId: 'account-1',
+);
+
 CustomerAccount _account(String id, {String? personId, String? name}) =>
     CustomerAccount(
       id: id,
@@ -90,6 +97,7 @@ void main() {
     ThemeData? theme,
     int role = 1,
     String? ownedScopeIds,
+    bool customer = false,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/scope-1',
@@ -147,7 +155,13 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt(role: role, ownedScopeIds: ownedScopeIds)),
+      token: testToken(
+        testJwt(
+          role: role,
+          ownedScopeIds: ownedScopeIds,
+          extra: <String, Object?>{if (customer) 'customerAccount': true},
+        ),
+      ),
       overrides: <Override>[
         scopeRepositoryProvider.overrideWithValue(repository),
         customerAccountRepositoryProvider.overrideWithValue(accounts),
@@ -1623,6 +1637,51 @@ void main() {
 
       // Then
       expect(find.byKey(ScopeDetailScreen.moveKey), findsNothing);
+    },
+  );
+
+  // Spec §6.2: a customer updates and logically deletes the scopes their own
+  // account pays for, so one at their plan's limit can free a place.
+  testWidgets(
+    'GivenTheCustomerWhoPaysForTheScope_WhenOpened_ThenTheyMayEditAndDeleteIt',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_billed));
+      when(() => accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(_account('account-1')),
+      );
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1', customer: true);
+
+      // Then
+      expect(find.text('Edit'), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Delete scope'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Delete permanently'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenACustomerCoOwningAnotherAccountsScope_WhenOpened_ThenItIsReadOnly',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_billed));
+      when(() => accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(_account('account-2')),
+      );
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1', customer: true);
+
+      // Then
+      expect(find.text('Edit'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Delete scope'), findsNothing);
     },
   );
 }

@@ -20,12 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   email.
 - UI-48, **Billing**: a customer sees their plan, its status, a free plan's last day, and their scopes and users
   against the plan's limits. It has no actions until billing through Paddle.
-- A customer creates their own scopes, billed to their account and owned by them alone.
+- A customer creates their own scopes, billed to their account and owned by them alone, and renames or deletes the
+  ones their account pays for.
 - UI-50, **Customer accounts** under System settings: System Admins list the accounts by status, grant or end a
   free plan, and open an account for an existing Scope Admin.
-- Deleting or erasing a person first shows what goes with them: the billed scopes deleted, those left without a
-  paying account and who still owns them, and the scopes that block it, which keep the confirmation off. The
-  erasure request's button names the scopes it erases.
+- Deleting or erasing a person first shows what goes with them: the billed scopes deleted, those of their own
+  account left without a paying account and who still owns them, and the scopes that block it. Those keep a
+  System Admin's deletion from being confirmed; an erasure request is still sent, and the preview says it waits
+  for another owner. The erasure request's button names the scopes it erases.
 - A System Admin moves a scope whose paying account lost its holder to an owner's account, from the scope's page.
 
 ### Changed

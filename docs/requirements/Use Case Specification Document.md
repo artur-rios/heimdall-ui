@@ -732,14 +732,19 @@ User's own record
   dialog lists the customer accounts held by the scope's owners, read from
   `GET /api/customer-accounts`; choosing one calls `PUT /api/scopes/{id}/customer-account` and
   reads the scope again. A refusal (`403`, `409`) is shown in the dialog, which stays open (UC-82).
+- **AF-12g — A customer's own scope.** A customer whose own account pays for the scope
+  (`customerAccountId` matches `GET /api/customer-account`) edits its name and description as a
+  System Admin does, and sees UI-13's logical deletion. Any other Scope Admin, a co-owner of a
+  customer's scope included, sees the scope read-only (FR-CA-10).
 
 ---
 
 ### UI-13: Delete a scope, logically and permanently
 
-**Actor:** System Admin
+**Actor:** System Admin; for the logical deletion only, the customer whose account pays for the scope
 **Traces to:** UC-04 (Logical Delete Scope), UC-05 (Hard Delete Scope)
-**Precondition:** A session exists whose role is System Admin, and the scope is open.
+**Precondition:** A session exists whose role is System Admin, or a customer's on a scope their own
+account pays for (UI-12's AF-12g), and the scope is open.
 
 **Main flow — logical deletion**
 
@@ -763,7 +768,9 @@ User's own record
 - **AF-13c — Typed name does not match.** The confirm control stays disabled.
 - **AF-13d — Already deleted.** The API answers `404`. The client treats it as done and returns to
   a refreshed listing.
-- **AF-13e — Not permitted.** A Scope Admin never sees either control.
+- **AF-13e — Not permitted.** A Scope Admin never sees either control, but for the logical deletion
+  of a scope their own customer account pays for (AF-12g). Only a System Admin sees the permanent
+  deletion.
 
 ---
 
@@ -971,8 +978,8 @@ User's own record
 - **AF-19f — A customer's scopes.** Before either dialog opens, a System Admin's client reads
   `GET /api/persons/{id}/deletion-impact`. When it names scopes, the dialog lists them: **Will be
   deleted**, each with its users and applications; **Will stay, without a paying account**, each
-  with its other owners; and **Blocks this**, the unbilled scopes the person alone owns, which keep
-  the confirm control off. A preview that cannot be read keeps it off too, and says so (FR-BI-07).
+  with its other owners, for the scopes the person's own account pays for; and **Blocks this**, the
+  unbilled scopes the person alone owns, which keep the confirm control off. A preview that cannot be read keeps it off too, and says so (FR-BI-07).
 
 ---
 
@@ -1273,8 +1280,10 @@ restricted person would land on the home screen and watch every request fail.
 2. A person confirms with their password; a Google User confirms by signing in with Google again,
    which yields a freshly issued ID token (UC-42 step 1). Before the dialog opens the client reads
    `GET /api/persons/me/deletion-impact`, and the dialog lists what it names as UI-19's AF-19f does;
-   the password dialog's button then reads "Erase my account and N scopes". A blocking scope, or a
-   preview that cannot be read, keeps the request from being sent.
+   the password dialog's button then reads "Erase my account and N scopes". A blocking scope doesn't
+   refuse the request: the dialog lists it under **Waits for another owner**, since the API records
+   the request and suspends the account once each such scope has another owner (UC-42's AF-42d). A
+   preview that cannot be read keeps the request from being sent, and says so.
 3. The client calls `POST /api/auth/erasure-request` with that credential.
 4. The API records the request and its deadline. The client says so, gives the deadline, and
    explains that while processing is restricted the data is kept as it is: the erasure is carried
@@ -2345,7 +2354,7 @@ build or the address names, read from the scope source as `/login` reads it.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
-| UI-10, UI-11, UI-12, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-09 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-10 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
