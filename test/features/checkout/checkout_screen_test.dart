@@ -14,7 +14,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/pump_app.dart';
 
 class _FakeCheckout implements HostedCheckout {
-  _FakeCheckout({this.configured = true});
+  _FakeCheckout({this.configured = true, this.failures = 0});
+
+  /// How many calls to [open] fail before one succeeds.
+  int failures;
 
   @override
   final bool configured;
@@ -27,6 +30,11 @@ class _FakeCheckout implements HostedCheckout {
     required Uri successUrl,
     required void Function() onClosed,
   }) async {
+    if (failures > 0) {
+      failures--;
+      throw StateError('The script could not be loaded.');
+    }
+
     openedWith = successUrl;
     close = onClosed;
   }
@@ -108,6 +116,36 @@ void main() {
 
     expect(find.text('Billing page'), findsOneWidget);
   });
+
+  testWidgets(
+    'givenTheCheckoutFailsToOpen_whenShown_thenItSaysSoAndTryAgainOpensIt',
+    (tester) async {
+      final checkout = _FakeCheckout(failures: 1);
+
+      await pumpApp(
+        tester,
+        routerFor: _router,
+        settle: false,
+        overrides: [hostedCheckoutProvider.overrideWithValue(checkout)],
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text("The secure checkout couldn't be loaded."),
+        findsOneWidget,
+      );
+      expect(find.text('Billing'), findsOneWidget);
+      expect(find.text('Opening the secure checkout…'), findsNothing);
+
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(checkout.openedWith, isNotNull);
+      expect(find.text('Opening the secure checkout…'), findsOneWidget);
+    },
+  );
 
   testWidgets('givenNotTheWeb_whenShown_thenItSaysItOpensInTheBrowser', (
     tester,

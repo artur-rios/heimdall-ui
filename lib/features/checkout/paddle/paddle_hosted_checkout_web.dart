@@ -20,8 +20,8 @@ class PaddleHostedCheckout implements HostedCheckout {
   /// `sandbox` or `production`.
   final String? environment;
 
-  bool _initialized = false;
   void Function()? _onClosed;
+  Future<void>? _initializing;
 
   @override
   bool get configured => (clientToken ?? '').isNotEmpty;
@@ -33,13 +33,50 @@ class PaddleHostedCheckout implements HostedCheckout {
   }) async {
     _onClosed = onClosed;
 
-    if (!configured || _initialized) {
+    if (!configured) {
       return;
     }
 
-    await _loadScript();
+    // One load and one Initialize, however often this is called; a failed
+    // attempt is forgotten so that a retry starts again.
+    final first = _initializing == null;
+    final initializing = _initializing ??= _initialize(successUrl);
 
-    final paddle = globalContext['Paddle'] as JSObject;
+    try {
+      await initializing;
+    } on Object {
+      _initializing = null;
+      rethrow;
+    }
+
+    // Paddle.js opens the address's transaction only while it initialises.
+    // Back on this page in the same document, it is opened by hand.
+    if (!first) {
+      final transaction = Uri.base.queryParameters['_ptxn'];
+
+      if (transaction == null || transaction.isEmpty) {
+        throw StateError('The address names no transaction.');
+      }
+
+      final items = JSObject()..['transactionId'] = transaction.toJS;
+      (_paddle['Checkout'] as JSObject).callMethod<JSAny?>('open'.toJS, items);
+    }
+  }
+
+  JSObject get _paddle {
+    final paddle = globalContext['Paddle'];
+
+    if (!paddle.isA<JSObject>()) {
+      throw StateError('The checkout script did not provide Paddle.');
+    }
+
+    return paddle as JSObject;
+  }
+
+  Future<void> _initialize(Uri successUrl) async {
+    await _loadScript().timeout(const Duration(seconds: 15));
+
+    final paddle = _paddle;
 
     if (environment == 'sandbox') {
       (paddle['Environment'] as JSObject).callMethod<JSAny?>(
@@ -57,7 +94,6 @@ class PaddleHostedCheckout implements HostedCheckout {
 
     // With a transaction in the address, Paddle.js opens its checkout itself.
     paddle.callMethod<JSAny?>('Initialize'.toJS, options);
-    _initialized = true;
   }
 
   void _onEvent(JSObject event) {
@@ -73,6 +109,12 @@ class PaddleHostedCheckout implements HostedCheckout {
   Future<void> _loadScript() {
     if (globalContext.has('Paddle')) {
       return Future<void>.value();
+    }
+
+    final existing = web.document.getElementById(_scriptId);
+
+    if (existing != null) {
+      existing.remove();
     }
 
     final completer = Completer<void>();

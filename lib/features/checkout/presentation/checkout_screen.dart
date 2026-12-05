@@ -26,41 +26,54 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
 
-    if (!widget.isWeb) {
+    if (widget.isWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_open()));
+    }
+  }
+
+  /// Opens the checkout; a failure to (the provider's script blocked or slow,
+  /// no transaction in the address) shows the failed state instead of leaving
+  /// the person on the spinner.
+  Future<void> _open() async {
+    final checkout = ref.read(hostedCheckoutProvider);
+
+    if (!mounted || !checkout.configured) {
       return;
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final checkout = ref.read(hostedCheckoutProvider);
+    if (_failed) {
+      setState(() => _failed = false);
+    }
 
-      if (!mounted || !checkout.configured) {
-        return;
+    final base = widget.baseUri ?? Uri.base;
+    final success = Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: '/billing',
+      queryParameters: <String, String>{'checkout': 'completed'},
+    );
+
+    try {
+      await checkout.open(
+        successUrl: success,
+        onClosed: () {
+          if (mounted) {
+            context.go('/billing');
+          }
+        },
+      );
+    } on Object {
+      if (mounted) {
+        setState(() => _failed = true);
       }
-
-      final base = widget.baseUri ?? Uri.base;
-      final success = Uri(
-        scheme: base.scheme,
-        host: base.host,
-        port: base.hasPort ? base.port : null,
-        path: '/billing',
-        queryParameters: <String, String>{'checkout': 'completed'},
-      );
-
-      unawaited(
-        checkout.open(
-          successUrl: success,
-          onClosed: () {
-            if (mounted) {
-              context.go('/billing');
-            }
-          },
-        ),
-      );
-    });
+    }
   }
 
   @override
@@ -72,6 +85,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     if (!widget.isWeb) {
       content = const Text('Checkout opens in your browser.');
+    } else if (configured && _failed) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Text("The secure checkout couldn't be loaded."),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => unawaited(_open()),
+            child: const Text('Try again'),
+          ),
+          TextButton(
+            onPressed: () => context.go('/billing'),
+            child: const Text('Billing'),
+          ),
+        ],
+      );
     } else if (!configured) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
