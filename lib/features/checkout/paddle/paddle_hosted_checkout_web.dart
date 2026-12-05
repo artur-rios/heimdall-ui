@@ -37,6 +37,14 @@ class PaddleHostedCheckout implements HostedCheckout {
       return;
     }
 
+    final transaction = Uri.base.queryParameters['_ptxn'];
+
+    // Without a transaction Paddle.js opens nothing, and the page would wait
+    // for it for ever: fail before loading anything.
+    if (transaction == null || transaction.isEmpty) {
+      throw StateError('The address names no transaction.');
+    }
+
     // One load and one Initialize, however often this is called; a failed
     // attempt is forgotten so that a retry starts again.
     final first = _initializing == null;
@@ -52,12 +60,6 @@ class PaddleHostedCheckout implements HostedCheckout {
     // Paddle.js opens the address's transaction only while it initialises.
     // Back on this page in the same document, it is opened by hand.
     if (!first) {
-      final transaction = Uri.base.queryParameters['_ptxn'];
-
-      if (transaction == null || transaction.isEmpty) {
-        throw StateError('The address names no transaction.');
-      }
-
       final items = JSObject()..['transactionId'] = transaction.toJS;
       (_paddle['Checkout'] as JSObject).callMethod<JSAny?>('open'.toJS, items);
     }
