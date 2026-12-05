@@ -24,11 +24,13 @@ class _FakeCheckout implements HostedCheckout {
 
   Uri? openedWith;
   void Function()? close;
+  void Function()? fail;
 
   @override
   Future<void> open({
     required Uri successUrl,
     required void Function() onClosed,
+    required void Function() onFailed,
   }) async {
     if (failures > 0) {
       failures--;
@@ -37,6 +39,7 @@ class _FakeCheckout implements HostedCheckout {
 
     openedWith = successUrl;
     close = onClosed;
+    fail = onFailed;
   }
 }
 
@@ -77,6 +80,34 @@ void main() {
         Uri.parse('https://id.example.com/billing?checkout=completed'),
       );
       expect(find.text('Opening the secure checkout…'), findsOneWidget);
+      expect(find.text('Billing'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'givenTheProviderReportsFailureAfterOpening_whenReported_thenTheFailedStateIsShown',
+    (tester) async {
+      final checkout = _FakeCheckout();
+
+      await pumpApp(
+        tester,
+        routerFor: _router,
+        settle: false,
+        overrides: [hostedCheckoutProvider.overrideWithValue(checkout)],
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Opening the secure checkout…'), findsOneWidget);
+
+      checkout.fail!();
+      await tester.pump();
+
+      expect(
+        find.text("The secure checkout couldn't be loaded."),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Opening the secure checkout…'), findsNothing);
     },
   );
 
@@ -167,6 +198,27 @@ void main() {
 
     expect(checkoutRoute, '/checkout');
     expect(redirect, isNull);
+  });
+
+  test('givenAnEnvironmentOtherThanSandboxOrProduction_whenTheProviderIsRead_thenItIsNotConfigured', () {
+    HostedCheckout checkoutFor(String? environment) => testContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(
+          AppConfig(
+            apiBaseUrl: 'http://localhost',
+            billingProvider: 'paddle',
+            paddleClientToken: 'test_token',
+            paddleEnvironment: environment,
+          ),
+        ),
+      ],
+    ).read(hostedCheckoutProvider);
+
+    for (final bad in <String?>['Sandbox', 'prod', null]) {
+      expect(checkoutFor(bad), isA<UnconfiguredHostedCheckout>());
+    }
+    expect(checkoutFor('sandbox'), isA<PaddleHostedCheckout>());
+    expect(checkoutFor('production'), isA<PaddleHostedCheckout>());
   });
 
   test(

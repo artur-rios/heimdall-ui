@@ -92,8 +92,8 @@ const Set<String> publicRoutes = <String>{
 /// The terms of service, public for the public page and the payment provider's review.
 const String termsRoute = '/terms';
 
-/// The payment provider's link lands here, in a fresh window, with the
-/// transaction in the query: public so that the query survives any sign-in.
+/// The payment provider's link lands here, by a full page load in the same
+/// window, with the transaction in the query: public so that the query survives any sign-in.
 const String checkoutRoute = '/checkout';
 
 /// The refund policy, public as the terms are.

@@ -11,10 +11,13 @@ abstract interface class HostedCheckout {
   /// Opens the checkout of the transaction the page's address names.
   ///
   /// The provider takes the person to [successUrl] once they have paid, and
-  /// calls [onClosed] if they close the checkout without paying.
+  /// calls [onClosed] if they close the checkout without paying. It calls
+  /// [onFailed] if the checkout turns out not to open or to break after
+  /// [open] has returned, so the page never waits for ever.
   Future<void> open({
     required Uri successUrl,
     required void Function() onClosed,
+    required void Function() onFailed,
   });
 }
 
@@ -29,5 +32,6 @@ class UnconfiguredHostedCheckout implements HostedCheckout {
   Future<void> open({
     required Uri successUrl,
     required void Function() onClosed,
+    required void Function() onFailed,
   }) async {}
 }

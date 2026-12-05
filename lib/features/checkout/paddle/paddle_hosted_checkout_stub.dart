@@ -11,5 +11,6 @@ class PaddleHostedCheckout implements HostedCheckout {
   Future<void> open({
     required Uri successUrl,
     required void Function() onClosed,
+    required void Function() onFailed,
   }) async {}
 }

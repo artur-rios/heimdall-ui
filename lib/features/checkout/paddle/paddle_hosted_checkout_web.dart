@@ -8,6 +8,7 @@ import '../domain/hosted_checkout.dart';
 
 const String _scriptUrl = 'https://cdn.paddle.com/paddle/v2/paddle.js';
 const String _scriptId = 'paddle-js';
+const Duration _loadedTimeout = Duration(seconds: 20);
 
 /// Opens the transaction named by `_ptxn` in the page's address with
 /// Paddle.js, which shows its own checkout over the page.
@@ -21,17 +22,23 @@ class PaddleHostedCheckout implements HostedCheckout {
   final String? environment;
 
   void Function()? _onClosed;
+  void Function()? _onFailed;
+  Timer? _loadedWatch;
   Future<void>? _initializing;
 
   @override
-  bool get configured => (clientToken ?? '').isNotEmpty;
+  bool get configured =>
+      (clientToken ?? '').isNotEmpty &&
+      (environment == 'sandbox' || environment == 'production');
 
   @override
   Future<void> open({
     required Uri successUrl,
     required void Function() onClosed,
+    required void Function() onFailed,
   }) async {
     _onClosed = onClosed;
+    _onFailed = onFailed;
 
     if (!configured) {
       return;
@@ -63,6 +70,12 @@ class PaddleHostedCheckout implements HostedCheckout {
       final items = JSObject()..['transactionId'] = transaction.toJS;
       (_paddle['Checkout'] as JSObject).callMethod<JSAny?>('open'.toJS, items);
     }
+
+    // Paddle.js says nothing when it opens nothing (a domain it hasn't
+    // approved, a token of the other environment): no `checkout.loaded` in
+    // time counts as a failure.
+    _loadedWatch?.cancel();
+    _loadedWatch = Timer(_loadedTimeout, _fail);
   }
 
   JSObject get _paddle {
@@ -101,10 +114,24 @@ class PaddleHostedCheckout implements HostedCheckout {
   void _onEvent(JSObject event) {
     final name = event['name'];
 
-    if (name.isA<JSString>() &&
-        (name as JSString).toDart == 'checkout.closed') {
-      _onClosed?.call();
+    if (!name.isA<JSString>()) {
+      return;
     }
+
+    switch ((name as JSString).toDart) {
+      case 'checkout.loaded':
+        _loadedWatch?.cancel();
+      case 'checkout.closed':
+        _loadedWatch?.cancel();
+        _onClosed?.call();
+      case 'checkout.error':
+        _fail();
+    }
+  }
+
+  void _fail() {
+    _loadedWatch?.cancel();
+    _onFailed?.call();
   }
 
   /// Adds the script once and completes when it has loaded.

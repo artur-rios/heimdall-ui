@@ -11,7 +11,8 @@ import '../checkout_providers.dart';
 /// UI-49 — the page the payment link lands on: it opens the provider's
 /// checkout for the transaction named in the address.
 ///
-/// Public, because the provider's link opens it in a fresh window.
+/// Public, because the provider's link reaches it by a full page load in the
+/// same window.
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({this.isWeb = kIsWeb, this.baseUri, super.key});
 
@@ -68,6 +69,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             context.go('/billing');
           }
         },
+        onFailed: () {
+          if (mounted) {
+            setState(() => _failed = true);
+          }
+        },
       );
     } on Object {
       if (mounted) {
@@ -95,22 +101,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             onPressed: () => unawaited(_open()),
             child: const Text('Try again'),
           ),
-          TextButton(
-            onPressed: () => context.go('/billing'),
-            child: const Text('Billing'),
-          ),
+          const _BillingLink(),
         ],
       );
     } else if (!configured) {
-      content = Column(
+      content = const Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Text("Checkout isn't set up here."),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () => context.go('/billing'),
-            child: const Text('Billing'),
-          ),
+          Text("Checkout isn't set up here."),
+          SizedBox(height: 12),
+          _BillingLink(),
         ],
       );
     } else {
@@ -120,6 +120,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           CircularProgressIndicator(),
           SizedBox(height: 16),
           Text('Opening the secure checkout…'),
+          SizedBox(height: 12),
+          _BillingLink(),
         ],
       );
     }
@@ -140,4 +142,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ),
     );
   }
+}
+
+/// The way out of every state of the page: back to Billing.
+class _BillingLink extends StatelessWidget {
+  const _BillingLink();
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => context.go('/billing'),
+    child: const Text('Billing'),
+  );
 }

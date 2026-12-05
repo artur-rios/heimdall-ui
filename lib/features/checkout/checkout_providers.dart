@@ -10,8 +10,15 @@ final Provider<HostedCheckout> hostedCheckoutProvider =
     Provider<HostedCheckout>((ref) {
       final config = ref.watch(appConfigProvider);
 
+      final environment = config.paddleEnvironment;
+
+      // Only these two are Paddle's environments; anything else is a mistake
+      // in the settings, and is treated as not set up rather than guessed at.
+      final environmentKnown =
+          environment == 'sandbox' || environment == 'production';
+
       return switch (config.billingProvider) {
-        'paddle' => PaddleHostedCheckout(
+        'paddle' when environmentKnown => PaddleHostedCheckout(
           clientToken: config.paddleClientToken,
           environment: config.paddleEnvironment,
         ),
