@@ -152,7 +152,6 @@ class BillingController extends Notifier<BillingState>
   /// Sends the customer to the hosted checkout of [plan] on [cycle].
   Future<void> subscribe(String plan, String cycle) => _open(
     () => ref.read(customerAccountRepositoryProvider).checkout(plan, cycle),
-    inPlace: true,
   );
 
   /// Opens the provider's customer portal, in this window too: a window opened
@@ -199,10 +198,7 @@ class BillingController extends Notifier<BillingState>
     }
   }
 
-  Future<void> _open(
-    Future<Result<Uri>> Function() ask, {
-    required bool inPlace,
-  }) async {
+  Future<void> _open(Future<Result<Uri>> Function() ask) async {
     final loaded = _begin();
 
     if (loaded == null) {
@@ -224,7 +220,7 @@ class BillingController extends Notifier<BillingState>
           mode: web
               ? LaunchMode.platformDefault
               : LaunchMode.externalApplication,
-          webOnlyWindowName: web ? (inPlace ? '_self' : '_blank') : null,
+          webOnlyWindowName: web ? '_self' : null,
         );
 
         if (!isCurrent(epoch)) {

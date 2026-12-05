@@ -109,7 +109,7 @@ void main() {
     expect(launches.single.windowName, isNull);
   });
 
-  test('GivenManagePayment_WhenOnWeb_ThenThePortalOpensInANewTab', () async {
+  test('GivenManagePayment_WhenOnWeb_ThenThePortalOpensInPlace', () async {
     // Given
     when(
       () => accounts.portal(),
@@ -122,7 +122,7 @@ void main() {
     await controller.managePayment();
 
     // Then
-    expect(launches.single.windowName, '_blank');
+    expect(launches.single.windowName, '_self');
   });
 
   test('GivenA503_WhenSubscribing_ThenTheApisMessageIsKept', () async {
