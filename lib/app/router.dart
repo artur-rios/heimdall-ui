@@ -21,6 +21,7 @@ import '../features/auth/presentation/session_controller.dart';
 import '../features/auth/presentation/sign_up_screen.dart';
 import '../features/auth/presentation/two_factor_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
+import '../features/checkout/presentation/checkout_screen.dart';
 import '../features/customer_accounts/presentation/billing_screen.dart';
 import '../features/customer_accounts/presentation/customer_accounts_screen.dart';
 import '../features/data_rights/presentation/restricted_session_screen.dart';
@@ -85,10 +86,15 @@ const Set<String> publicRoutes = <String>{
   '/waiting-list/leave',
   termsRoute,
   refundsRoute,
+  checkoutRoute,
 };
 
 /// The terms of service, public for the public page and the payment provider's review.
 const String termsRoute = '/terms';
+
+/// The payment provider's link lands here, in a fresh window, with the
+/// transaction in the query: public so that the query survives any sign-in.
+const String checkoutRoute = '/checkout';
 
 /// The refund policy, public as the terms are.
 const String refundsRoute = '/refunds';
@@ -325,6 +331,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: refundsRoute,
         builder: (context, state) => const LegalDocumentScreen.refunds(),
+      ),
+      GoRoute(
+        path: checkoutRoute,
+        builder: (context, state) => const CheckoutScreen(),
       ),
       // UC-71: the waiting-list email's links. A link without `token` still
       // reaches its screen, which says the link is not valid.
