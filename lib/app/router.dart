@@ -374,7 +374,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // deep link arrives with them already underneath.
       GoRoute(
         path: '/billing',
-        builder: (context, state) => const BillingScreen(),
+        builder: (context, state) => BillingScreen(
+          checkoutCompleted:
+              state.uri.queryParameters['checkout'] == 'completed',
+        ),
       ),
       GoRoute(
         path: '/scopes',

@@ -163,15 +163,15 @@ class ApiCustomerAccountRepository implements CustomerAccountRepository {
   });
 
   @override
-  Future<Result<void>> changePlan(String plan, String cycle) =>
+  Future<Result<String?>> changePlan(String plan, String cycle) =>
       _guard(() async {
         final response = await _accounts.customerAccountChangePlan(
           body: api.ChangePlanCommand(plan: plan, cycle: cycle),
         );
 
         return response.success == true
-            ? const Success<void>(null)
-            : FailureResult<void>(_refusal(response.errors));
+            ? Success<String?>(response.messages?.firstOrNull)
+            : FailureResult<String?>(_refusal(response.errors));
       });
 
   @override

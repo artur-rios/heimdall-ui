@@ -628,7 +628,9 @@ void main() {
 
     test('GivenASubscription_WhenThePlanChanges_ThenItIsAccepted', () async {
       // Given
-      final repository = repositoryAnswering(answered(202, account));
+      final repository = repositoryAnswering(
+        answered(202, account, message: 'Your plan change was sent.'),
+      );
 
       // When
       final result = await repository.changePlan('scale', 'monthly');
@@ -640,7 +642,7 @@ void main() {
         'plan': 'scale',
         'cycle': 'monthly',
       });
-      expect(result, isA<Success<void>>());
+      expect(result.valueOrNull, 'Your plan change was sent.');
     });
 
     test(

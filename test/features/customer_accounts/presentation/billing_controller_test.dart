@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/core/result/result.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
+import 'package:heimdall_ui/features/plans/domain/plan.dart';
+import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../support/pump_app.dart';
+
+class _MockAccounts extends Mock implements CustomerAccountRepository {}
+
+class _MockPlans extends Mock implements PlanRepository {}
+
+CustomerAccount _account({bool subscribed = false}) => CustomerAccount(
+  id: 'a1',
+  status: subscribed
+      ? CustomerAccountStatus.active
+      : CustomerAccountStatus.noPlan,
+  scopes: 0,
+  users: 0,
+  complimentary: false,
+  subscribed: subscribed,
+  createdAt: DateTime.utc(2026, 12, 1),
+);
+
+class _Launch {
+  _Launch(this.url, this.mode, this.windowName);
+
+  final Uri url;
+  final LaunchMode mode;
+  final String? windowName;
+}
+
+void main() {
+  late _MockAccounts accounts;
+  late _MockPlans plans;
+  late List<_Launch> launches;
+
+  ProviderContainer build({bool web = true}) {
+    return testContainer(
+      overrides: <Override>[
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
+        planRepositoryProvider.overrideWithValue(plans),
+        billingIsWebProvider.overrideWithValue(web),
+        billingLauncherProvider.overrideWithValue((
+          url, {
+          required mode,
+          webOnlyWindowName,
+        }) async {
+          launches.add(_Launch(url, mode, webOnlyWindowName));
+          return true;
+        }),
+      ],
+    );
+  }
+
+  setUp(() {
+    accounts = _MockAccounts();
+    plans = _MockPlans();
+    launches = <_Launch>[];
+    when(() => plans.list())
+        .thenAnswer((_) async => const Success<List<Plan>>(<Plan>[]));
+    when(() => accounts.mine())
+        .thenAnswer((_) async => Success<CustomerAccount>(_account()));
+  });
+
+  test(
+    'GivenSubscribe_WhenOnWeb_ThenTheCheckoutUrlIsLaunchedInPlace',
+    () async {
+      // Given
+      when(() => accounts.checkout('growth', 'yearly')).thenAnswer(
+        (_) async => Success<Uri>(Uri.parse('https://pay.example/c/1')),
+      );
+      final container = build();
+      final controller = container.read(billingControllerProvider.notifier);
+      await controller.load();
+
+      // When
+      await controller.subscribe('growth', 'yearly');
+
+      // Then
+      expect(launches.single.url, Uri.parse('https://pay.example/c/1'));
+      expect(launches.single.windowName, '_self');
+    },
+  );
+
+  test('GivenSubscribe_WhenNotOnWeb_ThenItOpensExternally', () async {
+    // Given
+    when(
+      () => accounts.checkout('growth', 'monthly'),
+    ).thenAnswer((_) async => Success<Uri>(Uri.parse('https://pay.example/c')));
+    final container = build(web: false);
+    final controller = container.read(billingControllerProvider.notifier);
+    await controller.load();
+
+    // When
+    await controller.subscribe('growth', 'monthly');
+
+    // Then
+    expect(launches.single.mode, LaunchMode.externalApplication);
+    expect(launches.single.windowName, isNull);
+  });
+
+  test('GivenManagePayment_WhenOnWeb_ThenThePortalOpensInANewTab', () async {
+    // Given
+    when(
+      () => accounts.portal(),
+    ).thenAnswer((_) async => Success<Uri>(Uri.parse('https://pay.example/p')));
+    final container = build();
+    final controller = container.read(billingControllerProvider.notifier);
+    await controller.load();
+
+    // When
+    await controller.managePayment();
+
+    // Then
+    expect(launches.single.windowName, '_blank');
+  });
+
+  test('GivenA503_WhenSubscribing_ThenTheApisMessageIsKept', () async {
+    // Given
+    when(() => accounts.checkout('growth', 'monthly')).thenAnswer(
+      (_) async => const FailureResult<Uri>(
+        Failure(
+          kind: FailureKind.server,
+          errors: <String>[
+            "Billing isn't available right now. Try again later.",
+          ],
+        ),
+      ),
+    );
+    final container = build();
+    final controller = container.read(billingControllerProvider.notifier);
+    await controller.load();
+
+    // When
+    await controller.subscribe('growth', 'monthly');
+
+    // Then
+    final state = container.read(billingControllerProvider) as BillingLoaded;
+    expect(state.error, "Billing isn't available right now. Try again later.");
+    expect(launches, isEmpty);
+  });
+
+  test(
+    'GivenChangePlan_WhenAccepted_ThenTheMessageIsKeptAndTheAccountReloaded',
+    () async {
+      // Given
+      when(() => accounts.changePlan('scale', 'monthly')).thenAnswer(
+        (_) async => const Success<String?>('Your plan change was sent.'),
+      );
+      final container = build();
+      final controller = container.read(billingControllerProvider.notifier);
+      await controller.load();
+
+      // When
+      await controller.changePlan('scale', 'monthly');
+
+      // Then
+      final state = container.read(billingControllerProvider) as BillingLoaded;
+      expect(state.notice, 'Your plan change was sent.');
+      verify(() => accounts.mine()).called(2);
+    },
+  );
+
+  test(
+    'GivenCheckoutCompleted_WhenTheAccountBecomesSubscribed_ThenPollingStops',
+    () {
+      fakeAsync((async) {
+        // Given
+        var reads = 0;
+        when(() => accounts.mine()).thenAnswer((_) async {
+          reads++;
+          return Success<CustomerAccount>(_account(subscribed: reads >= 3));
+        });
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+
+        // When
+        unawaited(controller.load(checkoutCompleted: true));
+        async.elapse(const Duration(seconds: 3));
+        async.elapse(const Duration(seconds: 3));
+        async.elapse(const Duration(seconds: 30));
+
+        // Then
+        expect(reads, 3);
+        final state = container.read(billingControllerProvider);
+        expect((state as BillingLoaded).account.subscribed, isTrue);
+        expect(state.awaitingConfirmation, isFalse);
+      });
+    },
+  );
+
+  test(
+    'GivenCheckoutCompleted_WhenNeverSubscribed_ThenPollingStopsAfterTenTries',
+    () {
+      fakeAsync((async) {
+        // Given
+        var reads = 0;
+        when(() => accounts.mine()).thenAnswer((_) async {
+          reads++;
+          return Success<CustomerAccount>(_account());
+        });
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+
+        // When
+        unawaited(controller.load(checkoutCompleted: true));
+        async.elapse(const Duration(minutes: 5));
+
+        // Then
+        expect(reads, 11);
+        expect(
+          (container.read(
+            billingControllerProvider,
+          ) as BillingLoaded).awaitingConfirmation,
+          isTrue,
+        );
+      });
+    },
+  );
+
+  test('GivenPolling_WhenTheContainerIsDisposed_ThenItStops', () {
+    fakeAsync((async) {
+      // Given
+      var reads = 0;
+      when(() => accounts.mine()).thenAnswer((_) async {
+        reads++;
+        return Success<CustomerAccount>(_account());
+      });
+      final container = build();
+      unawaited(
+        container
+            .read(billingControllerProvider.notifier)
+            .load(checkoutCompleted: true),
+      );
+      async.elapse(const Duration(seconds: 3));
+
+      // When
+      container.dispose();
+      async.elapse(const Duration(minutes: 5));
+
+      // Then
+      expect(reads, 2);
+    });
+  });
+}

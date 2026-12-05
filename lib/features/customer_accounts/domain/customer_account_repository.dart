@@ -49,8 +49,8 @@ abstract interface class CustomerAccountRepository {
   Future<Result<Uri>> checkout(String plan, String cycle);
 
   /// Moves the subscription to [plan] and [cycle]; the account changes when
-  /// the provider confirms (UC-77).
-  Future<Result<void>> changePlan(String plan, String cycle);
+  /// the provider confirms (UC-77). Answers the API's own message.
+  Future<Result<String?>> changePlan(String plan, String cycle);
 
   /// Opens the provider's customer portal and answers its address (UC-78).
   Future<Result<Uri>> portal();

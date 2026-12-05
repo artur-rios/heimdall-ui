@@ -7,10 +7,15 @@ import '../../../shared/widgets/collection_states.dart';
 import '../../welcome/domain/plans.dart';
 import '../domain/customer_account.dart';
 import 'billing_controller.dart';
+import 'plan_picker.dart';
 
-/// UI-48 — a customer's plan and usage, read-only until billing ships.
+/// UI-48 — a customer's plan and usage, and how to subscribe, change plan or
+/// update payment.
 class BillingScreen extends ConsumerStatefulWidget {
-  const BillingScreen({super.key});
+  const BillingScreen({this.checkoutCompleted = false, super.key});
+
+  /// Whether the customer has just come back from paying.
+  final bool checkoutCompleted;
 
   @override
   ConsumerState<BillingScreen> createState() => _BillingScreenState();
@@ -23,7 +28,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _controller.load());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _controller.load(checkoutCompleted: widget.checkoutCompleted),
+    );
   }
 
   @override
@@ -37,21 +44,23 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         BillingLoading() => const Center(child: CircularProgressIndicator()),
         BillingUnavailable(:final failure) => CollectionFailed(
           failure: failure,
-          onRetry: _controller.load,
+          onRetry: () =>
+              _controller.load(checkoutCompleted: widget.checkoutCompleted),
         ),
-        BillingLoaded(:final account) => _Account(account: account),
+        BillingLoaded() => _Account(state: state),
       },
     );
   }
 }
 
 class _Account extends StatelessWidget {
-  const _Account({required this.account});
+  const _Account({required this.state});
 
-  final CustomerAccount account;
+  final BillingLoaded state;
 
   @override
   Widget build(BuildContext context) {
+    final account = state.account;
     final theme = Theme.of(context);
     final planName = account.planName;
     final maxScopes = account.maxScopes;
@@ -109,6 +118,8 @@ class _Account extends StatelessWidget {
                       'scopes or add users until it has one.',
                       style: theme.textTheme.bodyMedium,
                     ),
+                  const Divider(height: 32),
+                  _Actions(state: state),
                 ],
               ),
             ),
@@ -149,4 +160,147 @@ class _Usage extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// What the customer can do: subscribe, change plan, update payment.
+class _Actions extends ConsumerStatefulWidget {
+  const _Actions({required this.state});
+
+  final BillingLoaded state;
+
+  @override
+  ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends ConsumerState<_Actions> {
+  bool _changing = false;
+
+  BillingController get _controller =>
+      ref.read(billingControllerProvider.notifier);
+
+  Future<void> _confirmChange(String plan, String cycle) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change your plan?'),
+        content: const Text("You're charged or credited the difference now."),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed ?? false) {
+      setState(() => _changing = false);
+      await _controller.changePlan(plan, cycle);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final account = state.account;
+    final theme = Theme.of(context);
+    final pastDue = account.status == CustomerAccountStatus.pastDue;
+    final graceEndsAt = account.graceEndsAt;
+    final periodEndsAt = account.currentPeriodEndsAt;
+    final cycle = account.billingCycle;
+    final noEnd = account.complimentary && account.complimentaryUntil == null;
+
+    final manage = FilledButton.tonal(
+      onPressed: state.busy ? null : _controller.managePayment,
+      child: const Text('Manage payment'),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (state.awaitingConfirmation) ...<Widget>[
+          const Text(
+            'Payment received. Your plan shows here once the payment '
+            'provider confirms it.',
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (state.notice case final notice?) ...<Widget>[
+          Text(notice),
+          const SizedBox(height: 12),
+        ],
+        if (state.error case final error?) ...<Widget>[
+          Text(error, style: TextStyle(color: theme.colorScheme.error)),
+          const SizedBox(height: 12),
+        ],
+        if (noEnd)
+          const Text('Your free plan has no end date.')
+        else if (account.subscribed) ...<Widget>[
+          Text(
+            '${account.planName ?? 'Your'} plan'
+            '${cycle == null ? '' : ', billed $cycle'}',
+            style: theme.textTheme.titleMedium,
+          ),
+          if (pastDue) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              'Payment overdue',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+            if (graceEndsAt != null)
+              Text(
+                'Update your payment by ${formatDate(context, graceEndsAt)}',
+              ),
+          ],
+          if (periodEndsAt != null)
+            Text('Renews on ${formatDate(context, periodEndsAt)}'),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: <Widget>[
+              if (pastDue) manage,
+              OutlinedButton(
+                onPressed: state.busy
+                    ? null
+                    : () => setState(() => _changing = !_changing),
+                child: const Text('Change plan'),
+              ),
+              if (!pastDue) manage,
+            ],
+          ),
+          if (_changing) ...<Widget>[
+            const SizedBox(height: 12),
+            PlanPicker(
+              plans: state.plans,
+              actionLabel: 'Choose',
+              currentPlan: account.plan,
+              currentCycle: cycle,
+              busy: state.busy,
+              onChosen: _confirmChange,
+            ),
+          ],
+        ] else ...<Widget>[
+          if (pastDue && graceEndsAt != null) ...<Widget>[
+            Text(
+              'Payment overdue',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+            Text('Update your payment by ${formatDate(context, graceEndsAt)}'),
+            const SizedBox(height: 12),
+          ],
+          PlanPicker(
+            plans: state.plans,
+            actionLabel: 'Subscribe',
+            busy: state.busy,
+            onChosen: _controller.subscribe,
+          ),
+        ],
+      ],
+    );
+  }
 }
