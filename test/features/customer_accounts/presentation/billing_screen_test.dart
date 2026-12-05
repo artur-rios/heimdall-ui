@@ -481,6 +481,51 @@ void main() {
     },
   );
 
+  testWidgets(
+    'GivenCheckoutCompleted_WhenNotYetSubscribed_ThenSubscribeIsDisabled',
+    (tester) async {
+      // Given
+      answerMineWith(Success<CustomerAccount>(_noPlan));
+
+      // When
+      await pump(tester, checkoutCompleted: true);
+
+      // Then
+      final buttons = tester.widgetList<FilledButton>(
+        find.widgetWithText(FilledButton, 'Subscribe'),
+      );
+      expect(buttons, isNotEmpty);
+      expect(buttons.every((button) => button.onPressed == null), isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'GivenThePollsRunOut_WhenStillNotSubscribed_ThenItHintsAtReloadingAndKeepsSubscribeDisabled',
+    (tester) async {
+      // Given
+      answerMineWith(Success<CustomerAccount>(_noPlan));
+      await pump(tester, checkoutCompleted: true);
+      const hint =
+          'Still waiting for the payment provider. Reload this page in a '
+          'few minutes.';
+      expect(find.text(hint), findsNothing);
+
+      // When
+      for (var i = 0; i < 11; i++) {
+        await tester.pump(const Duration(seconds: 3));
+      }
+
+      // Then
+      expect(find.text(hint), findsOneWidget);
+      final buttons = tester.widgetList<FilledButton>(
+        find.widgetWithText(FilledButton, 'Subscribe'),
+      );
+      expect(buttons.every((button) => button.onPressed == null), isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   for (final (name, size) in <(String, Size)>[
     ('Compact', compactWindow),
     ('Medium', mediumWindow),

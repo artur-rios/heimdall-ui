@@ -224,6 +224,12 @@ void main() {
           ) as BillingLoaded).awaitingConfirmation,
           isTrue,
         );
+        expect(
+          (container.read(
+            billingControllerProvider,
+          ) as BillingLoaded).confirmationStalled,
+          isTrue,
+        );
       });
     },
   );

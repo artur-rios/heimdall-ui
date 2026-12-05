@@ -197,6 +197,10 @@ class _ActionsState extends ConsumerState<_Actions> {
       ),
     );
 
+    if (!mounted) {
+      return;
+    }
+
     if (confirmed ?? false) {
       setState(() => _changing = false);
       await _controller.changePlan(plan, cycle);
@@ -227,6 +231,11 @@ class _ActionsState extends ConsumerState<_Actions> {
             'Payment received. Your plan shows here once the payment '
             'provider confirms it.',
           ),
+          if (state.confirmationStalled)
+            const Text(
+              'Still waiting for the payment provider. Reload this page in '
+              'a few minutes.',
+            ),
           const SizedBox(height: 12),
         ],
         if (state.notice case final notice?) ...<Widget>[
@@ -296,7 +305,9 @@ class _ActionsState extends ConsumerState<_Actions> {
           PlanPicker(
             plans: state.plans,
             actionLabel: 'Subscribe',
-            busy: state.busy,
+            // After a payment the account is not subscribed until the
+            // provider confirms it: paying again would charge twice.
+            busy: state.busy || state.awaitingConfirmation,
             onChosen: _controller.subscribe,
           ),
         ],

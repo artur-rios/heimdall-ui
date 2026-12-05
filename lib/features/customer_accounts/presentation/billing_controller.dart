@@ -54,6 +54,7 @@ final class BillingLoaded extends BillingState {
     this.error,
     this.busy = false,
     this.awaitingConfirmation = false,
+    this.confirmationStalled = false,
   });
 
   final CustomerAccount account;
@@ -71,6 +72,9 @@ final class BillingLoaded extends BillingState {
   /// Whether a checkout was paid and the account has yet to show it.
   final bool awaitingConfirmation;
 
+  /// Whether the polls ran out with the account still not showing it.
+  final bool confirmationStalled;
+
   BillingLoaded copyWith({
     CustomerAccount? account,
     List<Plan>? plans,
@@ -78,6 +82,7 @@ final class BillingLoaded extends BillingState {
     String? error,
     bool? busy,
     bool? awaitingConfirmation,
+    bool? confirmationStalled,
   }) => BillingLoaded(
     account ?? this.account,
     plans: plans ?? this.plans,
@@ -85,6 +90,7 @@ final class BillingLoaded extends BillingState {
     error: error,
     busy: busy ?? this.busy,
     awaitingConfirmation: awaitingConfirmation ?? this.awaitingConfirmation,
+    confirmationStalled: confirmationStalled ?? this.confirmationStalled,
   );
 }
 
@@ -149,11 +155,11 @@ class BillingController extends Notifier<BillingState>
     inPlace: true,
   );
 
-  /// Opens the provider's customer portal.
-  Future<void> managePayment() => _open(
-    () => ref.read(customerAccountRepositoryProvider).portal(),
-    inPlace: false,
-  );
+  /// Opens the provider's customer portal, in this window too: a window opened
+  /// after the awaited call is blocked by some browsers (Safari), and the
+  /// launcher reports success on the web whether or not it opened.
+  Future<void> managePayment() =>
+      _open(() => ref.read(customerAccountRepositoryProvider).portal());
 
   /// Moves the subscription; the API's answer is shown and the account read
   /// again.
@@ -297,6 +303,23 @@ class BillingController extends Notifier<BillingState>
 
       if (_tries >= billingPollTries) {
         _stopPolling();
+
+        final current = state;
+
+        if (isCurrent(epoch) &&
+            current is BillingLoaded &&
+            current.awaitingConfirmation &&
+            !current.account.subscribed) {
+          state = BillingLoaded(
+            current.account,
+            plans: current.plans,
+            notice: current.notice,
+            error: current.error,
+            busy: current.busy,
+            awaitingConfirmation: true,
+            confirmationStalled: true,
+          );
+        }
       }
     }
   }
