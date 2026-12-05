@@ -23,8 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ygg vars set heimdall-ui@<env> HEIMDALL_PADDLE_CLIENT_TOKEN=<client-side token> --no-secret
   ```
 
-  Leave `HEIMDALL_BILLING_PROVIDER` empty to keep payments off: Billing then offers no way to pay and
-  `/checkout` says it isn't set up. The bundled privacy notice is its version 1.6.
+  The UI's `HEIMDALL_BILLING_PROVIDER` and the API's must agree. Left empty here while the API is on Paddle,
+  Billing still offers **Subscribe**, but `/checkout` says it isn't set up; with the API's billing off, the API
+  answers `503` and Billing shows its message. The bundled privacy notice is its version 1.6.
 
 ### Added
 

@@ -110,7 +110,7 @@ flutter run --dart-define-from-file=config/local.json
 
 The three billing values are build arguments of the container image too (the Dockerfile's `ARG`s, passed on as
 `--dart-define`s), and yggdrasil's `heimdall-ui` stack passes them from the environment's env file, empty by
-default. On the VPS, as the `ygg` user, on the Application Server, set them for each environment that takes
+default. On the Application Server, as `ygg`, set them for each environment that takes
 payments (yggdrasil with the three build arguments is required), then deploy it:
 
 ```bash
@@ -357,7 +357,13 @@ a second provider (or replacing Paddle) in the UI means:
    `test/architecture/billing_provider_isolation_test.dart`: the test then fails for any file outside
    `lib/features/checkout/<name>/`, `checkout_providers.dart` and the settings lines of `app_config.dart` that
    names it. Its own tests go under `test/features/checkout/<name>/`.
-6. **The existing subscriptions.** They live at the provider that took them and Heimdall cannot move them; cancel
+6. **The bundled legal texts.** `assets/legal/terms_of_service.md` and `assets/legal/refund_policy.md` name Paddle
+   as merchant of record (with a link to its buyer terms), and `assets/privacy/privacy_notice.md` names it in §5
+   and its version table. Update the terms and the refund policy, and refresh the privacy notice from the API's
+   with `tool/refresh_privacy_notice.dart` (the API owns it). The legal test
+   `GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord` pins the name, so change its expectation too;
+   the isolation test scans only `lib/`.
+7. **The existing subscriptions.** They live at the provider that took them and Heimdall cannot move them; cancel
    them at the old provider, and expect customers to check out again. That is the API's to explain, with the
    query that lists them: see *Changing the payment provider* in the
    [Heimdall API Operations & Infrastructure](https://github.com/artur-rios/heimdall-api/blob/main/docs/requirements/Operations%20%26%20Infrastructure%20Document.md)
