@@ -2304,9 +2304,10 @@ Billing Portal)
    - **Change plan** shows the plans, the current one marked **Current plan**; **Choose** asks "Change your
      plan?" ("You're charged or credited the difference now."), and **Confirm** calls
      `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again;
-   - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers in a new
-     window (UC-78).
-4. After the customer has paid, the provider returns them to `/billing?checkout=completed`. The page says
+   - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers in the same
+     window (UC-78), because a window opened after the call is blocked by some browsers.
+4. After the customer has paid, the provider returns them to `/billing?checkout=completed`. While the account
+   awaits the provider's confirmation **Subscribe** is disabled, so the customer cannot pay twice. The page says
    "Payment received. Your plan shows here once the payment provider confirms it." and reads the account again
    every 3 seconds, up to 10 times, until it shows the subscription.
 
@@ -2337,13 +2338,13 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 
 **Placement**
 
-- Route `/checkout`, public: the provider's link opens it in a fresh window, with the transaction in the
+- Route `/checkout`, public: the provider's link reaches it by a full page load in the same window, with the transaction in the
   address. It is the only page whose content-security policy allows the provider's sources, and the only one that
   names the provider's script.
 
 **Main flow**
 
-1. On the web build the page shows "Opening the secure checkout…" and asks the configured `HostedCheckout`
+1. On the web build the page shows "Opening the secure checkout…" (always with a **Billing** link) and asks the configured `HostedCheckout`
    (the port) to open the checkout of the transaction the address names. Which provider answers is chosen by
    the build, never by the page.
 2. The provider's checkout opens over the page. When the customer has paid it takes them to
@@ -2352,9 +2353,11 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 
 **Alternative flows**
 
-- **AF-49a — Not set up.** No provider is chosen, or its settings are missing: "Checkout isn't set up here." with
+- **AF-49a — Not set up.** No provider is chosen, or its settings are missing or invalid (the environment is
+  neither `sandbox` nor `production`): "Checkout isn't set up here." with
   a **Billing** link.
-- **AF-49b — Failed to load.** The provider's script is blocked or slow, or the address names no transaction:
+- **AF-49b — Failed to load.** The provider's script is blocked or slow, the address names no transaction, the
+  provider reports an error, or no checkout appears within 20 seconds:
   "The secure checkout couldn't be loaded." with **Try again** and a **Billing** link.
 - **AF-49c — Not the web build.** "Checkout opens in your browser."
 

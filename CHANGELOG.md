@@ -33,9 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   transaction in its address, with **Try again** when it cannot be loaded. Only this page allows the provider's
   sources in its content-security policy.
 - **Billing** takes payment: a customer chooses a plan and a monthly or yearly cycle and subscribes, changes plan
-  after confirming, and opens the provider's portal with **Manage payment**. An account whose payment failed is
+  after confirming, and opens the provider's portal, in the same window, with **Manage payment**. An account whose payment failed is
   told so, with the date to update it by. After paying, Billing says the payment was received and reads the
-  account until it shows the subscription.
+  account until it shows the subscription; **Subscribe** stays disabled meanwhile, and after 30 seconds a hint says to reload
+  later. `/checkout` shows its failed state if the provider reports an error or opens nothing within 20 seconds, and
+  `HEIMDALL_PADDLE_ENVIRONMENT` must be `sandbox` or `production`.
 - The payment provider is replaceable: it sits behind a `HostedCheckout` interface in its own folder, a test keeps
   every other file from naming it, and the Operations document lists the steps to change it.
 

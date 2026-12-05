@@ -31,7 +31,7 @@ runtime, and no value is baked into source.
 | `HEIMDALL_API_BASE_URL` | Yes, in any real deployment | `http://localhost:8080` | The API root. A trailing slash is trimmed. The default is the local heimdall-api (§2.2). A release build of the Windows, Linux or Android app refuses to start unless it is `https://`, or `http://` to `localhost` or `127.0.0.1`; it shows the reason on screen and in the log, naming the define to set. |
 | `HEIMDALL_GOOGLE_CLIENT_ID` | Only for Google Sign-In | unset | The Google client id for the target. When unset, the Google control is hidden rather than shown broken. |
 | `HEIMDALL_SCOPE_ID` | Only when no calling application supplies one | unset | The `PublicId` of the scope this build acts in. See §2.1 — on the web the calling application's value wins. |
-| `HEIMDALL_BILLING_PROVIDER` | Only to let customers pay | unset | The payment provider the checkout page uses: empty, or `paddle`. Empty leaves the paid plans unavailable: Billing still shows the account, and **Subscribe** is refused by the API. It must agree with the API's `HEIMDALL_BILLING_PROVIDER`. |
+| `HEIMDALL_BILLING_PROVIDER` | Only to let customers pay | unset | The payment provider the checkout page uses: empty, or `paddle`. Empty here with the API on Paddle: **Subscribe** reaches `/checkout`, which says it isn't set up. With the API's billing off, the API refuses **Subscribe**. The two values must agree. |
 | `HEIMDALL_PADDLE_CLIENT_TOKEN` | Only with `paddle` | unset | Paddle's client-side token for the environment. It is **public by Paddle's design** (it is compiled into the page and sent to Paddle.js); the API's key and webhook secret never reach this build. |
 | `HEIMDALL_PADDLE_ENVIRONMENT` | Only with `paddle` | unset | `sandbox` or `production`; it must match the token's. Development and homologation use Paddle's sandbox. |
 
@@ -316,7 +316,9 @@ source that silences them.
 
 ### 5.2 The checkout page's policy
 
-The payment provider's hosted checkout (Paddle.js, for Paddle) runs on one document, `/checkout`. Billing reaches
+The payment provider's hosted checkout (Paddle.js, for Paddle) runs on one document, `/checkout`. Because that
+script runs in the same origin as the tab's session storage, this is an accepted trust extension limited to that
+one page, like Google Sign-In's script (NFR-04, NFR-10). Billing reaches
 it by full navigation, so nginx gives it its own `location = /checkout` that serves `index.html` with every header
 above and the policy above **plus** the provider's sources, and no other page allows them. For Paddle the additions
 are:

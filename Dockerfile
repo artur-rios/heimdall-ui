@@ -64,8 +64,10 @@ COPY --chown=flutter:flutter . .
 #   HEIMDALL_GOOGLE_CLIENT_ID  optional - empty hides Google Sign-In.
 #   HEIMDALL_SCOPE_ID          optional - fallback scope when no calling
 #                              application supplies one.
-#   HEIMDALL_BILLING_PROVIDER  optional - empty or `paddle`; empty leaves
-#                              the paid plans unavailable.
+#   HEIMDALL_BILLING_PROVIDER  optional - empty or `paddle`; must agree
+#                              with the API's: empty here, Subscribe
+#                              reaches /checkout, which says it isn't
+#                              set up.
 #   HEIMDALL_PADDLE_CLIENT_TOKEN, HEIMDALL_PADDLE_ENVIRONMENT
 #                              optional - the provider's public client token
 #                              and `sandbox` or `production`.
