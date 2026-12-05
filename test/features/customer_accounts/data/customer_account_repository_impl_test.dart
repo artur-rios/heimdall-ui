@@ -547,4 +547,230 @@ void main() {
       );
     });
   });
+
+  group('billing', () {
+    test(
+      'GivenAnAccountOnTheFreePlan_WhenCheckoutIsStarted_ThenTheUrlIsReturned',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          answered(200, <String, dynamic>{
+            'id': 'txn_1',
+            'checkoutUrl': 'https://example.invalid/checkout?_ptxn=txn_1',
+          }),
+        );
+
+        // When
+        final result = await repository.checkout('growth', 'yearly');
+
+        // Then
+        expect(adapter.methods.single, 'POST');
+        expect(adapter.paths.single, '/api/customer-account/checkout');
+        expect(adapter.requests.single, <String, dynamic>{
+          'plan': 'growth',
+          'cycle': 'yearly',
+        });
+        expect(
+          result.valueOrNull,
+          Uri.parse('https://example.invalid/checkout?_ptxn=txn_1'),
+        );
+      },
+    );
+
+    test(
+      'GivenASubscription_WhenCheckoutIsStarted_ThenTheConflictIsKept',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(409, 'The account already has a subscription.'),
+        );
+
+        // When
+        final result = await repository.checkout('growth', 'monthly');
+
+        // Then
+        final failure = result.failureOrNull!;
+        expect(failure.kind, FailureKind.conflict);
+        expect(failure.errors, ['The account already has a subscription.']);
+      },
+    );
+
+    test(
+      'GivenBillingIsOff_WhenCheckoutIsStarted_ThenTheMessageIsKept',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(503, 'Billing is not available.'),
+        );
+
+        // When
+        final result = await repository.checkout('growth', 'monthly');
+
+        // Then
+        final failure = result.failureOrNull!;
+        expect(failure.kind, FailureKind.server);
+        expect(failure.errors, ['Billing is not available.']);
+      },
+    );
+
+    test('GivenNoUrl_WhenCheckoutIsStarted_ThenItIsAFailure', () async {
+      // Given
+      final repository = repositoryAnswering(
+        answered(200, <String, dynamic>{'id': 'txn_1'}),
+      );
+
+      // When
+      final result = await repository.checkout('growth', 'monthly');
+
+      // Then
+      expect(result.failureOrNull, isNotNull);
+    });
+
+    test('GivenASubscription_WhenThePlanChanges_ThenItIsAccepted', () async {
+      // Given
+      final repository = repositoryAnswering(answered(202, account));
+
+      // When
+      final result = await repository.changePlan('scale', 'monthly');
+
+      // Then
+      expect(adapter.methods.single, 'PUT');
+      expect(adapter.paths.single, '/api/customer-account/plan');
+      expect(adapter.requests.single, <String, dynamic>{
+        'plan': 'scale',
+        'cycle': 'monthly',
+      });
+      expect(result, isA<Success<void>>());
+    });
+
+    test(
+      'GivenThePlanInForce_WhenThePlanChanges_ThenTheConflictIsKept',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(409, 'The account is already on that plan.'),
+        );
+
+        // When
+        final result = await repository.changePlan('growth', 'monthly');
+
+        // Then
+        final failure = result.failureOrNull!;
+        expect(failure.kind, FailureKind.conflict);
+        expect(failure.errors, ['The account is already on that plan.']);
+      },
+    );
+
+    test(
+      'GivenTheProviderFails_WhenThePlanChanges_ThenTheMessageIsKept',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(503, 'The payment provider is not available.'),
+        );
+
+        // When
+        final result = await repository.changePlan('growth', 'monthly');
+
+        // Then
+        final failure = result.failureOrNull!;
+        expect(failure.kind, FailureKind.server);
+        expect(failure.errors, ['The payment provider is not available.']);
+      },
+    );
+
+    test(
+      'GivenAPayingAccount_WhenThePortalIsOpened_ThenTheUrlIsReturned',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          answered(200, <String, dynamic>{
+            'id': 'bps_1',
+            'url': 'https://example.invalid/portal',
+          }),
+        );
+
+        // When
+        final result = await repository.portal();
+
+        // Then
+        expect(adapter.methods.single, 'POST');
+        expect(adapter.paths.single, '/api/customer-account/portal');
+        expect(result.valueOrNull, Uri.parse('https://example.invalid/portal'));
+      },
+    );
+
+    test(
+      'GivenAnAccountThatNeverPaid_WhenThePortalIsOpened_ThenItConflicts',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(409, 'The account has never paid.'),
+        );
+
+        // When
+        final result = await repository.portal();
+
+        // Then
+        expect(result.failureOrNull!.kind, FailureKind.conflict);
+        expect(result.failureOrNull!.errors, ['The account has never paid.']);
+      },
+    );
+
+    test(
+      'GivenBillingIsOff_WhenThePortalIsOpened_ThenTheMessageIsKept',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(503, 'Billing is not available.'),
+        );
+
+        // When
+        final result = await repository.portal();
+
+        // Then
+        expect(result.failureOrNull!.kind, FailureKind.server);
+        expect(result.failureOrNull!.errors, ['Billing is not available.']);
+      },
+    );
+
+    test('GivenASubscription_WhenRead_ThenTheBillingFieldsAreMapped', () async {
+      // Given
+      final repository = repositoryAnswering(
+        answered(200, <String, dynamic>{
+          ...account,
+          'billingCycle': 'yearly',
+          'currentPeriodEndsAt': '2027-12-01T00:00:00Z',
+          'graceEndsAt': '2026-12-20T00:00:00Z',
+          'subscribed': true,
+        }),
+      );
+
+      // When
+      final mine = (await repository.mine()).valueOrNull!;
+
+      // Then
+      expect(mine.billingCycle, 'yearly');
+      expect(mine.currentPeriodEndsAt, DateTime.utc(2027, 12, 1));
+      expect(mine.graceEndsAt, DateTime.utc(2026, 12, 20));
+      expect(mine.subscribed, isTrue);
+    });
+
+    test(
+      'GivenNoBillingFields_WhenRead_ThenTheAccountIsNotSubscribed',
+      () async {
+        // Given
+        final repository = repositoryAnswering(answered(200, account));
+
+        // When
+        final mine = (await repository.mine()).valueOrNull!;
+
+        // Then
+        expect(mine.billingCycle, isNull);
+        expect(mine.currentPeriodEndsAt, isNull);
+        expect(mine.graceEndsAt, isNull);
+        expect(mine.subscribed, isFalse);
+      },
+    );
+  });
 }

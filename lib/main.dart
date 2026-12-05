@@ -38,6 +38,8 @@ import 'features/health/domain/health_repository.dart';
 import 'features/permissions/data/scope_permission_repository_impl.dart';
 import 'features/permissions/domain/scope_permission_repository.dart';
 import 'features/persons/data/person_repository_impl.dart';
+import 'features/plans/data/plan_repository_impl.dart';
+import 'features/plans/domain/plan_repository.dart';
 import 'features/profile/presentation/profile_controller.dart';
 import 'features/registration/data/registration_invitation_repository_impl.dart';
 import 'features/registration/data/system_settings_repository_impl.dart';
@@ -172,6 +174,9 @@ void main() {
               persons: PersonClient(ref.watch(dioProvider)),
               scopes: ScopeClient(ref.watch(dioProvider)),
             ),
+          ),
+          planRepositoryProvider.overrideWith(
+            (ref) => ApiPlanRepository(PlanClient(ref.watch(dioProvider))),
           ),
           googleSignInGatewayProvider.overrideWithValue(
             PluginGoogleSignInGateway(

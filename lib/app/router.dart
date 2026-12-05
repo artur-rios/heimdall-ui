@@ -87,7 +87,7 @@ const Set<String> publicRoutes = <String>{
   refundsRoute,
 };
 
-/// The terms of service, public for the public page and Paddle's review.
+/// The terms of service, public for the public page and the payment provider's review.
 const String termsRoute = '/terms';
 
 /// The refund policy, public as the terms are.

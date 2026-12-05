@@ -44,6 +44,10 @@ class CustomerAccount {
     this.maxScopes,
     this.maxUsers,
     this.complimentaryUntil,
+    this.billingCycle,
+    this.currentPeriodEndsAt,
+    this.graceEndsAt,
+    this.subscribed = false,
   });
 
   final String id;
@@ -71,6 +75,17 @@ class CustomerAccount {
   /// Whether the plan is a free grant, and when it ends (`null` for none).
   final bool complimentary;
   final DateTime? complimentaryUntil;
+
+  /// The subscription's cycle, `monthly` or `yearly`; `null` with none.
+  final String? billingCycle;
+
+  /// When the paid period ends, and when the grace after a failed payment
+  /// ends (`null` when not in grace).
+  final DateTime? currentPeriodEndsAt;
+  final DateTime? graceEndsAt;
+
+  /// Whether the account has a subscription with the payment provider.
+  final bool subscribed;
 
   final DateTime createdAt;
 

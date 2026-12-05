@@ -10,9 +10,15 @@ class AppConfig {
     required String apiBaseUrl,
     String? googleClientId,
     String? scopeId,
+    String? billingProvider,
+    String? paddleClientToken,
+    String? paddleEnvironment,
   }) : _rawApiBaseUrl = apiBaseUrl,
        _rawGoogleClientId = googleClientId,
-       _rawScopeId = scopeId;
+       _rawScopeId = scopeId,
+       _rawBillingProvider = billingProvider,
+       _rawPaddleClientToken = paddleClientToken,
+       _rawPaddleEnvironment = paddleEnvironment;
 
   /// Reads the configuration from the compile-time environment, falling back to
   /// the local API — heimdall-api's Docker Compose deployment on port 8080 — so
@@ -24,11 +30,17 @@ class AppConfig {
     ),
     googleClientId: String.fromEnvironment('HEIMDALL_GOOGLE_CLIENT_ID'),
     scopeId: String.fromEnvironment('HEIMDALL_SCOPE_ID'),
+    billingProvider: String.fromEnvironment('HEIMDALL_BILLING_PROVIDER'),
+    paddleClientToken: String.fromEnvironment('HEIMDALL_PADDLE_CLIENT_TOKEN'),
+    paddleEnvironment: String.fromEnvironment('HEIMDALL_PADDLE_ENVIRONMENT'),
   );
 
   final String _rawApiBaseUrl;
   final String? _rawGoogleClientId;
   final String? _rawScopeId;
+  final String? _rawBillingProvider;
+  final String? _rawPaddleClientToken;
+  final String? _rawPaddleEnvironment;
 
   /// The API root, without a trailing slash, so paths concatenate predictably.
   String get apiBaseUrl => _rawApiBaseUrl.endsWith('/')
@@ -56,6 +68,21 @@ class AppConfig {
 
     return (raw == null || raw.isEmpty) ? null : raw;
   }
+
+  /// The payment provider this build checks out with, named as the provider's
+  /// folder under `lib/features/checkout/` is; `null` for none, which leaves
+  /// the paid plans unavailable.
+  String? get billingProvider => _blankAsNull(_rawBillingProvider);
+
+  /// The provider's public client token. Only its own folder reads it.
+  String? get paddleClientToken => _blankAsNull(_rawPaddleClientToken);
+
+  /// The provider's environment (`sandbox` or `production`). Only its own
+  /// folder reads it.
+  String? get paddleEnvironment => _blankAsNull(_rawPaddleEnvironment);
+
+  static String? _blankAsNull(String? raw) =>
+      (raw == null || raw.isEmpty) ? null : raw;
 
   /// Refuses to start a release build of an installed app whose API is not
   /// reached over TLS.

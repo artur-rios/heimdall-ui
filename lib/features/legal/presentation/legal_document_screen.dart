@@ -16,7 +16,7 @@ const String refundPolicyAsset = 'assets/legal/refund_policy.md';
 
 /// A legal text bundled as Markdown — the terms of service at `/terms` or the
 /// refund policy at `/refunds`, both public, as the privacy notice is: the
-/// public page links them, and Paddle reviews them before approving payments.
+/// public page links them, and the payment provider reviews them before approving payments.
 class LegalDocumentScreen extends StatefulWidget {
   const LegalDocumentScreen({
     required this.title,
