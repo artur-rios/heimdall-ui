@@ -1,5 +1,6 @@
-/// A plan on the public page (UI-45). Static until billing ships, when the
-/// page reads `GET /api/plans` instead.
+/// A plan's marketing copy on the public page (UI-45), with the limits the
+/// page and billing fall back to when `GET /api/plans` does not answer. Prices
+/// and live limits come from the API.
 class PricingPlan {
   const PricingPlan({
     required this.code,
@@ -7,8 +8,6 @@ class PricingPlan {
     required this.tagline,
     required this.scopes,
     required this.users,
-    required this.monthlyUsd,
-    required this.yearlyUsd,
     this.popular = false,
   });
 
@@ -27,11 +26,6 @@ class PricingPlan {
   /// The most users across all of those scopes together.
   final int users;
 
-  final int monthlyUsd;
-
-  /// Ten months' price for a year.
-  final int yearlyUsd;
-
   /// The plan the page recommends; one at most.
   final bool popular;
 }
@@ -44,8 +38,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a single app getting started.',
     scopes: 1,
     users: 1000,
-    monthlyUsd: 9,
-    yearlyUsd: 90,
   ),
   PricingPlan(
     code: 'growth',
@@ -53,8 +45,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a few apps and a growing audience.',
     scopes: 5,
     users: 10000,
-    monthlyUsd: 29,
-    yearlyUsd: 290,
     popular: true,
   ),
   PricingPlan(
@@ -63,8 +53,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a portfolio of apps at scale.',
     scopes: 20,
     users: 50000,
-    monthlyUsd: 79,
-    yearlyUsd: 790,
   ),
 ];
 

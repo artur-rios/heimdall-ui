@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The welcome page shows the plans' prices and limits from the API. While they load, or if the request fails, each
+  card shows "Price shown at checkout" and the page's own limits.
+
 ## [4.0.0] - 2026-12-04
 
 ### Upgrading from 3.x to 4.0

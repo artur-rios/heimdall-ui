@@ -1,11 +1,28 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/formatting/money_format.dart';
+import '../../plans/domain/plan.dart';
+import '../../plans/domain/plan_repository.dart';
 import '../domain/plans.dart';
 import 'welcome_layout.dart';
 
+/// The plans the API lists, or none while it loads and when it fails: the
+/// public page never waits on it and shows no error.
+final FutureProvider<List<Plan>> welcomePlansProvider =
+    FutureProvider.autoDispose<List<Plan>>((ref) async {
+      try {
+        final result = await ref.read(planRepositoryProvider).list();
+
+        return result.valueOrNull ?? const <Plan>[];
+      } catch (_) {
+        return const <Plan>[];
+      }
+    });
+
 /// UI-45's plans: monthly or yearly, side by side on a wide window and one
 /// above another on a narrow one, the popular plan raised above the others.
-class WelcomePricing extends StatefulWidget {
+class WelcomePricing extends ConsumerStatefulWidget {
   const WelcomePricing({
     required this.heading,
     required this.onJoin,
@@ -28,22 +45,30 @@ class WelcomePricing extends StatefulWidget {
   static Key joinKey(String name) => Key('welcome.plan.$name.join');
 
   @override
-  State<WelcomePricing> createState() => _WelcomePricingState();
+  ConsumerState<WelcomePricing> createState() => _WelcomePricingState();
 }
 
-class _WelcomePricingState extends State<WelcomePricing> {
+class _WelcomePricingState extends ConsumerState<WelcomePricing> {
   bool _yearly = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final width = WelcomeWidth.of(MediaQuery.sizeOf(context).width);
-    final largest = pricingPlans.last;
+    final live = <String, Plan>{
+      for (final plan in ref.watch(welcomePlansProvider).value ?? <Plan>[])
+        plan.code: plan,
+    };
+    final largestFallback = pricingPlans.last;
+    final largest = live[largestFallback.code];
+    final largestScopes = largest?.maxScopes ?? largestFallback.scopes;
+    final largestUsers = largest?.maxUsers ?? largestFallback.users;
 
     final cards = <Widget>[
       for (final plan in pricingPlans)
         _PlanCard(
           plan: plan,
+          live: live[plan.code],
           yearly: _yearly,
           fill: width != WelcomeWidth.compact,
           onJoin: widget.onJoin,
@@ -101,8 +126,8 @@ class _WelcomePricingState extends State<WelcomePricing> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             Text(
-              'Need more than ${largest.scopes} scopes or '
-              '${groupThousands(largest.users)} users?',
+              'Need more than $largestScopes scopes or '
+              '${groupThousands(largestUsers)} users?',
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -121,12 +146,16 @@ class _WelcomePricingState extends State<WelcomePricing> {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
+    required this.live,
     required this.yearly,
     required this.fill,
     required this.onJoin,
   });
 
   final PricingPlan plan;
+
+  /// What the API says of the plan; `null` while it loads or when it fails.
+  final Plan? live;
   final bool yearly;
 
   /// Whether the card fills the row's height, its button at the bottom, as it
@@ -139,6 +168,9 @@ class _PlanCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final popular = plan.popular;
+    final scopes = live?.maxScopes ?? plan.scopes;
+    final users = live?.maxUsers ?? plan.users;
+    final price = yearly ? live?.yearly : live?.monthly;
 
     Widget feature(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -209,34 +241,42 @@ class _PlanCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 6,
-              children: <Widget>[
-                Text(
-                  '\$${yearly ? plan.yearlyUsd : plan.monthlyUsd}',
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onSurface,
-                    height: 1,
-                  ),
+            if (price == null)
+              Text(
+                'Price shown at checkout',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    yearly ? '/ year' : '/ month',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+              )
+            else
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 6,
+                children: <Widget>[
+                  Text(
+                    formatMoney(price.amount, price.currencyCode),
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                      height: 1,
                     ),
                   ),
-                ),
-              ],
-            ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      yearly ? '/ year' : '/ month',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             const SizedBox(height: 24),
             Divider(color: scheme.outlineVariant, height: 1),
             const SizedBox(height: 24),
-            feature(plan.scopes == 1 ? '1 scope' : '${plan.scopes} scopes'),
-            feature('${groupThousands(plan.users)} users across your scopes'),
+            feature(scopes == 1 ? '1 scope' : '$scopes scopes'),
+            feature('${groupThousands(users)} users across your scopes'),
             feature('Every Heimdall feature'),
             const SizedBox(height: 16),
             if (fill) const Spacer(),

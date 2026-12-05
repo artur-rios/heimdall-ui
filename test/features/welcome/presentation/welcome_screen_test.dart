@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/about/presentation/about_screen.dart';
+import 'package:heimdall_ui/features/plans/domain/plan.dart';
+import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/presentation/waiting_list_form.dart';
@@ -18,15 +20,24 @@ import '../../../support/pump_app.dart';
 class _MockWaitingListRepository extends Mock
     implements WaitingListRepository {}
 
+class _MockPlanRepository extends Mock implements PlanRepository {}
+
 void main() {
   const accepted =
       'Thanks. If the address is new, a confirmation email is on its way.';
 
   late _MockWaitingListRepository repository;
+  late _MockPlanRepository plans;
   late List<Uri> opened;
 
   setUp(() {
     repository = _MockWaitingListRepository();
+    plans = _MockPlanRepository();
+    when(() => plans.list()).thenAnswer(
+      (_) async => const FailureResult<List<Plan>>(
+        Failure(kind: FailureKind.network, errors: <String>[]),
+      ),
+    );
     opened = <Uri>[];
   });
 
@@ -44,6 +55,7 @@ void main() {
         size: size,
         overrides: [
           waitingListRepositoryProvider.overrideWithValue(repository),
+          planRepositoryProvider.overrideWithValue(plans),
         ],
         routerFor: (_) => GoRouter(
           initialLocation: '/welcome',
@@ -124,41 +136,142 @@ void main() {
       expect(find.textContaining('GitHub'), findsNothing);
     });
 
-    testWidgets('GivenThePlans_WhenOpened_ThenMonthlyPricesAndLimitsShow', (
-      tester,
-    ) async {
+    const apiPlans = <Plan>[
+      Plan(
+        code: 'starter',
+        name: 'Starter',
+        maxScopes: 2,
+        maxUsers: 2500,
+        monthly: Price(amount: 1000, currencyCode: 'USD'),
+        yearly: Price(amount: 10000, currencyCode: 'USD'),
+      ),
+      Plan(
+        code: 'growth',
+        name: 'Growth',
+        maxScopes: 6,
+        maxUsers: 12000,
+        monthly: Price(amount: 3049, currencyCode: 'USD'),
+        yearly: Price(amount: 30000, currencyCode: 'USD'),
+      ),
+      Plan(
+        code: 'scale',
+        name: 'Scale',
+        maxScopes: 25,
+        maxUsers: 60000,
+        monthly: Price(amount: 8000, currencyCode: 'USD'),
+        yearly: Price(amount: 80000, currencyCode: 'USD'),
+      ),
+    ];
+
+    Finder inCard(String name, String text) => find.descendant(
+      of: find.byKey(WelcomeScreen.planCardKey(name)),
+      matching: find.text(text),
+    );
+
+    void answerWith(List<Plan> list) =>
+        when(() => plans.list())
+            .thenAnswer((_) async => Success<List<Plan>>(list));
+
+    testWidgets('GivenApiPrices_WhenShown_ThenTheyAreTheApis', (tester) async {
+      // Given
+      answerWith(apiPlans);
+
       // When
       await pump(tester);
 
       // Then
-      for (final plan in pricingPlans) {
-        final card = find.byKey(WelcomeScreen.planCardKey(plan.name));
-        Finder inCard(String text) =>
-            find.descendant(of: card, matching: find.text(text));
-        expect(inCard(plan.name), findsOneWidget, reason: plan.name);
-        expect(inCard('\$${plan.monthlyUsd}'), findsOneWidget);
-        expect(inCard('/ month'), findsOneWidget);
-        expect(
-          inCard(plan.scopes == 1 ? '1 scope' : '${plan.scopes} scopes'),
-          findsOneWidget,
-        );
-        expect(
-          inCard('${groupThousands(plan.users)} users across your scopes'),
-          findsOneWidget,
-        );
-        expect(inCard('Every Heimdall feature'), findsOneWidget);
-      }
-      expect(pricingPlans.map((p) => p.name), <String>[
-        'Starter',
-        'Growth',
-        'Scale',
-      ]);
+      expect(inCard('Starter', r'$10'), findsOneWidget);
+      expect(inCard('Growth', r'$30.49'), findsOneWidget);
+      expect(inCard('Scale', r'$80'), findsOneWidget);
+      expect(inCard('Starter', '/ month'), findsOneWidget);
+      expect(find.text('Price shown at checkout'), findsNothing);
     });
 
-    testWidgets('GivenYearly_WhenChosen_ThenEachPlanShowsItsYearPrice', (
+    testWidgets('GivenApiLimits_WhenShown_ThenTheyAreTheApis', (tester) async {
+      // Given
+      answerWith(apiPlans);
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(inCard('Starter', '2 scopes'), findsOneWidget);
+      expect(
+        inCard('Starter', '2,500 users across your scopes'),
+        findsOneWidget,
+      );
+      expect(inCard('Scale', '25 scopes'), findsOneWidget);
+      expect(
+        inCard('Scale', '60,000 users across your scopes'),
+        findsOneWidget,
+      );
+      expect(inCard('Growth', 'Every Heimdall feature'), findsOneWidget);
+    });
+
+    testWidgets(
+      'GivenTheCallFails_WhenShown_ThenConstantsLimitsAndPriceShownAtCheckout',
+      (tester) async {
+        // When
+        await pump(tester);
+
+        // Then
+        for (final plan in pricingPlans) {
+          expect(
+            inCard(plan.name, 'Price shown at checkout'),
+            findsOneWidget,
+            reason: plan.name,
+          );
+          expect(
+            inCard(
+              plan.name,
+              plan.scopes == 1 ? '1 scope' : '${plan.scopes} scopes',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            inCard(
+              plan.name,
+              '${groupThousands(plan.users)} users across your scopes',
+            ),
+            findsOneWidget,
+          );
+        }
+        expect(pricingPlans.map((p) => p.name), <String>[
+          'Starter',
+          'Growth',
+          'Scale',
+        ]);
+      },
+    );
+
+    testWidgets('GivenAPlanWithoutAPrice_WhenShown_ThenPriceShownAtCheckout', (
       tester,
     ) async {
       // Given
+      answerWith(<Plan>[
+        apiPlans[0],
+        const Plan(
+          code: 'growth',
+          name: 'Growth',
+          maxScopes: 6,
+          maxUsers: 12000,
+        ),
+      ]);
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(inCard('Starter', r'$10'), findsOneWidget);
+      expect(inCard('Growth', 'Price shown at checkout'), findsOneWidget);
+      expect(inCard('Growth', '6 scopes'), findsOneWidget);
+    });
+
+    testWidgets('GivenAYearlyToggle_WhenShown_ThenYearlyPrices', (
+      tester,
+    ) async {
+      // Given
+      answerWith(apiPlans);
       await pump(tester);
       final yearly = find.text('Yearly · 2 months free');
       await scrollTo(tester, yearly);
@@ -168,18 +281,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Then
-      for (final plan in pricingPlans) {
-        final card = find.byKey(WelcomeScreen.planCardKey(plan.name));
-        Finder inCard(String text) =>
-            find.descendant(of: card, matching: find.text(text));
-        expect(
-          inCard('\$${plan.yearlyUsd}'),
-          findsOneWidget,
-          reason: plan.name,
-        );
-        expect(inCard('/ year'), findsOneWidget);
-        expect(inCard('\$${plan.monthlyUsd}'), findsNothing);
-      }
+      expect(inCard('Starter', r'$100'), findsOneWidget);
+      expect(inCard('Growth', r'$300'), findsOneWidget);
+      expect(inCard('Scale', r'$800'), findsOneWidget);
+      expect(inCard('Starter', '/ year'), findsOneWidget);
+      expect(inCard('Starter', r'$10'), findsNothing);
     });
 
     testWidgets('GivenGrowth_WhenOpened_ThenItAloneIsMarkedMostPopular', (
