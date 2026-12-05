@@ -7,10 +7,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Requires heimdall-api with billing through Paddle (stage 2b); release them together.** Billing calls its
+  checkout, plan change, portal and plans routes.
+- **Requires yggdrasil with heimdall-ui's billing build arguments** (its pull request #269): without them the
+  image builds, but the arguments are never passed.
+- Set the three build arguments for each environment that takes payments, on the Application Server as `ygg`, then
+  deploy it. The client token is public by Paddle's design, so it is set with `--no-secret` (its name ends in
+  `TOKEN`, which the variables store masks otherwise):
+
+  ```bash
+  ygg vars set heimdall-ui@<env> HEIMDALL_BILLING_PROVIDER=paddle
+  ygg vars set heimdall-ui@<env> HEIMDALL_PADDLE_ENVIRONMENT=<sandbox|production>
+  ygg vars set heimdall-ui@<env> HEIMDALL_PADDLE_CLIENT_TOKEN=<client-side token> --no-secret
+  ```
+
+  Leave `HEIMDALL_BILLING_PROVIDER` empty to keep payments off: Billing then offers no way to pay and
+  `/checkout` says it isn't set up. The bundled privacy notice is its version 1.6.
+
+### Added
+
+- UI-49, `/checkout`: the page the payment link opens, which shows the payment provider's secure checkout for the
+  transaction in its address, with **Try again** when it cannot be loaded. Only this page allows the provider's
+  sources in its content-security policy.
+- **Billing** takes payment: a customer chooses a plan and a monthly or yearly cycle and subscribes, changes plan
+  after confirming, and opens the provider's portal with **Manage payment**. An account whose payment failed is
+  told so, with the date to update it by. After paying, Billing says the payment was received and reads the
+  account until it shows the subscription.
+- The payment provider is replaceable: it sits behind a `HostedCheckout` interface in its own folder, a test keeps
+  every other file from naming it, and the Operations document lists the steps to change it.
+
 ### Changed
 
 - The welcome page shows the plans' prices and limits from the API. While they load, or if the request fails, each
   card shows "Price shown at checkout" and the page's own limits.
+- The bundled privacy notice is version 1.6, which describes paying for a plan and the payment provider.
 
 ## [4.0.0] - 2026-12-04
 
