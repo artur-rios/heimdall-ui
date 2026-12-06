@@ -7,11 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Upgrading
+## [4.1.0] - 2026-12-06
 
-- **Requires heimdall-api with billing through Paddle (stage 2b); release them together.** Billing calls its
+### Upgrading from 4.0 to 4.1
+
+- **Requires heimdall-api 8.1.0 or later; release them together, the API first.** Billing calls its
   checkout, plan change, portal and plans routes.
-- **Requires yggdrasil with heimdall-ui's billing build arguments** (its pull request #269): without them the
+- **Requires yggdrasil 0.13.24 or later**, which passes heimdall-ui's billing build arguments: without them the
   image builds, but the arguments are never passed.
 - Set the three build arguments for each environment that takes payments, on the Application Server as `ygg`, then
   deploy it. The client token is public by Paddle's design, so it is set with `--no-secret` (its name ends in
@@ -751,7 +753,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...v4.0.0
 [3.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.0.0...v3.1.0
