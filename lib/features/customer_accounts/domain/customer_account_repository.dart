@@ -44,6 +44,17 @@ abstract interface class CustomerAccountRepository {
     bool permanent = false,
   });
 
+  /// Asks for a hosted checkout of [plan] on [cycle] (`monthly` or `yearly`)
+  /// and answers where to send the customer (UC-76).
+  Future<Result<Uri>> checkout(String plan, String cycle);
+
+  /// Moves the subscription to [plan] and [cycle]; the account changes when
+  /// the provider confirms (UC-77). Answers the API's own message.
+  Future<Result<String?>> changePlan(String plan, String cycle);
+
+  /// Opens the provider's customer portal and answers its address (UC-78).
+  Future<Result<Uri>> portal();
+
   /// Bills the frozen scope [scopeId] to [accountId] (UC-82).
   Future<Result<void>> moveScope(String scopeId, String accountId);
 }

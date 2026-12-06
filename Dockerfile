@@ -64,9 +64,19 @@ COPY --chown=flutter:flutter . .
 #   HEIMDALL_GOOGLE_CLIENT_ID  optional - empty hides Google Sign-In.
 #   HEIMDALL_SCOPE_ID          optional - fallback scope when no calling
 #                              application supplies one.
+#   HEIMDALL_BILLING_PROVIDER  optional - empty or `paddle`; must agree
+#                              with the API's: empty here, Subscribe
+#                              reaches /checkout, which says it isn't
+#                              set up.
+#   HEIMDALL_PADDLE_CLIENT_TOKEN, HEIMDALL_PADDLE_ENVIRONMENT
+#                              optional - the provider's public client token
+#                              and `sandbox` or `production`.
 ARG HEIMDALL_API_BASE_URL
 ARG HEIMDALL_GOOGLE_CLIENT_ID=
 ARG HEIMDALL_SCOPE_ID=
+ARG HEIMDALL_BILLING_PROVIDER=
+ARG HEIMDALL_PADDLE_CLIENT_TOKEN=
+ARG HEIMDALL_PADDLE_ENVIRONMENT=
 
 # The server configuration's Content-Security-Policy lets the page connect to
 # the API's origin, which is taken from the same argument. Only an absolute
@@ -90,7 +100,10 @@ RUN test -n "$HEIMDALL_API_BASE_URL" \
  && flutter build web --release --no-web-resources-cdn \
       --dart-define=HEIMDALL_API_BASE_URL=${HEIMDALL_API_BASE_URL} \
       --dart-define=HEIMDALL_GOOGLE_CLIENT_ID=${HEIMDALL_GOOGLE_CLIENT_ID} \
-      --dart-define=HEIMDALL_SCOPE_ID=${HEIMDALL_SCOPE_ID}
+      --dart-define=HEIMDALL_SCOPE_ID=${HEIMDALL_SCOPE_ID} \
+      --dart-define=HEIMDALL_BILLING_PROVIDER=${HEIMDALL_BILLING_PROVIDER} \
+      --dart-define=HEIMDALL_PADDLE_CLIENT_TOKEN=${HEIMDALL_PADDLE_CLIENT_TOKEN} \
+      --dart-define=HEIMDALL_PADDLE_ENVIRONMENT=${HEIMDALL_PADDLE_ENVIRONMENT}
 
 # ---------------------------------------------------------------------------
 # Runtime stage: static files behind unprivileged nginx on port 8080.
