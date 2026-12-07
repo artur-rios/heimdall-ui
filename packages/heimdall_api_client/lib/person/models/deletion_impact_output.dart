@@ -12,7 +12,12 @@ part 'deletion_impact_output.g.dart';
   disallowUnrecognizedKeys: true,
 )
 class DeletionImpactOutput {
-  const DeletionImpactOutput({this.deleted, this.frozen, this.blocking});
+  const DeletionImpactOutput({
+    this.deleted,
+    this.frozen,
+    this.blocking,
+    this.subscriptionBlocks,
+  });
 
   factory DeletionImpactOutput.fromJson(Map<String, Object?> json) =>
       _$DeletionImpactOutputFromJson(json);
@@ -25,6 +30,9 @@ class DeletionImpactOutput {
 
   @JsonKey(includeIfNull: false)
   final List<ScopeImpactOutput>? blocking;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? subscriptionBlocks;
 
   Map<String, Object?> toJson() => _$DeletionImpactOutputToJson(this);
 }

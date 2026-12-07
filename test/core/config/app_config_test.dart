@@ -125,4 +125,35 @@ void main() {
     // When / Then
     expect(config.requireSecureApi, returnsNormally);
   });
+
+  test('GivenNoBillingDefines_WhenRead_ThenTheyAreNull', () {
+    // Given
+    const config = AppConfig(
+      apiBaseUrl: 'https://api.example.com',
+      billingProvider: '',
+      paddleClientToken: '',
+      paddleEnvironment: '',
+    );
+
+    // Then
+    expect(config.billingProvider, isNull);
+    expect(config.paddleClientToken, isNull);
+    expect(config.paddleEnvironment, isNull);
+    expect(AppConfig.fromEnvironment().billingProvider, isNull);
+  });
+
+  test('GivenBillingDefines_WhenRead_ThenTheyAreKept', () {
+    // Given
+    const config = AppConfig(
+      apiBaseUrl: 'https://api.example.com',
+      billingProvider: 'paddle',
+      paddleClientToken: 'test_abc',
+      paddleEnvironment: 'sandbox',
+    );
+
+    // Then
+    expect(config.billingProvider, 'paddle');
+    expect(config.paddleClientToken, 'test_abc');
+    expect(config.paddleEnvironment, 'sandbox');
+  });
 }

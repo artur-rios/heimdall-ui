@@ -24,6 +24,10 @@ class CustomerAccountOutput {
     this.users,
     this.complimentary,
     this.complimentaryUntil,
+    this.billingCycle,
+    this.currentPeriodEndsAt,
+    this.graceEndsAt,
+    this.subscribed,
     this.createdAt,
   });
 
@@ -91,6 +95,26 @@ class CustomerAccountOutput {
   )
   final DateTime? complimentaryUntil;
 
+  @JsonKey(includeIfNull: false)
+  final String? billingCycle;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: CustomerAccountOutput._read_currentPeriodEndsAt,
+    toJson: CustomerAccountOutput._write_currentPeriodEndsAt,
+  )
+  final DateTime? currentPeriodEndsAt;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: CustomerAccountOutput._read_graceEndsAt,
+    toJson: CustomerAccountOutput._write_graceEndsAt,
+  )
+  final DateTime? graceEndsAt;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? subscribed;
+
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
@@ -120,6 +144,18 @@ class CustomerAccountOutput {
       value == null ? null : DateTime.parse(value as String).toUtc();
 
   static Object? _write_complimentaryUntil(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_currentPeriodEndsAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_currentPeriodEndsAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_graceEndsAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_graceEndsAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
 
   static DateTime? _read_createdAt(Object? value) =>

@@ -19,6 +19,11 @@ import 'package:retrofit/retrofit.dart'
         Path,
         Query;
 
+import 'models/billing_portal_command_output_data_output_response.dart'
+    show BillingPortalCommandOutputDataOutput$Response;
+import 'models/change_plan_command.dart' show ChangePlanCommand;
+import 'models/checkout_command_output_data_output_response.dart'
+    show CheckoutCommandOutputDataOutput$Response;
 import 'models/customer_account_command_output_data_output_response.dart'
     show CustomerAccountCommandOutputDataOutput$Response;
 import 'models/customer_account_output_data_output_response.dart'
@@ -29,6 +34,7 @@ import 'models/grant_complimentary_plan_command.dart'
     show GrantComplimentaryPlanCommand;
 import 'models/open_customer_account_command.dart'
     show OpenCustomerAccountCommand;
+import 'models/start_checkout_command.dart' show StartCheckoutCommand;
 
 part 'customer_account_client.g.dart';
 
@@ -373,6 +379,211 @@ abstract class CustomerAccountClient {
     Options? options,
     @Path('accountId') required String accountId,
   });
+  Future<CheckoutCommandOutputDataOutput$Response>
+  _customerAccountStartCheckoutWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required StartCheckoutCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/customer-account/checkout",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return CheckoutCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Asks the payment provider for a checkout of a plan and billing cycle (UC-76) and answers its address.
+  /// Only `plan` and `cycle` are read: the price is the provider's configuration. 409 for an account
+  /// that already has a subscription or a free plan with no end; 503 when billing is off or the provider fails.
+  ///
+  /// **Requires role:** Scope Admin.
+  @POST('/api/customer-account/checkout')
+  @Headers({'Content-Type': 'application/json'})
+  Future<CheckoutCommandOutputDataOutput$Response>
+  customerAccountStartCheckout({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required StartCheckoutCommand body,
+  });
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  _customerAccountChangePlanWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required ChangePlanCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/customer-account/plan",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return CustomerAccountCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Asks the payment provider to move the caller's subscription to another plan or cycle (UC-77). Only
+  /// `plan` and `cycle` are read. 202: the account changes when the provider's event arrives. 409 for
+  /// an account with no subscription, one already on that plan and cycle, or a refused change; 503 when billing
+  /// is off or the provider fails.
+  ///
+  /// **Requires role:** Scope Admin.
+  @PUT('/api/customer-account/plan')
+  @Headers({'Content-Type': 'application/json'})
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  customerAccountChangePlan({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required ChangePlanCommand body,
+  });
+  Future<BillingPortalCommandOutputDataOutput$Response>
+  _customerAccountOpenBillingPortalWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/customer-account/portal",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return BillingPortalCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Opens the payment provider's portal for the caller's account (UC-78) and answers its address: update the
+  /// card, cancel, read invoices. The request has no body. Allowed for any account status, so an overdue
+  /// customer can fix their payment. 409 for an account that has never paid; 503 when billing is off or the
+  /// provider fails.
+  ///
+  /// **Requires role:** Scope Admin.
+  @POST('/api/customer-account/portal')
+  Future<BillingPortalCommandOutputDataOutput$Response>
+  customerAccountOpenBillingPortal({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
 }
 
 class _CustomerAccountClientWithOptions extends _CustomerAccountClient {
@@ -558,6 +769,111 @@ class _CustomerAccountClientWithOptions extends _CustomerAccountClient {
             cancelToken: cancelToken,
             options: options,
             accountId: accountId,
+          );
+  }
+
+  @override
+  Future<CheckoutCommandOutputDataOutput$Response>
+  customerAccountStartCheckout({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required StartCheckoutCommand body,
+  }) {
+    return options == null
+        ? super.customerAccountStartCheckout(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _customerAccountStartCheckoutWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  customerAccountChangePlan({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required ChangePlanCommand body,
+  }) {
+    return options == null
+        ? super.customerAccountChangePlan(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _customerAccountChangePlanWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<BillingPortalCommandOutputDataOutput$Response>
+  customerAccountOpenBillingPortal({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.customerAccountOpenBillingPortal(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _customerAccountOpenBillingPortalWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
           );
   }
 }

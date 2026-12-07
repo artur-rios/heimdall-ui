@@ -149,6 +149,38 @@ class ApiCustomerAccountRepository implements CustomerAccountRepository {
             : FailureResult<void>(_refusal(response.errors));
       });
 
+  @override
+  Future<Result<Uri>> checkout(String plan, String cycle) => _guard(() async {
+    final response = await _accounts.customerAccountStartCheckout(
+      body: api.StartCheckoutCommand(plan: plan, cycle: cycle),
+    );
+
+    return _address(
+      response.success,
+      response.errors,
+      response.data?.checkoutUrl,
+    );
+  });
+
+  @override
+  Future<Result<String?>> changePlan(String plan, String cycle) =>
+      _guard(() async {
+        final response = await _accounts.customerAccountChangePlan(
+          body: api.ChangePlanCommand(plan: plan, cycle: cycle),
+        );
+
+        return response.success == true
+            ? Success<String?>(response.messages?.firstOrNull)
+            : FailureResult<String?>(_refusal(response.errors));
+      });
+
+  @override
+  Future<Result<Uri>> portal() => _guard(() async {
+    final response = await _accounts.customerAccountOpenBillingPortal();
+
+    return _address(response.success, response.errors, response.data?.url);
+  });
+
   /// Runs [send], turning a refused or failed request into a failure that
   /// keeps the API's errors and the status's kind.
   Future<Result<T>> _guard<T>(Future<Result<T>> Function() send) async {
@@ -175,6 +207,18 @@ Result<CustomerAccount> _account(
   return data == null
       ? const FailureResult<CustomerAccount>(_incompleteResponse)
       : Success<CustomerAccount>(_fromOutput(data));
+}
+
+Result<Uri> _address(bool? success, List<String>? errors, String? address) {
+  if (success != true) {
+    return FailureResult<Uri>(_refusal(errors));
+  }
+
+  final uri = address == null ? null : Uri.tryParse(address);
+
+  return uri == null || !uri.hasScheme
+      ? const FailureResult<Uri>(_incompleteResponse)
+      : Success<Uri>(uri);
 }
 
 /// The commands answer the same fields as the query; one mapping reads both.
@@ -217,6 +261,10 @@ CustomerAccount _fromOutput(api.CustomerAccountOutput output) =>
       users: output.users ?? 0,
       complimentary: output.complimentary ?? false,
       complimentaryUntil: output.complimentaryUntil,
+      billingCycle: output.billingCycle,
+      currentPeriodEndsAt: output.currentPeriodEndsAt,
+      graceEndsAt: output.graceEndsAt,
+      subscribed: output.subscribed ?? false,
       createdAt:
           output.createdAt ??
           (throw const FormatException('Customer account without createdAt')),

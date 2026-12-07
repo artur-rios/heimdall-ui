@@ -11,10 +11,12 @@ import 'exports.dart'
         ApplicationTokenClient,
         AuditClient,
         AuthClient,
+        BillingWebhookClient,
         CustomerAccountClient,
         GoogleUserClient,
         HealthCheckClient,
         PersonClient,
+        PlanClient,
         RegistrationInvitationClient,
         ScopeClient,
         ScopeInvitationClient,
@@ -48,6 +50,8 @@ final class Api {
       clients.ApplicationTokenClient(_client);
   late final clients.AuditClient audit = clients.AuditClient(_client);
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.BillingWebhookClient billingWebhook =
+      clients.BillingWebhookClient(_client);
   late final clients.CustomerAccountClient customerAccount =
       clients.CustomerAccountClient(_client);
   late final clients.GoogleUserClient googleUser = clients.GoogleUserClient(
@@ -57,6 +61,7 @@ final class Api {
     _client,
   );
   late final clients.PersonClient person = clients.PersonClient(_client);
+  late final clients.PlanClient plan = clients.PlanClient(_client);
   late final clients.RegistrationInvitationClient registrationInvitation =
       clients.RegistrationInvitationClient(_client);
   late final clients.ScopeClient scope = clients.ScopeClient(_client);

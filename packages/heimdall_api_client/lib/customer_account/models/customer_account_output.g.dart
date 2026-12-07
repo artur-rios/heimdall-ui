@@ -25,6 +25,10 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'users',
       'complimentary',
       'complimentaryUntil',
+      'billingCycle',
+      'currentPeriodEndsAt',
+      'graceEndsAt',
+      'subscribed',
       'createdAt',
     ],
     disallowNullValues: const [
@@ -32,6 +36,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'scopes',
       'users',
       'complimentary',
+      'subscribed',
       'createdAt',
     ],
   );
@@ -51,6 +56,12 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
     complimentaryUntil: CustomerAccountOutput._read_complimentaryUntil(
       json['complimentaryUntil'],
     ),
+    billingCycle: json['billingCycle'] as String?,
+    currentPeriodEndsAt: CustomerAccountOutput._read_currentPeriodEndsAt(
+      json['currentPeriodEndsAt'],
+    ),
+    graceEndsAt: CustomerAccountOutput._read_graceEndsAt(json['graceEndsAt']),
+    subscribed: json['subscribed'] as bool?,
     createdAt: CustomerAccountOutput._read_createdAt(json['createdAt']),
   );
 }
@@ -73,5 +84,13 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
   'complimentaryUntil': ?CustomerAccountOutput._write_complimentaryUntil(
     instance.complimentaryUntil,
   ),
+  'billingCycle': ?instance.billingCycle,
+  'currentPeriodEndsAt': ?CustomerAccountOutput._write_currentPeriodEndsAt(
+    instance.currentPeriodEndsAt,
+  ),
+  'graceEndsAt': ?CustomerAccountOutput._write_graceEndsAt(
+    instance.graceEndsAt,
+  ),
+  'subscribed': ?instance.subscribed,
   'createdAt': ?CustomerAccountOutput._write_createdAt(instance.createdAt),
 };
