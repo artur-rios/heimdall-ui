@@ -157,7 +157,7 @@ class BillingController extends Notifier<BillingState>
   }
 
   /// The banner reads the account again, and so does the suspended check of
-  /// the suspended check of the scopes: a payment can restore them.
+  /// the scopes: a payment can restore them.
   void _accountChanged() {
     ref.invalidate(myCustomerAccountProvider);
     ref.invalidate(scopeSuspendedProvider);
