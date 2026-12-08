@@ -5,6 +5,7 @@ import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../domain/scope.dart';
+import 'scope_detail_controller.dart';
 import 'scope_list_controller.dart';
 
 /// What the notice on a suspended scope says (stage 2c).
@@ -12,8 +13,11 @@ const String suspendedScopeNotice =
     "This scope's account is suspended. Its apps can't sign anyone in, and "
     'nothing in it can be created or changed.';
 
-/// Whether the account paying for a scope is suspended, read when a scope's
-/// screen opens.
+/// Whether the account paying for a scope is suspended.
+///
+/// Read from the scope the detail controller already holds; only a screen
+/// opened by a deep link or a reload, with no such scope, reads it from the
+/// API.
 ///
 /// Only a confirmed `true` counts: while the scope is being read, or when
 /// reading it fails, the screen offers its actions as before, and the API,
@@ -22,6 +26,15 @@ final scopeSuspendedProvider = FutureProvider.autoDispose.family<bool, String>((
   ref,
   scopeId,
 ) async {
+  final known = ref.watch(
+    scopeDetailControllerProvider(scopeId)
+        .select((state) => state is ScopeDetailLoaded ? state.scope : null),
+  );
+
+  if (known != null) {
+    return !known.acceptsChanges;
+  }
+
   try {
     final result = await ref.read(scopeRepositoryProvider).getById(scopeId);
 
@@ -53,14 +66,21 @@ bool _isSystemAdmin(WidgetRef ref) {
 
 /// The notice at the top of a suspended scope's screens; nothing otherwise.
 /// A System Admin sees it too, though they keep every action.
+///
+/// A screen that already holds the [scope] passes it, and nothing is read.
 class SuspendedScopeNotice extends ConsumerWidget {
-  const SuspendedScopeNotice({required this.scopeId, super.key});
+  const SuspendedScopeNotice({required this.scopeId, this.scope, super.key});
 
   final String scopeId;
 
+  /// The scope the screen holds, when it does.
+  final Scope? scope;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!scopeIsSuspended(ref, scopeId)) {
+    final held = scope;
+
+    if (held == null ? !scopeIsSuspended(ref, scopeId) : held.acceptsChanges) {
       return const SizedBox.shrink();
     }
 

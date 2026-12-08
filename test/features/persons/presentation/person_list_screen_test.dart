@@ -67,6 +67,7 @@ void main() {
     ThemeData? theme,
     int role = 1,
     Scope? scope,
+    ScopeRepository? scopeRepository,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/scope-1/persons',
@@ -109,7 +110,9 @@ void main() {
       token: testToken(testJwt(sub: 'person-9', role: role)),
       overrides: <Override>[
         personRepositoryProvider.overrideWithValue(repository),
-        if (scope != null)
+        if (scopeRepository != null)
+          scopeRepositoryProvider.overrideWithValue(scopeRepository)
+        else if (scope != null)
           scopeRepositoryProvider.overrideWithValue(_scopes(scope)),
       ],
     );
@@ -520,6 +523,33 @@ void main() {
 
       // Then
       expect(find.text('New person'), findsOneWidget);
+    },
+  );
+
+  // The documented fallback: only a confirmed suspension hides the actions.
+  testWidgets(
+    'GivenTheSuspensionReadFails_WhenPersonsAreListed_ThenNewPersonIsOffered',
+    (tester) async {
+      // Given
+      answerWith(Success<envelope.Page<Person>>(_page()));
+      final failing = _MockScopeRepository();
+      when(
+        () => failing.getById(
+          any(),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) async => const FailureResult<Scope>(
+          Failure(kind: FailureKind.server, errors: <String>[]),
+        ),
+      );
+
+      // When
+      await pump(tester, role: 2, scopeRepository: failing);
+
+      // Then
+      expect(find.text('New person'), findsOneWidget);
+      expect(find.textContaining('is suspended'), findsNothing);
     },
   );
 }

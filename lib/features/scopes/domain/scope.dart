@@ -105,7 +105,9 @@ class Scope {
   /// The update, Google Sign-In, self-registration, registration-mode and
   /// email-links endpoints answer with outputs that do not carry those
   /// settings, so the record the API returns from them is merged with the one
-  /// already known rather than read as having none.
+  /// already known rather than read as having none. It carries the account
+  /// fields of [other] too (id, frozen and suspended): the scope's account is
+  /// the one those answers were given for.
   Scope withPrivacySettingsOf(Scope other) => Scope(
     id: id,
     name: name,
@@ -131,7 +133,9 @@ class Scope {
   /// [other].
   ///
   /// An older API's Google Sign-In endpoint does not carry them, so its answer
-  /// is merged with the scope already known rather than read as "closed".
+  /// is merged with the scope already known rather than read as "closed". It
+  /// carries the account fields of [other] too (id, frozen and
+  /// suspended).
   Scope withSelfRegistrationOf(Scope other) => Scope(
     id: id,
     name: name,

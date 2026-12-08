@@ -344,14 +344,7 @@ class _ScopeSignInSettingsScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (!scope.acceptsChanges) ...<Widget>[
-                const Notice(
-                  suspendedScopeNotice,
-                  icon: Icons.pause_circle_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
+              SuspendedScopeNotice(scopeId: scope.id, scope: scope),
               // AF-31b — everything below is read-only because of it.
               if (state.isReadOnly) ...<Widget>[
                 const Notice(

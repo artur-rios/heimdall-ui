@@ -21,7 +21,7 @@ import '../../customer_accounts/domain/customer_account.dart';
 import '../../customer_accounts/domain/customer_account_repository.dart';
 import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../domain/scope.dart';
-import 'scope_changes.dart' show scopeOffersChangesTo, suspendedScopeNotice;
+import 'scope_changes.dart' show SuspendedScopeNotice, scopeOffersChangesTo;
 import 'scope_detail_controller.dart';
 import 'scope_sign_in_settings_screen.dart' show signInSettingsSummary;
 
@@ -323,14 +323,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              if (!scope.acceptsChanges) ...<Widget>[
-                const Notice(
-                  suspendedScopeNotice,
-                  icon: Icons.pause_circle_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
+              SuspendedScopeNotice(scopeId: scope.id, scope: scope),
               _ScopeId(scopeId: scope.id),
               const SizedBox(height: 16),
               Form(

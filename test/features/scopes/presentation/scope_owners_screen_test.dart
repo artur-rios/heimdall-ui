@@ -1341,8 +1341,6 @@ void main() {
   });
 
   // The API's RemoveScopeOwner is a change: it answers 402 on a suspended
-  // scope, so the action is not offered there.
-  // The API's RemoveScopeOwner is a change: it answers 402 on a suspended
   // scope, so the action is not offered there, except to a System Admin.
   testWidgets('GivenASuspendedScope_WhenAScopeAdminOpens_ThenNoRemoveOwner', (
     tester,
