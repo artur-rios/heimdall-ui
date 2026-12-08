@@ -8,8 +8,8 @@ import '../../auth/presentation/session_controller.dart';
 import '../domain/customer_account.dart';
 import 'my_customer_account.dart';
 
-/// UI-48 (AF-48i, FR-CA-16) — tells a customer whose account lapsed, or is full, so on every
-/// screen, with a way to Billing.
+/// UI-48 (AF-48i, FR-CA-16) — tells a customer whose account lapsed, or is
+/// full, so on every screen, with a way to Billing.
 ///
 /// Renders nothing at all when there is nothing to say (also while the account
 /// loads or fails to load, and for a session that holds no account), so the
@@ -39,27 +39,36 @@ class BillingBanner extends ConsumerWidget {
 
     final scheme = Theme.of(context).colorScheme;
 
-    return Material(
-      color: scheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Row(
-          children: <Widget>[
-            Icon(Icons.warning_amber_outlined, color: scheme.onErrorContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: scheme.onErrorContainer),
+    // A live region, as Notice is: it is announced when it appears after a
+    // refresh.
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Material(
+        color: scheme.errorContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Icons.warning_amber_outlined,
+                color: scheme.onErrorContainer,
               ),
-            ),
-            // The button would lead to where the customer already is.
-            if (!_onBilling(context))
-              TextButton(
-                onPressed: () => context.go('/billing'),
-                child: const Text('Open Billing'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(color: scheme.onErrorContainer),
+                ),
               ),
-          ],
+              // The button would lead to where the customer already is.
+              if (!_onBilling(context))
+                TextButton(
+                  onPressed: () => context.go('/billing'),
+                  child: const Text('Open Billing'),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -76,10 +85,14 @@ class BillingBanner extends ConsumerWidget {
         ? ''
         : ' by ${formatDate(context, graceEndsAt)}';
 
+    final deletion = deletionDueAt == null
+        ? 'Choose a plan to restore everything.'
+        : 'Your scopes will be deleted on ${formatDate(context, deletionDueAt)}; '
+              'choose a plan before then to restore everything.';
+
     return switch (account.status) {
       CustomerAccountStatus.suspended =>
-        "Your account is suspended: your apps can't sign anyone in. "
-            '${deletionDueAt == null ? 'Choose a plan to restore everything.' : 'Your scopes will be deleted on ${formatDate(context, deletionDueAt)}; choose a plan before then to restore everything.'}',
+        "Your account is suspended: your apps can't sign anyone in. $deletion",
       CustomerAccountStatus.pastDue => switch (account.shownLapseCause) {
         LapseCause.subscriptionEnded =>
           'Your subscription has ended. Choose a plan$by to keep your scopes '

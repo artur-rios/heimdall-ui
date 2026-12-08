@@ -424,6 +424,36 @@ void main() {
     expect(currentState(), isA<ScopeDeleted>());
   });
 
+  test(
+    'GivenAnAlreadyDeletedScope_WhenDeleted_ThenTheBannerReadsAgain',
+    () async {
+      // Given
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(2)));
+      answerGetWith(const Success<Scope>(_acme));
+      answerDeleteWith(
+        const FailureResult<void>(
+          Failure(kind: FailureKind.notFound, errors: <String>[]),
+        ),
+      );
+      final controller = controllerUnderTest();
+      await controller.load();
+      await container.read(myCustomerAccountProvider.future);
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(1)));
+
+      // When
+      await controller.delete();
+
+      // Then
+      expect(
+        (await container.read(myCustomerAccountProvider.future))
+            ?.overScopeLimit,
+        isFalse,
+      );
+    },
+  );
+
   test('GivenADeletionInFlight_WhenAskedAgain_ThenOnlyOneIsSent', () async {
     // Given
     answerGetWith(const Success<Scope>(_acme));

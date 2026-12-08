@@ -279,9 +279,13 @@ class ScopeDetailController extends Notifier<ScopeDetailState>
         // AF-13d: the scope is already gone, which is the outcome that was
         // asked for. Reporting it as a failure would ask the user to delete
         // something that no longer exists.
-        state = failure.kind == FailureKind.notFound
-            ? const ScopeDeleted()
-            : current.copyWith(deleting: false, deleteFailure: failure);
+        if (failure.kind == FailureKind.notFound) {
+          // It was one of the account's scopes, so its count changed too.
+          ref.invalidate(myCustomerAccountProvider);
+          state = const ScopeDeleted();
+        } else {
+          state = current.copyWith(deleting: false, deleteFailure: failure);
+        }
     }
   }
 }

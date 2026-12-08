@@ -382,6 +382,27 @@ void main() {
     },
   );
 
+  testWidgets('GivenTheBanner_WhenShown_ThenItIsALiveRegion', (tester) async {
+    // Given
+    // When
+    await pumpAccount(
+      tester,
+      _account(status: CustomerAccountStatus.suspended),
+    );
+
+    // Then
+    final semantics = tester.widget<Semantics>(
+      find
+          .descendant(
+            of: find.byType(BillingBanner),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
+    expect(semantics.properties.liveRegion, isTrue);
+    expect(semantics.container, isTrue);
+  });
+
   testWidgets('GivenTheBillingScreen_WhenTheBannerShows_ThenNoOpenButton', (
     tester,
   ) async {

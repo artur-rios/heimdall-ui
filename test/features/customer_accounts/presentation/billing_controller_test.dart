@@ -235,6 +235,52 @@ void main() {
     },
   );
 
+  // The banner's account is read again only when the poll saw a change.
+  test('GivenPolling_WhenTheAccountIsUnchanged_ThenTheBannerIsNotReread', () {
+    fakeAsync((async) {
+      // Given
+      var reads = 0;
+      var builds = 0;
+      when(() => accounts.mine()).thenAnswer((_) async {
+        reads++;
+        return Success<CustomerAccount>(_account(subscribed: reads >= 4));
+      });
+      final container = testContainer(
+        overrides: <Override>[
+          customerAccountRepositoryProvider.overrideWithValue(accounts),
+          planRepositoryProvider.overrideWithValue(plans),
+          billingIsWebProvider.overrideWithValue(true),
+          myCustomerAccountProvider.overrideWith((ref) async {
+            builds++;
+            return null;
+          }),
+        ],
+      );
+      container.listen(myCustomerAccountProvider, (_, _) {});
+      unawaited(
+        container
+            .read(billingControllerProvider.notifier)
+            .load(checkoutCompleted: true),
+      );
+      async.elapse(Duration.zero);
+      final afterLoad = builds;
+
+      // When it is unchanged for two ticks
+      async.elapse(const Duration(seconds: 3));
+      async.elapse(const Duration(seconds: 3));
+
+      // Then
+      expect(reads, 3);
+      expect(builds, afterLoad);
+
+      // And when the third tick sees the subscription
+      async.elapse(const Duration(seconds: 3));
+
+      expect(reads, 4);
+      expect(builds, afterLoad + 1);
+    });
+  });
+
   test('GivenPolling_WhenTheContainerIsDisposed_ThenItStops', () {
     fakeAsync((async) {
       // Given

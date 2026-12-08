@@ -286,7 +286,11 @@ class BillingController extends Notifier<BillingState>
       final current = state;
       final account = result.valueOrNull;
 
-      if (account != null) {
+      // The banner reads the account again only when this tick saw it
+      // change, so a poll of an unchanged account costs it nothing.
+      if (account != null &&
+          (current is! BillingLoaded ||
+              _bannerFactsDiffer(current.account, account))) {
         ref.invalidate(myCustomerAccountProvider);
       }
 
@@ -330,3 +334,18 @@ class BillingController extends Notifier<BillingState>
     }
   }
 }
+
+/// Whether [next] differs from [previous] in anything the billing banner
+/// shows: status, plan, lapse fields or limits.
+bool _bannerFactsDiffer(CustomerAccount previous, CustomerAccount next) =>
+    previous.status != next.status ||
+    previous.plan != next.plan ||
+    previous.subscribed != next.subscribed ||
+    previous.lapseCause != next.lapseCause ||
+    previous.graceEndsAt != next.graceEndsAt ||
+    previous.suspendedAt != next.suspendedAt ||
+    previous.deletionDueAt != next.deletionDueAt ||
+    previous.maxScopes != next.maxScopes ||
+    previous.maxUsers != next.maxUsers ||
+    previous.scopes != next.scopes ||
+    previous.users != next.users;
