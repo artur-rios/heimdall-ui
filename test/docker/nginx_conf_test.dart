@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// checkout. A header added to, or changed in, one of them and not the others
 /// would leave those pages without it.
 void main() {
-  final locations = _locations(File('docker/nginx.conf').readAsStringSync());
+  final configuration = File('docker/nginx.conf').readAsStringSync();
+  final locations = _locations(configuration);
 
   const fallback = 'location /';
   const staticPages =
@@ -22,6 +23,16 @@ void main() {
       locations.keys,
       containsAll(<String>[fallback, staticPages, checkout]),
     );
+  });
+
+  test('GivenEveryLocation_WhenRead_ThenNoHeaderIsAddedTwice', () {
+    // Then — nginx would send both, and a map of them would keep only one
+    for (final MapEntry(key: location, value: lines) in _headerLines(
+      configuration,
+    ).entries) {
+      final names = <String>[for (final (name, _) in lines) name];
+      expect(names.toSet(), hasLength(names.length), reason: location);
+    }
   });
 
   for (final location in <String>[staticPages, checkout]) {
@@ -69,25 +80,35 @@ void main() {
   });
 }
 
-/// Each location block's `add_header` values, by header name, keyed by its
-/// `location ...` line. Comment lines are left out first.
-Map<String, Map<String, String>> _locations(String configuration) {
+/// Each location block's `add_header` lines as (name, value) in order, keyed
+/// by its `location ...` line. Comment lines are left out first.
+Map<String, List<(String, String)>> _headerLines(String configuration) {
   final text = configuration
       .split('\n')
       .where((line) => !line.trimLeft().startsWith('#'))
       .join('\n');
-  final header = RegExp(r'add_header\s+(\S+)\s+("[^"]*"|\S+)\s+always;');
+  final header = RegExp(r'add_header\s+(\S+)\s+("[^"]*"|\S+)(\s+always)?;');
 
-  return <String, Map<String, String>>{
+  return <String, List<(String, String)>>{
     for (final block in RegExp(
       r'(location\s+[^{]+?)\s*\{([^}]*)\}',
     ).allMatches(text))
-      block.group(1)!.trim(): <String, String>{
+      block.group(1)!.trim(): <(String, String)>[
         for (final line in header.allMatches(block.group(2)!))
-          line.group(1)!: line.group(2)!,
-      },
+          (line.group(1)!, line.group(2)!),
+      ],
   };
 }
+
+/// Each location block's `add_header` values, by header name.
+Map<String, Map<String, String>> _locations(
+  String configuration,
+) => <String, Map<String, String>>{
+  for (final MapEntry(key: location, value: lines) in _headerLines(
+    configuration,
+  ).entries)
+    location: <String, String>{for (final (name, value) in lines) name: value},
+};
 
 /// A Content-Security-Policy value (quoted) as its directives' sources.
 Map<String, Set<String>> _policy(String value) => <String, Set<String>>{
