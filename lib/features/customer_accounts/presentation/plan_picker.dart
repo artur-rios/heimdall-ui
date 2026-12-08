@@ -115,7 +115,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final price = cycle == 'yearly' ? plan.yearly : plan.monthly;
     final priceText = price == null
-        ? 'Price shown at checkout'
+        ? priceShownAtCheckout
         : '${formatMoney(price.amount, price.currencyCode)} / '
               '${cycle == 'yearly' ? 'year' : 'month'}';
 
