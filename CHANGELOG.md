@@ -26,7 +26,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   edit actions are hidden or locked, while view, delete, revoke and withdraw stay. A System Admin keeps
   every action. A refusal with `402` shows the API's message, without a **Retry**; a co-owner who opens the scope
   itself sees "Scope unavailable" with a way back to the scopes.
-
 - `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own in the web image, so
   the payment provider's domain review, search engines and browsers without JavaScript read each text at its own
   address instead of the app's shell. They are written at build time from the bundled texts and the public page's

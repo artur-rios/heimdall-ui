@@ -290,7 +290,7 @@ describes the flows that satisfy these requirements; the
 | `/about` | About — interface and API versions, author, support and documentation links; public, shown without the shell when signed out | UI-40 |
 | `/sign-up` | Sign up to a scope by invitation; `?code=` prefills the invitation code | UI-43 |
 | `/admin-sign-up` | Create an administrator account by Heimdall invitation; `?code=` prefills the code | UI-44 |
-| `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
+| `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen. A full page load gets the static page written from the same text (FR-WL-09) | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
 | `/not-found` | Not found — where a route whose id is not a `PublicId` lands | UI-07 |
 
 Served by the web image beside the app, and not routes of it (FR-WL-09): `/pricing` and `/legal`, and `/terms`,

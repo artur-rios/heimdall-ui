@@ -242,7 +242,9 @@ The image also serves five pages that are not the app: `/pricing`, `/legal` (ter
 `/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes into
 `build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page. They are
 what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
-addresses; the app's shell would show them nothing. nginx serves them by exact path (a trailing slash reaches the
+addresses; the app's shell would show them nothing. The tool fails the build when a text holds raw HTML or a
+link that is not http(s), `mailto:` or relative: the privacy notice is copied from the API, and nothing on these
+pages should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing slash reaches the
 same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or `/refunds` therefore
 shows the static page, while the app's own navigation to them still shows its screens. The pricing page's script,
 `/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written into the page at build
@@ -353,6 +355,8 @@ are:
 The list was written from Paddle's documentation; a source the browser console reports as blocked (`Refused to
 …`) on `/checkout` is added there, narrowly, after homologation. The location repeats every header because nginx
 does not inherit `add_header` into a location that declares its own: **keep it in step with the policy above.**
+`test/docker/nginx_conf_test.dart` fails when the fallback, the static pages of §5 and `/checkout` stop sending the
+same headers, when the static pages' policy is not the fallback's, or when `/checkout`'s drops one of its sources.
 The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in both.
 
 ### 5.3 Changing the payment provider
