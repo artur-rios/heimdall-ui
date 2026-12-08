@@ -83,7 +83,11 @@ const List<_Page> _pages = <_Page>[
 /// price reads [priceShownAtCheckout].
 ///
 /// Throws an [ArgumentError] when [apiBaseUrl] is not an absolute http(s) URL
-/// with a host and no query or fragment.
+/// with a host and no query or fragment, and a [FormatException] when a text
+/// holds raw HTML or a link that is not http(s), `mailto:` or relative.
+/// The texts are trusted files, but the privacy notice is copied from the
+/// API's repository: a page must not carry markup or a `javascript:` link
+/// that nobody reviewed as such.
 Map<String, String> buildStaticPages({
   required String termsOfService,
   required String refundPolicy,
@@ -96,15 +100,16 @@ Map<String, String> buildStaticPages({
   return <String, String>{
     _pricing.file: _render(_pricing, _pricingBody(plans), api: api),
     _legal.file: _render(_legal, _legalBody()),
-    _terms.file: _render(_terms, _markdown(termsOfService)),
+    _terms.file: _render(_terms, _markdown(_terms, termsOfService)),
     _privacy.file: _render(
       _privacy,
       _markdown(
+        _privacy,
         privacyNoticeBody(privacyNotice),
         resolveLink: (href) => resolvePrivacyNoticeLink(href).toString(),
       ),
     ),
-    _refunds.file: _render(_refunds, _markdown(refundPolicy)),
+    _refunds.file: _render(_refunds, _markdown(_refunds, refundPolicy)),
   };
 }
 
@@ -133,9 +138,16 @@ const HtmlEscape _attribute = HtmlEscape(HtmlEscapeMode.attribute);
 
 /// [source] as HTML, with GitHub's tables and autolinks, as the app's
 /// Markdown renderer reads it; [resolveLink] rewrites each link's address.
-String _markdown(String source, {String Function(String href)? resolveLink}) {
+String _markdown(
+  _Page page,
+  String source, {
+  String Function(String href)? resolveLink,
+}) {
   final nodes = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored)
       .parseLines(const LineSplitter().convert(source));
+
+  final check = _SourceCheck(page.path);
+  nodes.forEach(check.visit);
 
   if (resolveLink != null) {
     final resolver = _LinkResolver(resolveLink);
@@ -143,6 +155,62 @@ String _markdown(String source, {String Function(String href)? resolveLink}) {
   }
 
   return '<article>\n${md.renderToHtml(nodes).trim()}\n</article>';
+}
+
+/// Refuses what a legal text must not put on its page.
+///
+/// The parser escapes ordinary text as it reads it, so a text node that still
+/// holds `<` is raw HTML (a tag, a block or a comment), which the renderer
+/// would write out as it is. A link or image address must be http(s) with a
+/// host, `mailto:`, or relative to the document (no scheme and no host).
+class _SourceCheck {
+  const _SourceCheck(this.page);
+
+  final String page;
+
+  void visit(md.Node node) {
+    if (node is md.Text && node.text.contains('<')) {
+      throw FormatException(
+        '$page: raw HTML is not allowed in a legal text',
+        node.text.trim(),
+      );
+    }
+
+    if (node is! md.Element) {
+      return;
+    }
+
+    for (final attribute in <String>['href', 'src']) {
+      final address = node.attributes[attribute];
+
+      if (address != null && !_isAllowedAddress(address)) {
+        throw FormatException(
+          '$page: a link must be http(s), mailto: or relative',
+          address,
+        );
+      }
+    }
+
+    node.children?.forEach(visit);
+  }
+}
+
+bool _isAllowedAddress(String address) {
+  final uri = Uri.tryParse(address);
+
+  if (uri == null) {
+    return false;
+  }
+
+  if (!uri.hasScheme) {
+    return !uri.hasAuthority;
+  }
+
+  return switch (uri.scheme) {
+    'http' || 'https' => uri.host.isNotEmpty,
+    'mailto' => true,
+    _ => false,
+  };
 }
 
 /// Rewrites every link's address with [resolve].

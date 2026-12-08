@@ -422,6 +422,87 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(script, contains('[data-price="'));
     });
   });
+
+  group('what a source may hold', () {
+    Map<String, String> withTerms(String text) => buildStaticPages(
+      termsOfService: text,
+      refundPolicy: refunds,
+      privacyNotice: privacy,
+      apiBaseUrl: 'https://api.example.com',
+    );
+
+    for (final (name, text) in <(String, String)>[
+      ('AnInlineTag', 'Read <span onclick="x()">this</span>.'),
+      ('AnHtmlBlock', '# Terms\n\n<div>\nhidden\n</div>\n'),
+      ('AScript', '# Terms\n\n<script>alert(1)</script>\n'),
+      ('AComment', 'Text <!-- note --> more.'),
+    ]) {
+      test('Given${name}_WhenBuilt_ThenTheBuildFails', () {
+        // Then — raw HTML would reach the page as it is
+        expect(() => withTerms(text), throwsFormatException);
+      });
+    }
+
+    for (final (name, href) in <(String, String)>[
+      ('AJavascriptLink', 'javascript:alert(1)'),
+      ('AnUppercaseJavascriptLink', 'JavaScript:alert(1)'),
+      ('ADataLink', 'data:text/html,hi'),
+      ('AnFtpLink', 'ftp://files.example.com/x'),
+      ('AProtocolRelativeLink', '//evil.example/x'),
+      ('AnHttpsLinkWithoutAHost', 'https:///x'),
+    ]) {
+      test('Given${name}_WhenBuilt_ThenTheBuildFails', () {
+        // Then
+        expect(() => withTerms('See [this]($href).'), throwsFormatException);
+      });
+    }
+
+    test('GivenAnImageFromAnotherScheme_WhenBuilt_ThenTheBuildFails', () {
+      // Then
+      expect(
+        () => withTerms('![logo](javascript:alert(1))'),
+        throwsFormatException,
+      );
+    });
+
+    test('GivenAnUnsafeLinkInThePrivacyNotice_WhenBuilt_ThenTheBuildFails', () {
+      // Then — the notice is copied from the API, and checked as it comes
+      expect(
+        () => buildStaticPages(
+          termsOfService: terms,
+          refundPolicy: refunds,
+          privacyNotice: '# Privacy\n\n[x](javascript:alert(1))\n',
+          apiBaseUrl: 'https://api.example.com',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('GivenTheLinksALegalTextUses_WhenBuilt_ThenTheyAreKept', () {
+      // When
+      final page = withTerms(
+        '[a](https://example.com/a) [b](http://example.com/b) '
+        '[c](mailto:someone@example.com) <someone@example.com> '
+        '[d](Other%20Document.md) [e](#section) '
+        '<https://example.com/auto>\n\n'
+        'Escaped text: a < b & c, and `<code>`.\n',
+      )['terms.html']!;
+
+      // Then
+      for (final href in <String>[
+        'https://example.com/a',
+        'http://example.com/b',
+        'mailto:someone@example.com',
+        'Other%20Document.md',
+        '#section',
+        'https://example.com/auto',
+      ]) {
+        expect(page, contains('href="$href"'));
+      }
+      expect(page, contains('a &lt; b &amp; c'));
+      expect(page, contains('<code>&lt;code&gt;</code>'));
+    });
+  });
 }
 
 String _escape(String text) => text

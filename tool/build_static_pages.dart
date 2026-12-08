@@ -53,6 +53,13 @@ void main(List<String> arguments) {
     exitCode = 2;
 
     return;
+  } on FormatException catch (error) {
+    stderr.writeln(
+      'tool/build_static_pages.dart: ${error.message}: ${error.source}',
+    );
+    exitCode = 2;
+
+    return;
   }
 
   final target = Directory('$directory/$staticPagesFolder');
