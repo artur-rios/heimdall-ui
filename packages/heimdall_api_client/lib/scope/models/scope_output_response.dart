@@ -28,6 +28,7 @@ class ScopeOutput$Response {
     this.ownerIds,
     this.customerAccountId,
     this.customerAccountFrozen,
+    this.customerAccountSuspended,
     this.createdAt,
     this.updatedAt,
   });
@@ -88,6 +89,9 @@ class ScopeOutput$Response {
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final bool? customerAccountFrozen;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? customerAccountSuspended;
 
   @JsonKey(
     disallowNullValue: true,

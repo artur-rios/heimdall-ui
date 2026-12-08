@@ -9,6 +9,7 @@ import '../../../shared/layout/breakpoints.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/application_credential.dart';
 import 'application_credentials_controller.dart';
 import 'issue_credential_dialog.dart';
@@ -133,12 +134,14 @@ class _CredentialsCardState extends ConsumerState<CredentialsCard> {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                FilledButton.icon(
-                  icon: const Icon(Icons.key_outlined),
-                  label: const Text('Issue credential'),
-                  onPressed: state.mayIssue ? _issue : null,
-                ),
-                if (state.liveCount >= maxLiveCredentials)
+                if (scopeOffersChanges(ref, widget.scopeId))
+                  FilledButton.icon(
+                    icon: const Icon(Icons.key_outlined),
+                    label: const Text('Issue credential'),
+                    onPressed: state.mayIssue ? _issue : null,
+                  ),
+                if (state.liveCount >= maxLiveCredentials &&
+                    scopeOffersChanges(ref, widget.scopeId))
                   Text(
                     'Revoke a credential before issuing another.',
                     style: theme.textTheme.bodySmall,

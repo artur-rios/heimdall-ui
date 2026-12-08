@@ -518,6 +518,7 @@ Scope scopeFromOutput(ScopeOutput$Response output) => Scope(
   ownerIds: output.ownerIds ?? const <String>[],
   customerAccountId: output.customerAccountId,
   customerAccountFrozen: output.customerAccountFrozen ?? false,
+  customerAccountSuspended: output.customerAccountSuspended ?? false,
   createdAt: output.createdAt,
   updatedAt: output.updatedAt,
 );

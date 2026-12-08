@@ -139,6 +139,35 @@ void main() {
     store = InMemoryTokenStore();
   });
 
+  testWidgets(
+    'GivenASuspendedScope_WhenPendingRegistrationsOpen_ThenTheNoticeShowsAndDiscardStays',
+    (tester) async {
+      // Given
+      when(
+        () =>
+            scopes.getById('s1', includeDeleted: any(named: 'includeDeleted')),
+      ).thenAnswer(
+        (_) async => const Success<Scope>(
+          Scope(
+            id: 's1',
+            name: 'Acme',
+            description: '',
+            customerAccountSuspended: true,
+          ),
+        ),
+      );
+      answerListWith(Success<envelope.Page<PendingRegistration>>(_page()));
+
+      // When
+      await pump(tester);
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.textContaining('account is suspended'), findsOneWidget);
+      expect(find.text('Discard'), findsWidgets);
+    },
+  );
+
   testWidgets('GivenADeepLink_WhenTheScopeLoads_ThenItsNameIsShown', (
     tester,
   ) async {

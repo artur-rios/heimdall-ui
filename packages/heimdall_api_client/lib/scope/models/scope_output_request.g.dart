@@ -24,6 +24,7 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
       'ownerIds',
       'customerAccountId',
       'customerAccountFrozen',
+      'customerAccountSuspended',
       'createdAt',
       'updatedAt',
     ],
@@ -33,6 +34,7 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
       'registrationMode',
       'isDeleted',
       'customerAccountFrozen',
+      'customerAccountSuspended',
       'createdAt',
       'updatedAt',
     ],
@@ -58,6 +60,7 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
         .toList(),
     customerAccountId: json['customerAccountId'] as String?,
     customerAccountFrozen: json['customerAccountFrozen'] as bool?,
+    customerAccountSuspended: json['customerAccountSuspended'] as bool?,
     createdAt: ScopeOutput$Request._read_createdAt(json['createdAt']),
     updatedAt: ScopeOutput$Request._read_updatedAt(json['updatedAt']),
   );
@@ -84,6 +87,7 @@ Map<String, dynamic> _$ScopeOutput$RequestToJson(
   'ownerIds': ?instance.ownerIds,
   'customerAccountId': ?instance.customerAccountId,
   'customerAccountFrozen': ?instance.customerAccountFrozen,
+  'customerAccountSuspended': ?instance.customerAccountSuspended,
   'createdAt': ?ScopeOutput$Request._write_createdAt(instance.createdAt),
   'updatedAt': ?ScopeOutput$Request._write_updatedAt(instance.updatedAt),
 };

@@ -15,6 +15,10 @@ import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
 import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation.dart';
 import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation_repository.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart'
+    show scopeRepositoryProvider;
 import 'package:heimdall_ui/features/scopes/presentation/scope_owners_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_owners_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +29,8 @@ import '../../../support/jwt.dart';
 import '../../../support/pump_app.dart';
 
 class _MockPersonRepository extends Mock implements PersonRepository {}
+
+class _MockScopeRepository extends Mock implements ScopeRepository {}
 
 class _MockScopeInvitationRepository extends Mock
     implements ScopeInvitationRepository {}
@@ -114,6 +120,24 @@ final _hedyInvited = OwnerInvitation(
   expiresAt: DateTime.utc(2026, 10, 23, 9),
 );
 
+_MockScopeRepository _suspendedScopes() {
+  final scopes = _MockScopeRepository();
+  when(
+    () => scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+  ).thenAnswer(
+    (_) async => const Success<Scope>(
+      Scope(
+        id: 'scope-1',
+        name: 'Acme',
+        description: '',
+        customerAccountSuspended: true,
+      ),
+    ),
+  );
+
+  return scopes;
+}
+
 const Size _compact = Size(400, 900);
 const Size _medium = Size(800, 900);
 const Size _expanded = Size(1400, 900);
@@ -130,6 +154,8 @@ void main() {
     Size size = _expanded,
     ThemeData? theme,
     String signedInAs = 'person-9',
+    ScopeRepository? scopes,
+    int role = 1,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/scope-1/owners',
@@ -152,10 +178,11 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt(sub: signedInAs)),
+      token: testToken(testJwt(sub: signedInAs, role: role)),
       overrides: <Override>[
         personRepositoryProvider.overrideWithValue(repository),
         scopeInvitationRepositoryProvider.overrideWithValue(invitations),
+        if (scopes != null) scopeRepositoryProvider.overrideWithValue(scopes),
       ],
     );
   }
@@ -1310,6 +1337,52 @@ void main() {
 
     // Then
     expect(find.text('Not available for your role'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  // The API's RemoveScopeOwner is a change: it answers 402 on a suspended
+  // scope, so the action is not offered there, except to a System Admin.
+  testWidgets('GivenASuspendedScope_WhenAScopeAdminOpens_ThenNoRemoveOwner', (
+    tester,
+  ) async {
+    // When
+    await pump(tester, scopes: _suspendedScopes(), role: 2);
+
+    // Then
+    expect(find.text('Owners'), findsOneWidget);
+    expect(find.byTooltip('Remove owner'), findsNothing);
+    expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
+  });
+
+  testWidgets('GivenASuspendedScope_WhenASystemAdminOpens_ThenRemoveStays', (
+    tester,
+  ) async {
+    // When
+    await pump(tester, scopes: _suspendedScopes());
+
+    // Then
+    expect(find.byTooltip('Remove owner'), findsWidgets);
+  });
+
+  // A 402 on a sub-list stays 402 on a retry, so none is offered.
+  testWidgets('GivenAPaymentRequiredListing_WhenOpened_ThenNoRetryIsOffered', (
+    tester,
+  ) async {
+    // Given
+    answerOwnersWith(
+      const FailureResult<envelope.Page<Person>>(
+        Failure(
+          kind: FailureKind.paymentRequired,
+          errors: <String>['This account is suspended.'],
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.text('This account is suspended.'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
   });
 }

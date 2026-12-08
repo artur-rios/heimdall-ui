@@ -32,6 +32,7 @@ import '../features/registration/presentation/send_invitations_controller.dart';
 import '../features/registration/presentation/system_settings_controller.dart';
 import '../features/scope_invitations/presentation/scope_invitations_controller.dart';
 import '../features/scopes/presentation/pending_registration_list_controller.dart';
+import '../features/scopes/presentation/scope_changes.dart';
 import '../features/scopes/presentation/scope_create_controller.dart';
 import '../features/scopes/presentation/scope_detail_controller.dart';
 import '../features/scopes/presentation/scope_list_controller.dart';
@@ -68,6 +69,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   scopeListControllerProvider,
   scopeCreateControllerProvider,
   scopeDetailControllerProvider,
+  scopeSuspendedProvider,
   scopeOwnersControllerProvider,
   scopeUsersControllerProvider,
   scopeSignInSettingsControllerProvider,
@@ -78,6 +80,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   waitingListControllerProvider,
   billingControllerProvider,
   myCustomerAccountIdProvider,
+  myCustomerAccountProvider,
   customerAccountsControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,

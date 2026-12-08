@@ -14,6 +14,7 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/list_scaffold.dart';
 import '../../../shared/widgets/notice.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
 import '../../welcome/domain/plans.dart';
 import '../domain/registration_invitation.dart';
@@ -110,6 +111,11 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
     // Held while a revoke or a page is in flight: a filter changed then would
     // overtake the reload a revoke ends with.
     final busy = loaded?.busy ?? false;
+    // A suspended scope sends no invitations; revoking one stays.
+    final mayChange = switch (target) {
+      ScopeTarget(:final scopeId) => scopeOffersChanges(ref, scopeId),
+      HeimdallTarget() => true,
+    };
 
     return AppShell(
       currentRoute: switch (target) {
@@ -148,13 +154,19 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: SendInvitationsForm(
-                        target: target,
-                        initialEmails: widget.initialEmails,
+                    if (target case ScopeTarget(:final scopeId))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: SuspendedScopeNotice(scopeId: scopeId),
                       ),
-                    ),
+                    if (mayChange)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                        child: SendInvitationsForm(
+                          target: target,
+                          initialEmails: widget.initialEmails,
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                       child: Wrap(

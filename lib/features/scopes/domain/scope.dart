@@ -22,6 +22,7 @@ class Scope {
     this.ownerIds = const <String>[],
     this.customerAccountId,
     this.customerAccountFrozen = false,
+    this.customerAccountSuspended = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -79,6 +80,15 @@ class Scope {
   /// suspended for erasure — which leaves the scope taking no new users until
   /// a System Admin moves it to an owner's account (UC-82).
   final bool customerAccountFrozen;
+
+  /// Whether that account is suspended for a lapse (missed payments, an ended
+  /// subscription or grant).
+  final bool customerAccountSuspended;
+
+  /// Whether the scope can be created in or changed: not while its paying
+  /// account is suspended, when the API answers every such request with 402.
+  /// Reading, exporting and deleting stay open.
+  bool get acceptsChanges => !customerAccountSuspended;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -95,7 +105,9 @@ class Scope {
   /// The update, Google Sign-In, self-registration, registration-mode and
   /// email-links endpoints answer with outputs that do not carry those
   /// settings, so the record the API returns from them is merged with the one
-  /// already known rather than read as having none.
+  /// already known rather than read as having none. It carries the account
+  /// fields of [other] too (id, frozen and suspended): the scope's account is
+  /// the one those answers were given for.
   Scope withPrivacySettingsOf(Scope other) => Scope(
     id: id,
     name: name,
@@ -110,6 +122,9 @@ class Scope {
     privacyNoticeUri: other.privacyNoticeUri,
     isDeleted: isDeleted,
     ownerIds: ownerIds,
+    customerAccountId: other.customerAccountId,
+    customerAccountFrozen: other.customerAccountFrozen,
+    customerAccountSuspended: other.customerAccountSuspended,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );
@@ -118,7 +133,9 @@ class Scope {
   /// [other].
   ///
   /// An older API's Google Sign-In endpoint does not carry them, so its answer
-  /// is merged with the scope already known rather than read as "closed".
+  /// is merged with the scope already known rather than read as "closed". It
+  /// carries the account fields of [other] too (id, frozen and
+  /// suspended).
   Scope withSelfRegistrationOf(Scope other) => Scope(
     id: id,
     name: name,
@@ -133,6 +150,9 @@ class Scope {
     privacyNoticeUri: privacyNoticeUri,
     isDeleted: isDeleted,
     ownerIds: ownerIds,
+    customerAccountId: other.customerAccountId,
+    customerAccountFrozen: other.customerAccountFrozen,
+    customerAccountSuspended: other.customerAccountSuspended,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );

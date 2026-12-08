@@ -14,6 +14,7 @@ import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../domain/pending_registration.dart';
 import 'pending_registration_list_controller.dart';
+import 'scope_changes.dart' show SuspendedScopeNotice;
 import 'scope_detail_controller.dart';
 
 /// UI-35 — the people who signed up to a scope and have not confirmed yet.
@@ -126,6 +127,12 @@ class _PendingRegistrationListScreenState
   Widget _loaded(PendingRegistrationListLoaded loaded) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
+      // Discard stays on a suspended scope (it is a Delete in the API), but
+      // the scope's state is said here as on its sibling screens.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        child: SuspendedScopeNotice(scopeId: widget.scopeId),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         child: Text(

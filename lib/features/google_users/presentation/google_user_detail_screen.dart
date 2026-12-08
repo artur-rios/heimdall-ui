@@ -8,6 +8,7 @@ import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import 'google_avatar.dart';
 import 'google_user_detail_controller.dart';
 
@@ -121,6 +122,7 @@ class _GoogleUserDetailScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              SuspendedScopeNotice(scopeId: widget.scopeId),
               if (user.isDeleted) ...<Widget>[
                 const Notice(
                   'This Google user is deleted. They are shown for reference.',

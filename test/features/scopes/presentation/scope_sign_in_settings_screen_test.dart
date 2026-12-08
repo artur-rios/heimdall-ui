@@ -1617,4 +1617,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('scope'), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenASuspendedScope_WhenAScopeAdminOpensSettings_ThenTheyAreLockedAndEditIsHidden',
+    (tester) async {
+      // Given
+      answerGetWith(
+        const Success<Scope>(
+          Scope(
+            id: 'scope-1',
+            name: 'Acme',
+            description: '',
+            customerAccountSuspended: true,
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester, role: 2);
+
+      // Then
+      expect(
+        find.textContaining("This scope's account is suspended"),
+        findsOne,
+      );
+      expect(find.text('Edit'), findsNothing);
+      expect(googleSwitch(tester).onChanged, isNull);
+    },
+  );
 }

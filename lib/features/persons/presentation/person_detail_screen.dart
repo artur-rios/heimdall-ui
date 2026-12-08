@@ -16,6 +16,7 @@ import '../../auth/presentation/session_controller.dart';
 import '../../customer_accounts/domain/customer_account_repository.dart';
 import '../../customer_accounts/presentation/deletion_impact_view.dart';
 import '../../home/presentation/home_screen.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/person.dart';
 import 'account_emails_card.dart';
 import 'person_detail_controller.dart';
@@ -249,7 +250,9 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     final theme = Theme.of(context);
     _seed(state.person);
     final person = state.person;
-    final mayEdit = !state.isReadOnly && _mayUpdate(person);
+    final scopeId = widget.scopeId;
+    final mayChange = scopeId == null || scopeOffersChanges(ref, scopeId);
+    final mayEdit = !state.isReadOnly && _mayUpdate(person) && mayChange;
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
@@ -260,6 +263,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (scopeId != null) SuspendedScopeNotice(scopeId: scopeId),
               // AF-18d — a deleted person says so before anything else, since
               // everything below is read-only because of it.
               if (state.isReadOnly) ...<Widget>[
@@ -401,6 +405,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
               // and a deleted person has no account left to email.
               if (!state.isReadOnly &&
                   !_isSelf &&
+                  mayChange &&
                   _mayEmail(person)) ...<Widget>[
                 const SizedBox(height: 24),
                 AccountEmailsCard(

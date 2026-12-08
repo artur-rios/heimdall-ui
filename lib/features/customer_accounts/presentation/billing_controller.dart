@@ -8,8 +8,11 @@ import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
 import '../../plans/domain/plan.dart';
 import '../../plans/domain/plan_repository.dart';
+import '../../scopes/presentation/scope_changes.dart'
+    show scopeSuspendedProvider;
 import '../domain/customer_account.dart';
 import '../domain/customer_account_repository.dart';
+import 'my_customer_account.dart';
 
 /// Opens an address outside the app; a seam so tests can see what was opened.
 typedef BillingLauncher = Future<bool> Function(
@@ -135,6 +138,10 @@ class BillingController extends Notifier<BillingState>
 
     final (account, plans) = answers;
 
+    if (account.isSuccess) {
+      _accountChanged();
+    }
+
     state = account.fold(
       onSuccess: (value) => BillingLoaded(
         value,
@@ -147,6 +154,13 @@ class BillingController extends Notifier<BillingState>
     if (checkoutCompleted && account.valueOrNull?.subscribed == false) {
       _startPolling();
     }
+  }
+
+  /// The banner reads the account again, and so does the suspended check of
+  /// the scopes: a payment can restore them.
+  void _accountChanged() {
+    ref.invalidate(myCustomerAccountProvider);
+    ref.invalidate(scopeSuspendedProvider);
   }
 
   /// Sends the customer to the hosted checkout of [plan] on [cycle].
@@ -188,6 +202,7 @@ class BillingController extends Notifier<BillingState>
           return;
         }
 
+        _accountChanged();
         state = loaded.copyWith(
           account: account.valueOrNull,
           busy: false,
@@ -256,6 +271,10 @@ class BillingController extends Notifier<BillingState>
     _poll = Timer.periodic(billingPollInterval, (_) => _refresh());
   }
 
+  /// Stops the checkout poll; the screen calls it when it is left, so no tick
+  /// fires over another screen.
+  void stopPolling() => _stopPolling();
+
   void _stopPolling() {
     _poll?.cancel();
     _poll = null;
@@ -279,6 +298,14 @@ class BillingController extends Notifier<BillingState>
 
       final current = state;
       final account = result.valueOrNull;
+
+      // The banner reads the account again only when this tick saw it
+      // change, so a poll of an unchanged account costs it nothing.
+      if (account != null &&
+          (current is! BillingLoaded ||
+              _bannerFactsDiffer(current.account, account))) {
+        _accountChanged();
+      }
 
       if (current is BillingLoaded && account != null) {
         state = BillingLoaded(
@@ -320,3 +347,18 @@ class BillingController extends Notifier<BillingState>
     }
   }
 }
+
+/// Whether [next] differs from [previous] in anything the billing banner
+/// shows: status, plan, lapse fields or limits.
+bool _bannerFactsDiffer(CustomerAccount previous, CustomerAccount next) =>
+    previous.status != next.status ||
+    previous.plan != next.plan ||
+    previous.subscribed != next.subscribed ||
+    previous.lapseCause != next.lapseCause ||
+    previous.graceEndsAt != next.graceEndsAt ||
+    previous.suspendedAt != next.suspendedAt ||
+    previous.deletionDueAt != next.deletionDueAt ||
+    previous.maxScopes != next.maxScopes ||
+    previous.maxUsers != next.maxUsers ||
+    previous.scopes != next.scopes ||
+    previous.users != next.users;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
 
 import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
+import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../domain/scope.dart';
 import '../domain/scope_repository.dart';
@@ -272,14 +273,19 @@ class ScopeDetailController extends Notifier<ScopeDetailState>
     switch (result) {
       case Success<void>():
         ref.markHomeDataStale();
+        ref.invalidate(myCustomerAccountProvider);
         state = const ScopeDeleted();
       case FailureResult<void>(:final failure):
         // AF-13d: the scope is already gone, which is the outcome that was
         // asked for. Reporting it as a failure would ask the user to delete
         // something that no longer exists.
-        state = failure.kind == FailureKind.notFound
-            ? const ScopeDeleted()
-            : current.copyWith(deleting: false, deleteFailure: failure);
+        if (failure.kind == FailureKind.notFound) {
+          // It was one of the account's scopes, so its count changed too.
+          ref.invalidate(myCustomerAccountProvider);
+          state = const ScopeDeleted();
+        } else {
+          state = current.copyWith(deleting: false, deleteFailure: failure);
+        }
     }
   }
 }

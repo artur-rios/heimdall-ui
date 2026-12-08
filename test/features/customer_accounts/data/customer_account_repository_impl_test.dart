@@ -774,5 +774,83 @@ void main() {
         expect(mine.subscribed, isFalse);
       },
     );
+
+    test(
+      'GivenASuspendedAccount_WhenRead_ThenTheDatesAndCauseAreRead',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          answered(200, <String, dynamic>{
+            ...account,
+            'status': 'suspended',
+            'suspendedAt': '2026-12-01T00:00:00Z',
+            'deletionDueAt': '2027-03-01T00:00:00Z',
+            'lapseCause': 'subscriptionEnded',
+          }),
+        );
+
+        // When
+        final mine = (await repository.mine()).valueOrNull!;
+
+        // Then
+        expect(mine.status, CustomerAccountStatus.suspended);
+        expect(mine.suspendedAt, DateTime.utc(2026, 12, 1));
+        expect(mine.deletionDueAt, DateTime.utc(2027, 3, 1));
+        expect(mine.lapseCause, LapseCause.subscriptionEnded);
+      },
+    );
+
+    test('GivenNoLapse_WhenRead_ThenTheLapseFieldsAreNull', () async {
+      // Given
+      final repository = repositoryAnswering(answered(200, account));
+
+      // When
+      final mine = (await repository.mine()).valueOrNull!;
+
+      // Then
+      expect(mine.suspendedAt, isNull);
+      expect(mine.deletionDueAt, isNull);
+      expect(mine.lapseCause, isNull);
+    });
+
+    test('GivenAnUnknownLapseCause_WhenRead_ThenItIsNull', () async {
+      // Given
+      final repository = repositoryAnswering(
+        answered(200, <String, dynamic>{...account, 'lapseCause': 'other'}),
+      );
+
+      // When
+      final mine = (await repository.mine()).valueOrNull!;
+
+      // Then
+      expect(mine.lapseCause, isNull);
+    });
+
+    test('GivenLimitsAndUsage_WhenAsked_ThenTheLimitFlagsFollow', () {
+      // Given
+      CustomerAccount of(
+        int users,
+        int scopes, {
+        int? maxUsers,
+        int? maxScopes,
+      }) => CustomerAccount(
+        id: 'a',
+        status: CustomerAccountStatus.active,
+        scopes: scopes,
+        users: users,
+        complimentary: false,
+        createdAt: DateTime.utc(2026),
+        maxUsers: maxUsers,
+        maxScopes: maxScopes,
+      );
+
+      // Then
+      expect(of(5, 3, maxUsers: 5, maxScopes: 3).atUserLimit, isTrue);
+      expect(of(4, 3, maxUsers: 5, maxScopes: 3).atUserLimit, isFalse);
+      expect(of(9, 9).atUserLimit, isFalse);
+      expect(of(1, 4, maxUsers: 5, maxScopes: 3).overScopeLimit, isTrue);
+      expect(of(1, 3, maxUsers: 5, maxScopes: 3).overScopeLimit, isFalse);
+      expect(of(1, 9).overScopeLimit, isFalse);
+    });
   });
 }

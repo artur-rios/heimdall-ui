@@ -7,6 +7,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Release this first, then heimdall-api's stage-2c release right after.** It works with heimdall-api 8.2.0: the
+  banner and the suspended states simply never appear until the API sends them. The previous heimdall-ui (4.1.0)
+  cannot read scopes or the account from the stage-2c API, so do not deploy that API to an environment still on
+  4.1.0. There are no new build arguments. The bundled privacy notice is its version 1.7.
+
+### Added
+
+- UI-48, a billing banner under the verification banner, for the account holder only: one message by priority,
+  with **Open Billing** — suspended, past due by cause (failed payment, ended subscription, ended free plan), over
+  the scope limit, or at the user limit. It is read again after Billing loads, after a checkout, a plan change,
+  and a scope's creation or deletion. A screen reader announces it when it appears.
+- **Billing** shows a suspended account's suspension date and the date its scopes are deleted, with the plan
+  choice and no **Manage payment**, and words a past-due account's line by its cause.
+- A scope whose account is suspended shows a notice on its screens and is read-only to its owners: create and
+  edit actions are hidden or locked, while view, delete, revoke and withdraw stay. A System Admin keeps
+  every action. A refusal with `402` shows the API's message, without a **Retry**; a co-owner who opens the scope
+  itself sees "Scope unavailable" with a way back to the scopes.
+
+### Changed
+
+- The bundled privacy notice is version 1.7.
+
 ## [4.1.0] - 2026-12-06
 
 ### Upgrading from 4.0 to 4.1
