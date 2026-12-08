@@ -25,9 +25,19 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   BillingController get _controller =>
       ref.read(billingControllerProvider.notifier);
 
+  // Kept for dispose, where a widget's ref is no longer safe to read.
+  late final BillingController _poller;
+
+  @override
+  void dispose() {
+    _poller.stopPolling();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _poller = _controller;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _controller.load(checkoutCompleted: widget.checkoutCompleted),
     );

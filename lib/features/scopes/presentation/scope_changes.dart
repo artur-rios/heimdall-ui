@@ -15,9 +15,9 @@ const String suspendedScopeNotice =
 
 /// Whether the account paying for a scope is suspended.
 ///
-/// Read from the scope the detail controller already holds; only a screen
-/// opened by a deep link or a reload, with no such scope, reads it from the
-/// API.
+/// Read from the scope the detail controller already holds when that says the
+/// scope accepts changes; otherwise (suspended, or no scope held: a deep link
+/// or a reload) it is read from the API.
 ///
 /// Only a confirmed `true` counts: while the scope is being read, or when
 /// reading it fails, the screen offers its actions as before, and the API,
@@ -27,8 +27,7 @@ final scopeSuspendedProvider = FutureProvider.autoDispose.family<bool, String>((
   scopeId,
 ) async {
   // The last scope the detail held stays while it reloads, so the check
-  // neither flickers nor reads the scope a second time. An account change
-  // invalidates this provider with the detail, which forgets it.
+  // neither flickers nor reads the scope a second time.
   Scope? last;
   final known = ref.watch(
     scopeDetailControllerProvider(scopeId).select((state) {
@@ -42,8 +41,11 @@ final scopeSuspendedProvider = FutureProvider.autoDispose.family<bool, String>((
     }),
   );
 
-  if (known != null) {
-    return !known.acceptsChanges;
+  // Only a cached "open" is trusted: it errs towards offering an action the
+  // API still refuses. A cached "suspended" may predate a payment that
+  // restored the account, so it is checked with the API.
+  if (known != null && known.acceptsChanges) {
+    return false;
   }
 
   try {

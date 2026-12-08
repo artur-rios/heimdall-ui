@@ -10,7 +10,6 @@ import '../../plans/domain/plan.dart';
 import '../../plans/domain/plan_repository.dart';
 import '../../scopes/presentation/scope_changes.dart'
     show scopeSuspendedProvider;
-import '../../scopes/presentation/scope_detail_controller.dart';
 import '../domain/customer_account.dart';
 import '../domain/customer_account_repository.dart';
 import 'my_customer_account.dart';
@@ -158,10 +157,9 @@ class BillingController extends Notifier<BillingState>
   }
 
   /// The banner reads the account again, and so does the suspended check of
-  /// the scopes already loaded: a payment can restore them.
+  /// the suspended check of the scopes: a payment can restore them.
   void _accountChanged() {
     ref.invalidate(myCustomerAccountProvider);
-    ref.invalidate(scopeDetailControllerProvider);
     ref.invalidate(scopeSuspendedProvider);
   }
 
@@ -272,6 +270,10 @@ class BillingController extends Notifier<BillingState>
     _tries = 0;
     _poll = Timer.periodic(billingPollInterval, (_) => _refresh());
   }
+
+  /// Stops the checkout poll; the screen calls it when it is left, so no tick
+  /// fires over another screen.
+  void stopPolling() => _stopPolling();
 
   void _stopPolling() {
     _poll?.cancel();

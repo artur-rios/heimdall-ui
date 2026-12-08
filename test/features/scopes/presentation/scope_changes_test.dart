@@ -13,6 +13,8 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
 
+const _open = Scope(id: 's1', name: 'Acme', description: '');
+
 const _suspended = Scope(
   id: 's1',
   name: 'Acme',
@@ -54,7 +56,7 @@ void main() {
     'GivenTheScopeIsLoaded_WhenSuspensionIsRead_ThenNoExtraFetchIsMade',
     () async {
       // Given
-      answerWith(const Success<Scope>(_suspended));
+      answerWith(const Success<Scope>(_open));
       await container.read(scopeDetailControllerProvider('s1').notifier).load();
 
       // When
@@ -63,14 +65,35 @@ void main() {
       );
 
       // Then
-      expect(suspended, isTrue);
+      expect(suspended, isFalse);
       expect(fetches(), 1);
+    },
+  );
+
+  // A cached "suspended" may predate a payment that restored the account:
+  // it is checked with the API, so a stale one never hides the actions.
+  test(
+    'GivenTheLoadedScopeWasSuspended_WhenTheApiNowSaysOpen_ThenTheCheckIsFalse',
+    () async {
+      // Given
+      answerWith(const Success<Scope>(_suspended));
+      await container.read(scopeDetailControllerProvider('s1').notifier).load();
+      answerWith(const Success<Scope>(_open));
+
+      // When
+      final suspended = await container.read(
+        scopeSuspendedProvider('s1').future,
+      );
+
+      // Then
+      expect(suspended, isFalse);
+      expect(fetches(), 2);
     },
   );
 
   test('GivenTheDetailReloads_WhenSuspensionIsWatched_ThenNothingFlickersOrFetches', () async {
     // Given
-    answerWith(const Success<Scope>(_suspended));
+    answerWith(const Success<Scope>(_open));
     final controller = container.read(
       scopeDetailControllerProvider('s1').notifier,
     );
@@ -95,11 +118,11 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     // Then
-    expect(container.read(scopeSuspendedProvider('s1')).value, isTrue);
+    expect(container.read(scopeSuspendedProvider('s1')).value, isFalse);
     expect(seen, isEmpty);
     expect(fetches(), 2);
 
-    pending.complete(const Success<Scope>(_suspended));
+    pending.complete(const Success<Scope>(_open));
     await reload;
     await Future<void>.delayed(Duration.zero);
     expect(fetches(), 2);

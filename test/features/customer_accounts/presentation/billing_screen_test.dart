@@ -106,6 +106,10 @@ void main() {
           builder: (context, state) =>
               BillingScreen(checkoutCompleted: checkoutCompleted),
         ),
+        GoRoute(
+          path: '/elsewhere',
+          builder: (context, state) => const Scaffold(body: Text('elsewhere')),
+        ),
       ],
     );
     await pumpApp(
@@ -640,6 +644,23 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('GivenThePoll_WhenBillingIsLeft_ThenNoFurtherReadsAreMade', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(Success<CustomerAccount>(_noPlan));
+    await pump(tester, checkoutCompleted: true);
+    GoRouter.of(tester.element(find.byType(BillingScreen))).go('/elsewhere');
+    await tester.pumpAndSettle();
+    clearInteractions(repository);
+
+    // When
+    await tester.pump(const Duration(seconds: 10));
+
+    // Then
+    verifyNever(() => repository.mine());
+  });
 
   testWidgets(
     'GivenCheckoutCompleted_WhenNotYetSubscribed_ThenSubscribeIsDisabled',
