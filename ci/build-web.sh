@@ -10,3 +10,5 @@ source ci/flutter-env.sh
 
 flutter pub get
 flutter build web --release
+# The public pricing and legal pages the image serves beside the app (the Dockerfile runs the same step).
+dart run tool/build_static_pages.dart build/web

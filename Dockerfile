@@ -91,6 +91,9 @@ RUN api_origin="$(printf '%s' "$HEIMDALL_API_BASE_URL" \
 
 # An empty HEIMDALL_API_BASE_URL would override the app's localhost default
 # with "", so a production image refuses to build without one.
+# tool/build_static_pages.dart then writes the public pricing and legal pages
+# into build/web/static-pages, which nginx serves at /pricing, /legal, /terms,
+# /privacy and /refunds; the pricing page reads its prices from the same API.
 # --no-web-resources-cdn bundles CanvasKit and Roboto into build/web. Text that
 # Roboto has no glyphs for (emoji, CJK, Arabic...) still makes the engine fetch
 # Noto fallback fonts from fonts.gstatic.com, which the Content-Security-Policy
@@ -103,7 +106,8 @@ RUN test -n "$HEIMDALL_API_BASE_URL" \
       --dart-define=HEIMDALL_SCOPE_ID=${HEIMDALL_SCOPE_ID} \
       --dart-define=HEIMDALL_BILLING_PROVIDER=${HEIMDALL_BILLING_PROVIDER} \
       --dart-define=HEIMDALL_PADDLE_CLIENT_TOKEN=${HEIMDALL_PADDLE_CLIENT_TOKEN} \
-      --dart-define=HEIMDALL_PADDLE_ENVIRONMENT=${HEIMDALL_PADDLE_ENVIRONMENT}
+      --dart-define=HEIMDALL_PADDLE_ENVIRONMENT=${HEIMDALL_PADDLE_ENVIRONMENT} \
+ && dart run tool/build_static_pages.dart build/web "$HEIMDALL_API_BASE_URL"
 
 # ---------------------------------------------------------------------------
 # Runtime stage: static files behind unprivileged nginx on port 8080.
