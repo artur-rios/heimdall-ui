@@ -185,6 +185,7 @@ Failure failureFromDioException(DioException error) {
       // screen lets the person correct; it says nothing about the session.
       401 when rejectsSubmittedCredential(body) => FailureKind.validation,
       401 => FailureKind.unauthorized,
+      402 => FailureKind.paymentRequired,
       403 => FailureKind.forbidden,
       404 => FailureKind.notFound,
       409 => FailureKind.conflict,

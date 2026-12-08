@@ -142,4 +142,19 @@ void main() {
     // Then
     expect(custom, isTrue);
   });
+
+  test('GivenASuspendedAccount_WhenAsked_ThenTheScopeRefusesChanges', () {
+    // Given
+    const suspended = Scope(
+      id: 'scope-1',
+      name: 'Acme',
+      description: '',
+      customerAccountSuspended: true,
+    );
+    const active = Scope(id: 'scope-1', name: 'Acme', description: '');
+
+    // Then
+    expect(suspended.acceptsChanges, isFalse);
+    expect(active.acceptsChanges, isTrue);
+  });
 }

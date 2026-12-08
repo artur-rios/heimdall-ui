@@ -73,6 +73,20 @@ CustomerAccount _account(String id, {String? personId, String? name}) =>
       createdAt: DateTime.utc(2026, 12, 1),
     );
 
+/// Billed to an account that is suspended for unpaid invoices.
+const _suspended = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: 'The first tenant',
+  ownerIds: <String>['person-1'],
+  customerAccountId: 'account-1',
+  customerAccountSuspended: true,
+);
+
+const _suspendedNotice =
+    "This scope's account is suspended. Its apps can't sign anyone in, and "
+    'nothing in it can be created or changed.';
+
 const _deleted = Scope(
   id: 'scope-1',
   name: 'Acme',
@@ -1706,4 +1720,75 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, 'Delete scope'), findsNothing);
     },
   );
+
+  group('a suspended scope', () {
+    Future<void> openAsHolder(WidgetTester tester) async {
+      answerGetWith(const Success<Scope>(_suspended));
+      when(() => accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(_account('account-1')),
+      );
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1', customer: true);
+    }
+
+    testWidgets(
+      'GivenASuspendedScope_WhenTheHolderOpensIt_ThenTheNoticeShowsAndEditIsHidden',
+      (tester) async {
+        // Given / When
+        await openAsHolder(tester);
+
+        // Then
+        expect(find.text(_suspendedNotice), findsOneWidget);
+        expect(find.text('Edit'), findsNothing);
+      },
+    );
+
+    testWidgets('GivenASuspendedScope_WhenTheHolderOpensIt_ThenDeleteStays', (
+      tester,
+    ) async {
+      // Given / When
+      await openAsHolder(tester);
+      await tester.ensureVisible(find.text('Delete scope'));
+
+      // Then
+      expect(
+        find.widgetWithText(OutlinedButton, 'Delete scope'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'GivenASuspendedScope_WhenASystemAdminOpensIt_ThenTheNoticeShowsAndEditStays',
+      (tester) async {
+        // Given
+        answerGetWith(const Success<Scope>(_suspended));
+
+        // When
+        await pump(tester);
+
+        // Then
+        expect(find.text(_suspendedNotice), findsOneWidget);
+        expect(find.text('Edit'), findsOneWidget);
+      },
+    );
+
+    testWidgets('GivenA402OnOpeningAScope_WhenOpened_ThenTheApisMessageShows', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(
+        const FailureResult<Scope>(
+          Failure(
+            kind: FailureKind.paymentRequired,
+            errors: <String>['This account is suspended.'],
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester, role: 2, ownedScopeIds: 'scope-1');
+
+      // Then
+      expect(find.text('This account is suspended.'), findsOneWidget);
+    });
+  });
 }

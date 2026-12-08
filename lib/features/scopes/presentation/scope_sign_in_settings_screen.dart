@@ -16,6 +16,7 @@ import '../../google_users/domain/google_user_repository.dart';
 import '../../registration/domain/registration_mode.dart';
 import '../domain/email_link.dart';
 import '../domain/scope.dart';
+import 'scope_changes.dart';
 import 'scope_sign_in_settings_controller.dart';
 
 /// The one-line state of a scope's ways in, for the scope detail's link to
@@ -320,8 +321,11 @@ class _ScopeSignInSettingsScreenState
     final theme = Theme.of(context);
     _seed(state.scope);
     final scope = state.scope;
-    final locked = state.isBusy || state.isReadOnly;
-    final editing = _editing && !state.isReadOnly;
+    final mayChange = scopeOffersChangesTo(ref, scope);
+    // A suspended scope refuses every change, so the switches lock as a
+    // deleted scope's do.
+    final locked = state.isBusy || state.isReadOnly || !mayChange;
+    final editing = _editing && !state.isReadOnly && mayChange;
     // FR-RG-05: Google Sign-In and a Closed scope exclude each other. Only the
     // change into the conflict is held back, so neither control can trap a
     // scope in it.
@@ -340,6 +344,14 @@ class _ScopeSignInSettingsScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              if (!scope.acceptsChanges) ...<Widget>[
+                const Notice(
+                  suspendedScopeNotice,
+                  icon: Icons.pause_circle_outline,
+                  isError: true,
+                ),
+                const SizedBox(height: 16),
+              ],
               // AF-31b — everything below is read-only because of it.
               if (state.isReadOnly) ...<Widget>[
                 const Notice(
@@ -440,7 +452,7 @@ class _ScopeSignInSettingsScreenState
                     EditableSection(
                       title: 'Email links',
                       editing: editing,
-                      mayEdit: !state.isReadOnly,
+                      mayEdit: !state.isReadOnly && mayChange,
                       saving: state.inFlight == SignInSettingsAction.emailLinks,
                       canSave: _differsFrom(scope) && !state.isBusy,
                       onEdit: _startEditing,

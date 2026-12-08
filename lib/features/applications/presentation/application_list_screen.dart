@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/application.dart';
 import 'application_list_controller.dart';
 
@@ -60,6 +61,7 @@ class _ApplicationListScreenState extends ConsumerState<ApplicationListScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(applicationListControllerProvider(widget.scopeId));
     final createRoute = '/scopes/${widget.scopeId}/applications/new';
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
     return AppShell(
       currentRoute: '/scopes',
@@ -68,13 +70,16 @@ class _ApplicationListScreenState extends ConsumerState<ApplicationListScreen> {
       onReturn: _controller.load,
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go(createRoute),
-        icon: const Icon(Icons.add),
-        label: const Text('New application'),
-      ),
+      floatingActionButton: mayChange
+          ? FloatingActionButton.extended(
+              onPressed: () => context.go(createRoute),
+              icon: const Icon(Icons.add),
+              label: const Text('New application'),
+            )
+          : null,
       body: Column(
         children: <Widget>[
+          SuspendedScopeNotice(scopeId: widget.scopeId),
           ListFilters(
             fields: <ListSearchField>[
               ListSearchField(controller: _search, label: 'Search by name'),
@@ -92,7 +97,7 @@ class _ApplicationListScreenState extends ConsumerState<ApplicationListScreen> {
               forbidden: ListForbidden.scope(
                 onAction: () => context.go('/scopes'),
               ),
-              empty: (query) => _empty(query, createRoute),
+              empty: (query) => _empty(query, createRoute, mayChange),
               loaded: (ApplicationListLoaded loaded) =>
                   AdaptiveCollection<Application>(
                     items: loaded.page.items,
@@ -130,7 +135,8 @@ class _ApplicationListScreenState extends ConsumerState<ApplicationListScreen> {
   }
 
   /// AF-20a — an empty scope and an empty search are different situations.
-  Widget _empty(ApplicationQuery query, String createRoute) => query.isFiltered
+  Widget _empty(ApplicationQuery query, String createRoute, bool mayChange) =>
+      query.isFiltered
       ? CollectionEmpty(
           title: 'No applications matched',
           message:
@@ -146,7 +152,7 @@ class _ApplicationListScreenState extends ConsumerState<ApplicationListScreen> {
               'An application is something that uses this scope for its '
               'identity. Create the first one to get started.',
           icon: Icons.apps_outlined,
-          actionLabel: 'New application',
-          onAction: () => context.go(createRoute),
+          actionLabel: mayChange ? 'New application' : null,
+          onAction: mayChange ? () => context.go(createRoute) : null,
         );
 }

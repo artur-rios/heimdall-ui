@@ -19,6 +19,7 @@ import '../../auth/presentation/session_controller.dart';
 import '../../persons/domain/person.dart';
 import '../../persons/presentation/scope_admin_picker.dart';
 import '../../scope_invitations/domain/scope_invitation.dart';
+import 'scope_changes.dart';
 import 'scope_owners_controller.dart';
 import 'scope_users_controller.dart';
 
@@ -203,10 +204,12 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
 
   Widget _owners(ScopeOwnersLoaded state) {
     final theme = Theme.of(context);
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
     return ListView(
       padding: const EdgeInsets.all(24),
       children: <Widget>[
+        SuspendedScopeNotice(scopeId: widget.scopeId),
         // AF-14a to AF-14d: whatever the API refused, in its own words.
         if (state.failure case final failure?) ...<Widget>[
           ErrorBanner(failure: failure),
@@ -226,16 +229,18 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             Text('Owners', style: theme.textTheme.titleLarge),
-            TextButton.icon(
-              onPressed: state.busy ? null : _addExisting,
-              icon: const Icon(Icons.person_add_alt),
-              label: const Text('Add existing'),
-            ),
-            FilledButton.icon(
-              onPressed: state.busy ? null : _createNew,
-              icon: const Icon(Icons.person_add),
-              label: const Text('Create owner'),
-            ),
+            if (mayChange) ...<Widget>[
+              TextButton.icon(
+                onPressed: state.busy ? null : _addExisting,
+                icon: const Icon(Icons.person_add_alt),
+                label: const Text('Add existing'),
+              ),
+              FilledButton.icon(
+                onPressed: state.busy ? null : _createNew,
+                icon: const Icon(Icons.person_add),
+                label: const Text('Create owner'),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 8),
@@ -311,21 +316,23 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 24),
-        Text('Promote a user', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-          'A user of this scope can be promoted to Scope Admin, which makes '
-          'them a co-owner.',
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        _PromotionSection(
-          scopeId: widget.scopeId,
-          ownerIds: state.ownerIds,
-          busy: state.busy,
-          onPromote: _promote,
-        ),
+        if (mayChange) ...<Widget>[
+          const SizedBox(height: 24),
+          Text('Promote a user', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            'A user of this scope can be promoted to Scope Admin, which makes '
+            'them a co-owner.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          _PromotionSection(
+            scopeId: widget.scopeId,
+            ownerIds: state.ownerIds,
+            busy: state.busy,
+            onPromote: _promote,
+          ),
+        ],
       ],
     );
   }

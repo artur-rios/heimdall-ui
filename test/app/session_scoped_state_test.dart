@@ -35,6 +35,7 @@ import 'package:heimdall_ui/features/registration/presentation/send_invitations_
 import 'package:heimdall_ui/features/registration/presentation/system_settings_controller.dart';
 import 'package:heimdall_ui/features/scope_invitations/presentation/scope_invitations_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/pending_registration_list_controller.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_changes.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_create_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_detail_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
@@ -54,6 +55,7 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
   'scopeListControllerProvider': scopeListControllerProvider,
   'scopeCreateControllerProvider': scopeCreateControllerProvider,
   'scopeDetailControllerProvider': scopeDetailControllerProvider,
+  'scopeSuspendedProvider': scopeSuspendedProvider,
   'scopeOwnersControllerProvider': scopeOwnersControllerProvider,
   'scopeUsersControllerProvider': scopeUsersControllerProvider,
   'scopeSignInSettingsControllerProvider':

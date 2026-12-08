@@ -13,6 +13,7 @@ import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/scope_permission.dart';
 import 'permission_detail_controller.dart';
 
@@ -218,7 +219,8 @@ class _PermissionDetailScreenState
   Widget _detail(PermissionDetailLoaded state) {
     _seed(state.permission);
     final permission = state.permission;
-    final editing = _editing && !state.isReadOnly;
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
+    final editing = _editing && !state.isReadOnly && mayChange;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -228,6 +230,7 @@ class _PermissionDetailScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              SuspendedScopeNotice(scopeId: widget.scopeId),
               // AF-26d — a deleted permission says so before anything else.
               if (state.isReadOnly) ...<Widget>[
                 const Notice(
@@ -272,7 +275,7 @@ class _PermissionDetailScreenState
                     EditableSection(
                       title: 'Details',
                       editing: editing,
-                      mayEdit: !state.isReadOnly,
+                      mayEdit: !state.isReadOnly && mayChange,
                       saving: state.saving,
                       canSave: _differsFrom(permission) && !state.deleting,
                       onEdit: _startEditing,

@@ -21,6 +21,7 @@ import '../../customer_accounts/domain/customer_account.dart';
 import '../../customer_accounts/domain/customer_account_repository.dart';
 import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../domain/scope.dart';
+import 'scope_changes.dart' show scopeOffersChangesTo, suspendedScopeNotice;
 import 'scope_detail_controller.dart';
 import 'scope_sign_in_settings_screen.dart' show signInSettingsSummary;
 
@@ -284,7 +285,11 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     final theme = Theme.of(context);
     _seed(state.scope);
     final scope = state.scope;
-    final mayEdit = !state.isReadOnly && _mayUpdate(scope);
+    // A suspended scope refuses every change but a System Admin's.
+    final mayEdit =
+        !state.isReadOnly &&
+        _mayUpdate(scope) &&
+        scopeOffersChangesTo(ref, scope);
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
@@ -302,6 +307,14 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                   'This scope is deleted. It is shown for reference and cannot be '
                   'changed from here.',
                   icon: Icons.delete_outline,
+                  isError: true,
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (!scope.acceptsChanges) ...<Widget>[
+                const Notice(
+                  suspendedScopeNotice,
+                  icon: Icons.pause_circle_outline,
                   isError: true,
                 ),
                 const SizedBox(height: 16),

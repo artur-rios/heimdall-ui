@@ -84,6 +84,11 @@ class Scope {
   /// Whether that account is suspended for a lapse (missed payments, an ended
   /// subscription or grant).
   final bool customerAccountSuspended;
+
+  /// Whether the scope can be created in or changed: not while its paying
+  /// account is suspended, when the API answers every such request with 402.
+  /// Reading, exporting and deleting stay open.
+  bool get acceptsChanges => !customerAccountSuspended;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 

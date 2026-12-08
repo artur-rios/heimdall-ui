@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/scope_permission.dart';
 import 'permission_list_controller.dart';
 
@@ -60,6 +61,7 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(permissionListControllerProvider(widget.scopeId));
     final createRoute = '/scopes/${widget.scopeId}/permissions/new';
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
     return AppShell(
       currentRoute: '/scopes',
@@ -68,13 +70,16 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
       onReturn: _controller.load,
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go(createRoute),
-        icon: const Icon(Icons.add),
-        label: const Text('New permission'),
-      ),
+      floatingActionButton: mayChange
+          ? FloatingActionButton.extended(
+              onPressed: () => context.go(createRoute),
+              icon: const Icon(Icons.add),
+              label: const Text('New permission'),
+            )
+          : null,
       body: Column(
         children: <Widget>[
+          SuspendedScopeNotice(scopeId: widget.scopeId),
           ListFilters(
             fields: <ListSearchField>[
               ListSearchField(controller: _search, label: 'Search by name'),
@@ -92,7 +97,7 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
               forbidden: ListForbidden.scope(
                 onAction: () => context.go('/scopes'),
               ),
-              empty: (query) => _empty(query, createRoute),
+              empty: (query) => _empty(query, createRoute, mayChange),
               loaded: (PermissionListLoaded loaded) =>
                   AdaptiveCollection<ScopePermission>(
                     items: loaded.page.items,
@@ -130,7 +135,8 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
   }
 
   /// AF-24a — an empty scope and an empty search are different situations.
-  Widget _empty(PermissionQuery query, String createRoute) => query.isFiltered
+  Widget _empty(PermissionQuery query, String createRoute, bool mayChange) =>
+      query.isFiltered
       ? CollectionEmpty(
           title: 'No permissions matched',
           message:
@@ -146,7 +152,7 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
               'A permission is something this scope’s applications can '
               'check for. Create the first one to get started.',
           icon: Icons.key_outlined,
-          actionLabel: 'New permission',
-          onAction: () => context.go(createRoute),
+          actionLabel: mayChange ? 'New permission' : null,
+          onAction: mayChange ? () => context.go(createRoute) : null,
         );
 }
