@@ -22,6 +22,7 @@ class Scope {
     this.ownerIds = const <String>[],
     this.customerAccountId,
     this.customerAccountFrozen = false,
+    this.customerAccountSuspended = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -79,6 +80,10 @@ class Scope {
   /// suspended for erasure — which leaves the scope taking no new users until
   /// a System Admin moves it to an owner's account (UC-82).
   final bool customerAccountFrozen;
+
+  /// Whether that account is suspended for a lapse (missed payments, an ended
+  /// subscription or grant).
+  final bool customerAccountSuspended;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -110,6 +115,7 @@ class Scope {
     privacyNoticeUri: other.privacyNoticeUri,
     isDeleted: isDeleted,
     ownerIds: ownerIds,
+    customerAccountSuspended: other.customerAccountSuspended,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );

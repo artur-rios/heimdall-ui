@@ -29,6 +29,9 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'currentPeriodEndsAt',
       'graceEndsAt',
       'subscribed',
+      'suspendedAt',
+      'deletionDueAt',
+      'lapseCause',
       'createdAt',
     ],
     disallowNullValues: const [
@@ -62,6 +65,11 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
     ),
     graceEndsAt: CustomerAccountOutput._read_graceEndsAt(json['graceEndsAt']),
     subscribed: json['subscribed'] as bool?,
+    suspendedAt: CustomerAccountOutput._read_suspendedAt(json['suspendedAt']),
+    deletionDueAt: CustomerAccountOutput._read_deletionDueAt(
+      json['deletionDueAt'],
+    ),
+    lapseCause: json['lapseCause'] as String?,
     createdAt: CustomerAccountOutput._read_createdAt(json['createdAt']),
   );
 }
@@ -92,5 +100,12 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
     instance.graceEndsAt,
   ),
   'subscribed': ?instance.subscribed,
+  'suspendedAt': ?CustomerAccountOutput._write_suspendedAt(
+    instance.suspendedAt,
+  ),
+  'deletionDueAt': ?CustomerAccountOutput._write_deletionDueAt(
+    instance.deletionDueAt,
+  ),
+  'lapseCause': ?instance.lapseCause,
   'createdAt': ?CustomerAccountOutput._write_createdAt(instance.createdAt),
 };

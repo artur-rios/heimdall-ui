@@ -26,6 +26,32 @@ enum CustomerAccountStatus {
   }
 }
 
+/// Why an account lapsed, as the API names it (`null` while it hasn't, and
+/// for a lapse recorded before the cause was; that one reads as
+/// [paymentFailed] for display).
+enum LapseCause {
+  paymentFailed('paymentFailed'),
+  subscriptionEnded('subscriptionEnded'),
+  grantEnded('grantEnded');
+
+  const LapseCause(this.wire);
+
+  /// The name the API reads and writes.
+  final String wire;
+
+  /// The cause the API named, or `null` for none or one this client doesn't
+  /// know.
+  static LapseCause? fromWire(String? wire) {
+    for (final cause in values) {
+      if (cause.wire == wire) {
+        return cause;
+      }
+    }
+
+    return null;
+  }
+}
+
 /// A customer account (UC-75, UC-81): who holds it, its plan, and its usage
 /// against the plan's limits.
 class CustomerAccount {
@@ -47,6 +73,9 @@ class CustomerAccount {
     this.billingCycle,
     this.currentPeriodEndsAt,
     this.graceEndsAt,
+    this.suspendedAt,
+    this.deletionDueAt,
+    this.lapseCause,
     this.subscribed = false,
   });
 
@@ -84,6 +113,12 @@ class CustomerAccount {
   final DateTime? currentPeriodEndsAt;
   final DateTime? graceEndsAt;
 
+  /// When the account was suspended, when its scopes are deleted if still
+  /// unpaid, and why it lapsed (all `null` while it hasn't).
+  final DateTime? suspendedAt;
+  final DateTime? deletionDueAt;
+  final LapseCause? lapseCause;
+
   /// Whether the account has a subscription with the payment provider.
   final bool subscribed;
 
@@ -91,6 +126,12 @@ class CustomerAccount {
 
   /// Whether the account has lost its holder.
   bool get holderless => personId == null;
+
+  /// Whether the plan's user limit is reached.
+  bool get atUserLimit => maxUsers != null && users >= maxUsers!;
+
+  /// Whether the account has more scopes than the plan allows.
+  bool get overScopeLimit => maxScopes != null && scopes > maxScopes!;
 }
 
 /// One scope a deletion would touch (FR-BI-07).

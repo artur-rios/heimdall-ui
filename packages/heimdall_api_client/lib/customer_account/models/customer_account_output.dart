@@ -28,6 +28,9 @@ class CustomerAccountOutput {
     this.currentPeriodEndsAt,
     this.graceEndsAt,
     this.subscribed,
+    this.suspendedAt,
+    this.deletionDueAt,
+    this.lapseCause,
     this.createdAt,
   });
 
@@ -116,6 +119,23 @@ class CustomerAccountOutput {
   final bool? subscribed;
 
   @JsonKey(
+    includeIfNull: false,
+    fromJson: CustomerAccountOutput._read_suspendedAt,
+    toJson: CustomerAccountOutput._write_suspendedAt,
+  )
+  final DateTime? suspendedAt;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: CustomerAccountOutput._read_deletionDueAt,
+    toJson: CustomerAccountOutput._write_deletionDueAt,
+  )
+  final DateTime? deletionDueAt;
+
+  @JsonKey(includeIfNull: false)
+  final String? lapseCause;
+
+  @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
     fromJson: CustomerAccountOutput._read_createdAt,
@@ -156,6 +176,18 @@ class CustomerAccountOutput {
       value == null ? null : DateTime.parse(value as String).toUtc();
 
   static Object? _write_graceEndsAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_suspendedAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_suspendedAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_deletionDueAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_deletionDueAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
 
   static DateTime? _read_createdAt(Object? value) =>
