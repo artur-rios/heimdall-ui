@@ -139,7 +139,7 @@ class AppShell extends ConsumerWidget {
           // AF-05e: renders nothing when the address is verified or the prompt
           // was dismissed, so it sits here unconditionally.
           const VerificationBanner(),
-          // UC-76: renders nothing unless the holder's account has lapsed or
+          // UI-48 (AF-48i, FR-CA-16): renders nothing unless the holder's account has lapsed or
           // is full.
           const BillingBanner(),
           Expanded(child: body),

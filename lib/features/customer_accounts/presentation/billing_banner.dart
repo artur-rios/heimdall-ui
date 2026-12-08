@@ -8,7 +8,7 @@ import '../../auth/presentation/session_controller.dart';
 import '../domain/customer_account.dart';
 import 'my_customer_account.dart';
 
-/// UC-76 — tells a customer whose account lapsed, or is full, so on every
+/// UI-48 (AF-48i, FR-CA-16) — tells a customer whose account lapsed, or is full, so on every
 /// screen, with a way to Billing.
 ///
 /// Renders nothing at all when there is nothing to say (also while the account
@@ -53,15 +53,20 @@ class BillingBanner extends ConsumerWidget {
                 style: TextStyle(color: scheme.onErrorContainer),
               ),
             ),
-            TextButton(
-              onPressed: () => context.go('/billing'),
-              child: const Text('Open Billing'),
-            ),
+            // The button would lead to where the customer already is.
+            if (!_onBilling(context))
+              TextButton(
+                onPressed: () => context.go('/billing'),
+                child: const Text('Open Billing'),
+              ),
           ],
         ),
       ),
     );
   }
+
+  static bool _onBilling(BuildContext context) =>
+      GoRouter.of(context).state.uri.path == '/billing';
 
   /// The one message to show, by priority, or `null` when there is none.
   static String? _message(BuildContext context, CustomerAccount account) {
@@ -75,14 +80,14 @@ class BillingBanner extends ConsumerWidget {
       CustomerAccountStatus.suspended =>
         "Your account is suspended: your apps can't sign anyone in. "
             '${deletionDueAt == null ? 'Choose a plan to restore everything.' : 'Your scopes will be deleted on ${formatDate(context, deletionDueAt)}; choose a plan before then to restore everything.'}',
-      CustomerAccountStatus.pastDue => switch (account.lapseCause) {
+      CustomerAccountStatus.pastDue => switch (account.shownLapseCause) {
         LapseCause.subscriptionEnded =>
           'Your subscription has ended. Choose a plan$by to keep your scopes '
               'working.',
         LapseCause.grantEnded =>
           'Your free plan has ended. Choose a plan$by to keep your scopes '
               'working.',
-        LapseCause.paymentFailed || null =>
+        LapseCause.paymentFailed =>
           "Your payment didn't go through. Update it$by to keep your scopes "
               'working.',
       },

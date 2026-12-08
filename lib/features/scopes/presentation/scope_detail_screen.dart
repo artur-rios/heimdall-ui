@@ -254,6 +254,18 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
         // AF-12b — the API says this scope is not this caller's, which is the
         // same answer UI-07 gives for a screen a role is not offered.
         ScopeDetailUnavailable(isForbidden: true) => _forbidden(),
+        // The account paying for the scope is suspended (402): a co-owner
+        // cannot open it, and a retry would be refused again.
+        ScopeDetailUnavailable(
+          failure: Failure(kind: FailureKind.paymentRequired),
+        ) =>
+          CollectionEmpty(
+            title: 'Scope unavailable',
+            message: 'The account paying for this scope is suspended.',
+            icon: Icons.lock_outline,
+            actionLabel: 'Back to scopes',
+            onAction: () => context.go('/scopes'),
+          ),
         ScopeDetailUnavailable(:final failure) => CollectionFailed(
           failure: failure,
           onRetry: controller.load,

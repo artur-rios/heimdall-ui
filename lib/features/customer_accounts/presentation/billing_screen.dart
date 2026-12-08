@@ -207,17 +207,17 @@ class _ActionsState extends ConsumerState<_Actions> {
     }
   }
 
-  /// The words for a lapse, by its cause: a missing cause reads as a payment
-  /// that failed.
-  static String _overdueHeading(LapseCause? cause) => switch (cause) {
+  /// The words for a lapse, by the cause to show
+  /// ([CustomerAccount.shownLapseCause]).
+  static String _overdueHeading(LapseCause cause) => switch (cause) {
     LapseCause.subscriptionEnded => 'Subscription ended',
     LapseCause.grantEnded => 'Free plan ended',
-    LapseCause.paymentFailed || null => 'Payment overdue',
+    LapseCause.paymentFailed => 'Payment overdue',
   };
 
-  static String _overdueAction(LapseCause? cause) => switch (cause) {
+  static String _overdueAction(LapseCause cause) => switch (cause) {
     LapseCause.subscriptionEnded || LapseCause.grantEnded => 'Choose a plan',
-    LapseCause.paymentFailed || null => 'Update your payment',
+    LapseCause.paymentFailed => 'Update your payment',
   };
 
   @override
@@ -288,12 +288,12 @@ class _ActionsState extends ConsumerState<_Actions> {
           if (pastDue) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              _overdueHeading(account.lapseCause),
+              _overdueHeading(account.shownLapseCause),
               style: TextStyle(color: theme.colorScheme.error),
             ),
             if (graceEndsAt != null)
               Text(
-                '${_overdueAction(account.lapseCause)} '
+                '${_overdueAction(account.shownLapseCause)} '
                 'by ${formatDate(context, graceEndsAt)}',
               ),
           ],
@@ -326,15 +326,16 @@ class _ActionsState extends ConsumerState<_Actions> {
             ),
           ],
         ] else ...<Widget>[
-          if (pastDue && graceEndsAt != null) ...<Widget>[
+          if (pastDue) ...<Widget>[
             Text(
-              _overdueHeading(account.lapseCause),
+              _overdueHeading(account.shownLapseCause),
               style: TextStyle(color: theme.colorScheme.error),
             ),
-            Text(
-              '${_overdueAction(account.lapseCause)} '
-              'by ${formatDate(context, graceEndsAt)}',
-            ),
+            if (graceEndsAt != null)
+              Text(
+                '${_overdueAction(account.shownLapseCause)} '
+                'by ${formatDate(context, graceEndsAt)}',
+              ),
             const SizedBox(height: 12),
           ],
           PlanPicker(

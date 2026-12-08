@@ -626,6 +626,34 @@ void main() {
     expect(find.text('listing'), findsOneWidget);
   });
 
+  // A 402: the account paying for the scope is suspended, which a retry
+  // cannot change.
+  testWidgets('GivenAPaymentRequiredScope_WhenOpened_ThenItIsUnavailable', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(
+      const FailureResult<Scope>(
+        Failure(
+          kind: FailureKind.paymentRequired,
+          errors: <String>['This account is suspended.'],
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.text('Scope unavailable'), findsOneWidget);
+    expect(
+      find.text('The account paying for this scope is suspended.'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Back to scopes'), findsOneWidget);
+  });
+
   // AF-12b — the scope is not this caller's.
   testWidgets('GivenAForbiddenScope_WhenOpened_ThenTheRolePanelIsShown', (
     tester,
@@ -1770,25 +1798,5 @@ void main() {
         expect(find.text('Edit'), findsOneWidget);
       },
     );
-
-    testWidgets('GivenA402OnOpeningAScope_WhenOpened_ThenTheApisMessageShows', (
-      tester,
-    ) async {
-      // Given
-      answerGetWith(
-        const FailureResult<Scope>(
-          Failure(
-            kind: FailureKind.paymentRequired,
-            errors: <String>['This account is suspended.'],
-          ),
-        ),
-      );
-
-      // When
-      await pump(tester, role: 2, ownedScopeIds: 'scope-1');
-
-      // Then
-      expect(find.text('This account is suspended.'), findsOneWidget);
-    });
   });
 }

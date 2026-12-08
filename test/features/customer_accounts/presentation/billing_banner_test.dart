@@ -26,6 +26,7 @@ CustomerAccount _account({
   DateTime? suspendedAt,
   DateTime? deletionDueAt,
   LapseCause? lapseCause,
+  bool complimentary = false,
   bool atUserLimit = false,
   bool overScopeLimit = false,
 }) => CustomerAccount(
@@ -35,7 +36,7 @@ CustomerAccount _account({
   maxUsers: 100,
   scopes: overScopeLimit ? 6 : 2,
   users: atUserLimit ? 100 : 1,
-  complimentary: false,
+  complimentary: complimentary,
   createdAt: DateTime.utc(2026, 12, 1),
   graceEndsAt: graceEndsAt,
   suspendedAt: suspendedAt,
@@ -46,8 +47,13 @@ CustomerAccount _account({
 void main() {
   late _MockCustomerAccountRepository repository;
 
-  Future<void> pump(WidgetTester tester, {bool customer = true}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool customer = true,
+    String initialLocation = '/',
+  }) async {
     final router = GoRouter(
+      initialLocation: initialLocation,
       routes: <RouteBase>[
         GoRoute(
           path: '/',
@@ -55,8 +61,11 @@ void main() {
         ),
         GoRoute(
           path: '/billing',
-          builder: (context, state) =>
-              const Scaffold(body: Text('Billing page')),
+          builder: (context, state) => const Scaffold(
+            body: Column(
+              children: <Widget>[BillingBanner(), Text('Billing page')],
+            ),
+          ),
         ),
       ],
     );
@@ -76,10 +85,14 @@ void main() {
     );
   }
 
-  Future<void> pumpAccount(WidgetTester tester, CustomerAccount account) async {
+  Future<void> pumpAccount(
+    WidgetTester tester,
+    CustomerAccount account, {
+    String initialLocation = '/',
+  }) async {
     when(() => repository.mine())
         .thenAnswer((_) async => Success<CustomerAccount>(account));
-    await pump(tester);
+    await pump(tester, initialLocation: initialLocation);
   }
 
   String date(WidgetTester tester, DateTime value) =>
@@ -349,5 +362,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Billing page'), findsOneWidget);
+  });
+
+  testWidgets(
+    'GivenAFreeGrantThatLapsedUnrecorded_WhenShown_ThenItSaysTheFreePlanEnded',
+    (tester) async {
+      await pumpAccount(
+        tester,
+        _account(status: CustomerAccountStatus.pastDue, complimentary: true),
+      );
+
+      expect(
+        find.text(
+          'Your free plan has ended. Choose a plan to keep your scopes '
+          'working.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GivenTheBillingScreen_WhenTheBannerShows_ThenNoOpenButton', (
+    tester,
+  ) async {
+    await pumpAccount(
+      tester,
+      _account(overScopeLimit: true),
+      initialLocation: '/billing',
+    );
+
+    expect(find.textContaining('more scopes than'), findsOneWidget);
+    expect(find.text('Open Billing'), findsNothing);
   });
 }

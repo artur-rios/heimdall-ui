@@ -263,16 +263,20 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
                         leading: const Icon(Icons.shield_outlined),
                         title: Text(owner.name),
                         subtitle: Text(owner.email),
-                        trailing: IconButton(
-                          tooltip: state.canRemove
-                              ? 'Remove owner'
-                              : 'A scope must keep at least one owner',
-                          icon: const Icon(Icons.person_remove_outlined),
-                          // AF-14a: the only owner cannot be removed.
-                          onPressed: (state.busy || !state.canRemove)
-                              ? null
-                              : () => _remove(owner),
-                        ),
+                        // Removing an owner is a change: the API refuses it
+                        // on a suspended scope.
+                        trailing: mayChange
+                            ? IconButton(
+                                tooltip: state.canRemove
+                                    ? 'Remove owner'
+                                    : 'A scope must keep at least one owner',
+                                icon: const Icon(Icons.person_remove_outlined),
+                                // AF-14a: the only owner cannot be removed.
+                                onPressed: (state.busy || !state.canRemove)
+                                    ? null
+                                    : () => _remove(owner),
+                              )
+                            : null,
                       ),
                   ],
                 ),

@@ -482,6 +482,33 @@ void main() {
     expect(find.text('Payment overdue'), findsNothing);
   });
 
+  testWidgets('GivenAFreeGrantLapsedUnrecorded_WhenShown_ThenTheHeadingShows', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(
+      Success<CustomerAccount>(
+        CustomerAccount(
+          id: 'a1',
+          status: CustomerAccountStatus.pastDue,
+          scopes: 2,
+          users: 1,
+          complimentary: true,
+          complimentaryUntil: DateTime.utc(2026, 12, 1, 12),
+          createdAt: DateTime.utc(2026, 11, 1),
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.text('Free plan ended'), findsOneWidget);
+    expect(find.text('Payment overdue'), findsNothing);
+    expect(find.textContaining('Choose a plan by'), findsNothing);
+  });
+
   testWidgets(
     'GivenASuspendedSubscribedAccount_WhenBillingOpens_ThenOnlyThePlanChoice',
     (tester) async {

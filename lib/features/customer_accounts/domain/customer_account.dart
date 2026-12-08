@@ -124,6 +124,14 @@ class CustomerAccount {
 
   final DateTime createdAt;
 
+  /// The cause to tell the customer about. The API stores a cause only once
+  /// its billing pass has acted, so a lapse not yet recorded reads as the
+  /// free grant ending when the plan was a grant, and as a failed payment
+  /// otherwise.
+  LapseCause get shownLapseCause =>
+      lapseCause ??
+      (complimentary ? LapseCause.grantEnded : LapseCause.paymentFailed);
+
   /// Whether the account has lost its holder.
   bool get holderless => personId == null;
 
