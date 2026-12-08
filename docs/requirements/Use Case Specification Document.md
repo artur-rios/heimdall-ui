@@ -740,8 +740,9 @@ User's own record
   (`customerAccountSuspended`) shows "This scope's account is suspended. Its apps can't sign anyone in, and
   nothing in it can be created or changed." on its screens (detail, persons, applications, permissions, Google
   users, owners, invitations and Sign-in & sign-up). For an owner every create and edit action is hidden or
-  locked; viewing, exporting, deleting, revoking and withdrawing stay. A System Admin keeps every action. A
-  `402` from the API shows its message (FR-CA-17).
+  locked; viewing, deleting, revoking and withdrawing stay. A System Admin keeps every action. A
+  `402` from the API shows its message without a Retry; opening the scope itself shows "Scope unavailable: the
+  account paying for this scope is suspended" with **Back to scopes** (FR-CA-17).
 
 ---
 
@@ -2339,10 +2340,10 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
   scopes will be deleted on <date>; choose a plan before then to restore everything."); past due by cause
   ("Your payment didn't go through. Update it by <date> to keep your scopes working.", "Your subscription has
   ended. Choose a plan by <date> to keep your scopes working.", "Your free plan has ended. Choose a plan by
-  <date> to keep your scopes working."; an absent cause reads as a failed payment, and without a grace end the
+  <date> to keep your scopes working."; an absent cause reads as the free plan ending for a free grant and as a failed payment otherwise, and without a grace end the
   "by <date>" clause is dropped); over the scope limit ("Your account has more scopes than its plan allows.
   Choose a larger plan or delete a scope."); at the user limit ("Your plan is full: your apps take no new
-  users. Choose a larger plan."). It is read again after Billing loads, after the checkout poll, after a plan
+  users. Choose a larger plan."). On Billing itself the button is left out. It is read again after Billing loads, after the checkout poll, after a plan
   change and after a scope is created or deleted.
 - **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
   `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address

@@ -9,9 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Upgrading
 
-- **Requires heimdall-api with stage 2c (missed payments), its next release; release the API first.** The banner
-  and the scope screens read the account's lapse and a scope's suspension, which older APIs do not send. There are
-  no new build arguments. The bundled privacy notice is its version 1.7.
+- **Release this first, then heimdall-api's stage-2c release right after.** It works with heimdall-api 8.2.0: the
+  banner and the suspended states simply never appear until the API sends them. The previous heimdall-ui (4.1.0)
+  cannot read scopes or the account from the stage-2c API, so do not deploy that API to an environment still on
+  4.1.0. There are no new build arguments. The bundled privacy notice is its version 1.7.
 
 ### Added
 
@@ -22,8 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Billing** shows a suspended account's suspension date and the date its scopes are deleted, with the plan
   choice and no **Manage payment**, and words a past-due account's line by its cause.
 - A scope whose account is suspended shows a notice on its screens and is read-only to its owners: create and
-  edit actions are hidden or locked, while view, export, delete, revoke and withdraw stay. A System Admin keeps
-  every action. A refusal with `402` shows the API's message.
+  edit actions are hidden or locked, while view, delete, revoke and withdraw stay. A System Admin keeps
+  every action. A refusal with `402` shows the API's message, without a **Retry**; a co-owner who opens the scope
+  itself sees "Scope unavailable" with a way back to the scopes.
 
 ### Changed
 
