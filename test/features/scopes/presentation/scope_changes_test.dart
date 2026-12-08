@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,7 @@ const _suspended = Scope(
 void main() {
   late _MockScopeRepository repository;
   late ProviderContainer container;
+  var gets = 0;
 
   void answerWith(Result<Scope> result) {
     when(
@@ -28,15 +31,16 @@ void main() {
         any(),
         includeDeleted: any(named: 'includeDeleted'),
       ),
-    ).thenAnswer((_) async => result);
+    ).thenAnswer((_) async {
+      gets++;
+      return result;
+    });
   }
 
-  int fetches() => verify(
-    () =>
-        repository.getById(any(), includeDeleted: any(named: 'includeDeleted')),
-  ).callCount;
+  int fetches() => gets;
 
   setUp(() {
+    gets = 0;
     repository = _MockScopeRepository();
     container = ProviderContainer(
       overrides: <Override>[
@@ -63,6 +67,43 @@ void main() {
       expect(fetches(), 1);
     },
   );
+
+  test('GivenTheDetailReloads_WhenSuspensionIsWatched_ThenNothingFlickersOrFetches', () async {
+    // Given
+    answerWith(const Success<Scope>(_suspended));
+    final controller = container.read(
+      scopeDetailControllerProvider('s1').notifier,
+    );
+    await controller.load();
+    final seen = <AsyncValue<bool>>[];
+    container.listen(scopeSuspendedProvider('s1'), (_, next) => seen.add(next));
+    await container.read(scopeSuspendedProvider('s1').future);
+    seen.clear();
+    final pending = Completer<Result<Scope>>();
+    when(
+      () => repository.getById(
+        any(),
+        includeDeleted: any(named: 'includeDeleted'),
+      ),
+    ).thenAnswer((_) {
+      gets++;
+      return pending.future;
+    });
+
+    // When the reload is in flight
+    final reload = controller.load();
+    await Future<void>.delayed(Duration.zero);
+
+    // Then
+    expect(container.read(scopeSuspendedProvider('s1')).value, isTrue);
+    expect(seen, isEmpty);
+    expect(fetches(), 2);
+
+    pending.complete(const Success<Scope>(_suspended));
+    await reload;
+    await Future<void>.delayed(Duration.zero);
+    expect(fetches(), 2);
+  });
 
   test(
     'GivenTheScopeIsNotLoaded_WhenSuspensionIsRead_ThenItIsFetchedOnce',

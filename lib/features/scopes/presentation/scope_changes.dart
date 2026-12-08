@@ -26,9 +26,20 @@ final scopeSuspendedProvider = FutureProvider.autoDispose.family<bool, String>((
   ref,
   scopeId,
 ) async {
+  // The last scope the detail held stays while it reloads, so the check
+  // neither flickers nor reads the scope a second time. An account change
+  // invalidates this provider with the detail, which forgets it.
+  Scope? last;
   final known = ref.watch(
-    scopeDetailControllerProvider(scopeId)
-        .select((state) => state is ScopeDetailLoaded ? state.scope : null),
+    scopeDetailControllerProvider(scopeId).select((state) {
+      if (state is ScopeDetailLoaded) {
+        last = state.scope;
+      } else if (state is! ScopeDetailLoading) {
+        last = null;
+      }
+
+      return last;
+    }),
   );
 
   if (known != null) {

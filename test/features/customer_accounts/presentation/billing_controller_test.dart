@@ -11,6 +11,11 @@ import 'package:heimdall_ui/features/customer_accounts/presentation/billing_cont
 import 'package:heimdall_ui/features/customer_accounts/presentation/my_customer_account.dart';
 import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_changes.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_detail_controller.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -19,6 +24,8 @@ import '../../../support/pump_app.dart';
 class _MockAccounts extends Mock implements CustomerAccountRepository {}
 
 class _MockPlans extends Mock implements PlanRepository {}
+
+class _MockScopes extends Mock implements ScopeRepository {}
 
 CustomerAccount _account({bool subscribed = false}) => CustomerAccount(
   id: 'a1',
@@ -279,6 +286,42 @@ void main() {
       expect(reads, 4);
       expect(builds, afterLoad + 1);
     });
+  });
+
+  test('GivenALoadedSuspendedScope_WhenBillingShowsTheAccountRestored_ThenTheScopeIsReadAgain', () async {
+    // Given
+    final scopes = _MockScopes();
+    var suspended = true;
+    when(
+      () => scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+    ).thenAnswer(
+      (_) async => Success<Scope>(
+        Scope(
+          id: 's1',
+          name: 'Acme',
+          description: '',
+          customerAccountSuspended: suspended,
+        ),
+      ),
+    );
+    final container = testContainer(
+      overrides: <Override>[
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
+        planRepositoryProvider.overrideWithValue(plans),
+        billingIsWebProvider.overrideWithValue(true),
+        scopeRepositoryProvider.overrideWithValue(scopes),
+      ],
+    );
+    await container.read(scopeDetailControllerProvider('s1').notifier).load();
+    container.listen(scopeSuspendedProvider('s1'), (_, _) {});
+    expect(await container.read(scopeSuspendedProvider('s1').future), isTrue);
+
+    // When the account is restored and Billing reads it
+    suspended = false;
+    await container.read(billingControllerProvider.notifier).load();
+
+    // Then a sub-screen that does not load the scope sees it restored
+    expect(await container.read(scopeSuspendedProvider('s1').future), isFalse);
   });
 
   test('GivenPolling_WhenTheContainerIsDisposed_ThenItStops', () {

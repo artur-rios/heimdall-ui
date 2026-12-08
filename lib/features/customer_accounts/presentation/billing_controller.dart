@@ -8,6 +8,9 @@ import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
 import '../../plans/domain/plan.dart';
 import '../../plans/domain/plan_repository.dart';
+import '../../scopes/presentation/scope_changes.dart'
+    show scopeSuspendedProvider;
+import '../../scopes/presentation/scope_detail_controller.dart';
 import '../domain/customer_account.dart';
 import '../domain/customer_account_repository.dart';
 import 'my_customer_account.dart';
@@ -137,7 +140,7 @@ class BillingController extends Notifier<BillingState>
     final (account, plans) = answers;
 
     if (account.isSuccess) {
-      ref.invalidate(myCustomerAccountProvider);
+      _accountChanged();
     }
 
     state = account.fold(
@@ -152,6 +155,14 @@ class BillingController extends Notifier<BillingState>
     if (checkoutCompleted && account.valueOrNull?.subscribed == false) {
       _startPolling();
     }
+  }
+
+  /// The banner reads the account again, and so does the suspended check of
+  /// the scopes already loaded: a payment can restore them.
+  void _accountChanged() {
+    ref.invalidate(myCustomerAccountProvider);
+    ref.invalidate(scopeDetailControllerProvider);
+    ref.invalidate(scopeSuspendedProvider);
   }
 
   /// Sends the customer to the hosted checkout of [plan] on [cycle].
@@ -193,7 +204,7 @@ class BillingController extends Notifier<BillingState>
           return;
         }
 
-        ref.invalidate(myCustomerAccountProvider);
+        _accountChanged();
         state = loaded.copyWith(
           account: account.valueOrNull,
           busy: false,
@@ -291,7 +302,7 @@ class BillingController extends Notifier<BillingState>
       if (account != null &&
           (current is! BillingLoaded ||
               _bannerFactsDiffer(current.account, account))) {
-        ref.invalidate(myCustomerAccountProvider);
+        _accountChanged();
       }
 
       if (current is BillingLoaded && account != null) {
