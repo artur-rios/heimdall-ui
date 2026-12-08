@@ -29,6 +29,7 @@ void main() {
   late _MockWaitingListRepository repository;
   late _MockPlanRepository plans;
   late List<Uri> opened;
+  late List<String?> windows;
 
   setUp(() {
     repository = _MockWaitingListRepository();
@@ -39,42 +40,49 @@ void main() {
       ),
     );
     opened = <Uri>[];
+    windows = <String?>[];
   });
 
   Future<bool> openLink(
     Uri uri, {
     LaunchMode mode = LaunchMode.platformDefault,
+    String? webOnlyWindowName,
   }) async {
     opened.add(uri);
+    windows.add(webOnlyWindowName);
     return true;
   }
 
-  Future<void> pump(WidgetTester tester, {Size size = expandedWindow}) =>
-      pumpApp(
-        tester,
-        size: size,
-        overrides: [
-          waitingListRepositoryProvider.overrideWithValue(repository),
-          planRepositoryProvider.overrideWithValue(plans),
-        ],
-        routerFor: (_) => GoRouter(
-          initialLocation: '/welcome',
-          routes: <RouteBase>[
-            GoRoute(
-              path: '/welcome',
-              builder: (c, s) => WelcomeScreen(openLink: openLink),
-            ),
-            for (final path in <String>[
-              '/login',
-              '/about',
-              '/privacy',
-              '/terms',
-              '/refunds',
-            ])
-              GoRoute(path: path, builder: (c, s) => Text('page $path')),
-          ],
+  Future<void> pump(
+    WidgetTester tester, {
+    Size size = expandedWindow,
+    Uri? publicPages,
+  }) => pumpApp(
+    tester,
+    size: size,
+    overrides: [
+      waitingListRepositoryProvider.overrideWithValue(repository),
+      planRepositoryProvider.overrideWithValue(plans),
+    ],
+    routerFor: (_) => GoRouter(
+      initialLocation: '/welcome',
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/welcome',
+          builder: (c, s) =>
+              WelcomeScreen(openLink: openLink, publicPages: publicPages),
         ),
-      );
+        for (final path in <String>[
+          '/login',
+          '/about',
+          '/privacy',
+          '/terms',
+          '/refunds',
+        ])
+          GoRoute(path: path, builder: (c, s) => Text('page $path')),
+      ],
+    ),
+  );
 
   Finder field() => find.byKey(WaitingListForm.emailFieldKey);
   Finder submit() => find.byKey(WaitingListForm.submitKey);
@@ -398,6 +406,53 @@ void main() {
       );
     }
 
+    for (final (label, path) in <(String, String)>[
+      ('Pricing', '/pricing'),
+      ('Terms and policies', '/legal'),
+    ]) {
+      testWidgets('GivenTheWebBuild_WhenTapping${label.replaceAll(' ', '')}_'
+          'ThenItsPageLoadsInPlace', (tester) async {
+        // Given — the static page beside the app, not one of its routes
+        await pump(
+          tester,
+          publicPages: Uri.parse('https://heimdall.example/welcome'),
+        );
+        final link = find.descendant(
+          of: find.byKey(WelcomeScreen.footerKey),
+          matching: find.text(label),
+        );
+        await scrollTo(tester, link);
+
+        // When
+        await tester.tap(link);
+        await tester.pump();
+
+        // Then
+        expect(opened, <Uri>[Uri.parse('https://heimdall.example$path')]);
+        expect(windows, <String?>['_self']);
+      });
+    }
+
+    testWidgets(
+      'GivenAnotherPlatform_WhenTheFooterShows_ThenItLeavesOutTheWebPages',
+      (tester) async {
+        // Given
+        await pump(tester);
+        await scrollTo(tester, find.byKey(WelcomeScreen.footerKey));
+
+        // Then — there is no server beside the app to serve them
+        for (final label in <String>['Pricing', 'Terms and policies']) {
+          expect(
+            find.descendant(
+              of: find.byKey(WelcomeScreen.footerKey),
+              matching: find.text(label),
+            ),
+            findsNothing,
+          );
+        }
+      },
+    );
+
     testWidgets('GivenTheFooter_WhenDocumentationIsTapped_ThenTheDocsOpen', (
       tester,
     ) async {
@@ -425,8 +480,12 @@ void main() {
       testWidgets(
         'GivenA${name}Window_WhenScrolledThrough_ThenNothingOverflows',
         (tester) async {
-          // When
-          await pump(tester, size: size);
+          // When — the web build's footer, with its links to the static pages
+          await pump(
+            tester,
+            size: size,
+            publicPages: Uri.parse('https://heimdall.example/welcome'),
+          );
           await scrollTo(tester, find.byKey(WelcomeScreen.footerKey));
 
           // Then
