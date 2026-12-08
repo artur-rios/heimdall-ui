@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - UI-48, a billing banner under the verification banner, for the account holder only: one message by priority,
   with **Open Billing** — suspended, past due by cause (failed payment, ended subscription, ended free plan), over
   the scope limit, or at the user limit. It is read again after Billing loads, after a checkout, a plan change,
-  and a scope's creation or deletion.
+  and a scope's creation or deletion. A screen reader announces it when it appears.
 - **Billing** shows a suspended account's suspension date and the date its scopes are deleted, with the plan
   choice and no **Manage payment**, and words a past-due account's line by its cause.
 - A scope whose account is suspended shows a notice on its screens and is read-only to its owners: create and
