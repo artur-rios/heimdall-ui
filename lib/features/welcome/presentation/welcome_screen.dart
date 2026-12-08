@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,9 +17,10 @@ import 'welcome_sections.dart';
 ///
 /// Public, at `/welcome`: where a signed-out visitor to the web build lands,
 /// and still open to someone signed in. The documentation is its one link
-/// outside the application.
+/// outside the application; on the web its footer also links the static
+/// `/pricing` and `/legal` pages served beside it.
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({this.openLink = launchUrl, super.key});
+  const WelcomeScreen({this.openLink = launchUrl, this.publicPages, super.key});
 
   static const String headline =
       'Sign-in for your apps, without building it yourself.';
@@ -45,7 +47,17 @@ class WelcomeScreen extends StatefulWidget {
   static Key planJoinKey(String name) => WelcomePricing.joinKey(name);
 
   /// Opens a link outside the application.
-  final Future<bool> Function(Uri uri, {LaunchMode mode}) openLink;
+  final Future<bool> Function(
+    Uri uri, {
+    LaunchMode mode,
+    String? webOnlyWindowName,
+  })
+  openLink;
+
+  /// The address the static pricing and legal pages are served beside; `null`
+  /// takes the page's own on the web. Elsewhere there is no server beside
+  /// the app, so the footer leaves those links out.
+  final Uri? publicPages;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -59,6 +71,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       unawaited(widget.openLink(url, mode: LaunchMode.externalApplication));
 
   void _openDocs() => _open(documentationUrl);
+
+  Uri? get _site => widget.publicPages ?? (kIsWeb ? Uri.base : null);
+
+  /// Loads the static page at [path] in place of the app: a shared address
+  /// such as `/pricing` shows that page, not an app screen.
+  void _load(Uri site, String path) => unawaited(
+    widget.openLink(
+      site.resolve(path),
+      mode: LaunchMode.platformDefault,
+      webOnlyWindowName: '_self',
+    ),
+  );
 
   void _scrollTo(GlobalKey section) {
     if (section.currentContext case final BuildContext target) {
@@ -78,6 +102,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final site = _site;
 
     return PageTitle(
       title: 'Heimdall',
@@ -138,12 +163,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     'Product',
                     <WelcomeFooterLink>[
                       ('Plans', () => _scrollTo(_pricing)),
+                      if (site != null)
+                        ('Pricing', () => _load(site, '/pricing')),
                       ('Documentation', _openDocs),
                     ],
                   ),
                   (
                     'Legal',
                     <WelcomeFooterLink>[
+                      if (site != null)
+                        ('Terms and policies', () => _load(site, '/legal')),
                       ('Privacy notice', () => context.push('/privacy')),
                       ('Terms of service', () => context.push('/terms')),
                       ('Refund policy', () => context.push('/refunds')),

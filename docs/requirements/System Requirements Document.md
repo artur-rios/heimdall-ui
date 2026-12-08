@@ -215,6 +215,7 @@ describes the flows that satisfy these requirements; the
 | FR-WL-06 | A System Admin can list the waiting list at `/system-settings/waiting-list`, confirmed or unconfirmed entries, oldest first, paged, with each entry's email, join time and confirmation time. | UI-46 |
 | FR-WL-07 | A System Admin can remove a selection of entries after confirming; each refused removal is shown by its address while the others go through. | UI-46 |
 | FR-WL-08 | A System Admin can invite a selection of waiting-list entries: Heimdall's invitations open with their addresses in the form. The list shows when each entry was invited, and **Not invited yet** keeps only those not invited. | UI-46 |
+| FR-WL-09 | The web image shall serve `/pricing`, `/legal` (terms and policies, linking the others), `/terms`, `/privacy` and `/refunds` as HTML pages of their own, each with its own title, readable without JavaScript and written at build time from the bundled texts and the public page's plans. `/pricing` shows each plan's limits and features, and its monthly and yearly prices from `GET /api/plans`, or "Price shown at checkout" while they load and when the API gives none or does not answer. On the web build the public page's footer links `/pricing` and `/legal` by full page load. | UI-45 |
 
 ### 2.12 Customer accounts (`FR-CA`)
 
@@ -284,13 +285,16 @@ describes the flows that satisfy these requirements; the
 | `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
 | `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
 | `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
-| `/terms` | Terms of service | UI-45 |
-| `/refunds` | Refund policy | UI-45 |
+| `/terms` | Terms of service. A full page load gets the static page written from the same text (FR-WL-09) | UI-45 |
+| `/refunds` | Refund policy. A full page load gets the static page written from the same text | UI-45 |
 | `/about` | About — interface and API versions, author, support and documentation links; public, shown without the shell when signed out | UI-40 |
 | `/sign-up` | Sign up to a scope by invitation; `?code=` prefills the invitation code | UI-43 |
 | `/admin-sign-up` | Create an administrator account by Heimdall invitation; `?code=` prefills the code | UI-44 |
-| `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
+| `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen. A full page load gets the static page written from the same text (FR-WL-09) | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
 | `/not-found` | Not found — where a route whose id is not a `PublicId` lands | UI-07 |
+
+Served by the web image beside the app, and not routes of it (FR-WL-09): `/pricing` and `/legal`, and `/terms`,
+`/privacy` and `/refunds` when they are loaded in full rather than reached from inside the app.
 
 ---
 

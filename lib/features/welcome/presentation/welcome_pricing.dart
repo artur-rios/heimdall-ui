@@ -77,21 +77,13 @@ class _WelcomePricingState extends ConsumerState<WelcomePricing> {
 
     return Column(
       children: <Widget>[
-        WelcomeSectionHeading(
-          title: widget.heading,
-          subtitle:
-              'Pay for the apps and people you have. Users count across all '
-              'your scopes, and every plan has every feature.',
-        ),
+        WelcomeSectionHeading(title: widget.heading, subtitle: pricingSummary),
         const SizedBox(height: 32),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: const <ButtonSegment<bool>>[
             ButtonSegment<bool>(value: false, label: Text('Monthly')),
-            ButtonSegment<bool>(
-              value: true,
-              label: Text('Yearly · 2 months free'),
-            ),
+            ButtonSegment<bool>(value: true, label: Text(yearlyPricesLabel)),
           ],
           selected: <bool>{_yearly},
           onSelectionChanged: (choice) =>
@@ -243,7 +235,7 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(height: 24),
             if (price == null)
               Text(
-                'Price shown at checkout',
+                priceShownAtCheckout,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -275,9 +267,8 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(height: 24),
             Divider(color: scheme.outlineVariant, height: 1),
             const SizedBox(height: 24),
-            feature(scopes == 1 ? '1 scope' : '$scopes scopes'),
-            feature('${groupThousands(users)} users across your scopes'),
-            feature('Every Heimdall feature'),
+            for (final text in planFeatures(scopes: scopes, users: users))
+              feature(text),
             const SizedBox(height: 16),
             if (fill) const Spacer(),
             SizedBox(
