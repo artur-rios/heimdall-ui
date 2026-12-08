@@ -238,6 +238,25 @@ flutter build appbundle --release --dart-define=HEIMDALL_API_BASE_URL=https://he
    not here — unless, as in the VPS environments (§2.2), the API is served under the bundle's own
    origin, in which case there is nothing to permit.
 
+The image also serves five pages that are not the app: `/pricing`, `/legal` (terms and policies), `/terms`,
+`/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes into
+`build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page. They are
+what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
+addresses; the app's shell would show them nothing. nginx serves them by exact path (a trailing slash reaches the
+same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or `/refunds` therefore
+shows the static page, while the app's own navigation to them still shows its screens. The pricing page's script,
+`/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written into the page at build
+time, and fills in each plan's monthly and yearly price; without an answer, or with no prices (billing off), each
+reads "Price shown at checkout". Another static host serves `static-pages/<name>.html` at `/<name>` the same way.
+
+Check them after deploying: each prints `200` and its own title.
+
+```bash
+for page in pricing legal terms privacy refunds; do
+  curl -s -o /tmp/page -w "%{http_code} " "https://<host>/$page"; grep -o '<title>[^<]*' /tmp/page
+done
+```
+
 Serve the bundle under a sub-path by building with a base href:
 
 ```bash
@@ -283,7 +302,9 @@ do not carry it.
 > `Server` header. All of this was verified in production on 2026-10-20, with heimdall-ui 1.9.0
 > behind yggdrasil 0.7.4.
 
-The Content-Security-Policy below is that of every page except `/checkout`:
+The Content-Security-Policy below is that of every page except `/checkout`, the static pages of §5 included:
+their stylesheet is inline (`'unsafe-inline'` in `style-src`), the pricing page's script comes from `'self'`, and
+its request goes to the API's origin in `connect-src`.
 
 | Directive | Sources | For |
 | --- | --- | --- |
@@ -362,7 +383,9 @@ a second provider (or replacing Paddle) in the UI means:
 6. **The bundled legal texts.** `assets/legal/terms_of_service.md` and `assets/legal/refund_policy.md` name Paddle
    as merchant of record (with a link to its buyer terms), and `assets/privacy/privacy_notice.md` names it in §5
    and its version table. Update the terms and the refund policy, and refresh the privacy notice from the API's
-   with `tool/refresh_privacy_notice.dart` (the API owns it). The legal test
+   with `tool/refresh_privacy_notice.dart` (the API owns it). The static pages of §5 are written from these
+   texts, but their footer, the pricing page's note and two descriptions name Paddle in
+   `tool/src/static_pages.dart`: change those too. The legal test
    `GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord` pins the name, so change its expectation too;
    the isolation test scans only `lib/`.
 7. **The existing subscriptions.** They live at the provider that took them and Heimdall cannot move them; cancel
