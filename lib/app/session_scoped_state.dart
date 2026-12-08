@@ -78,6 +78,7 @@ final List<ProviderOrFamily> sessionScopedProviders = <ProviderOrFamily>[
   waitingListControllerProvider,
   billingControllerProvider,
   myCustomerAccountIdProvider,
+  myCustomerAccountProvider,
   customerAccountsControllerProvider,
   scopeAdminPickerControllerProvider,
   scopeMembersProvider,

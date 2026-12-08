@@ -65,6 +65,7 @@ final Map<String, ProviderOrFamily> _userScoped = <String, ProviderOrFamily>{
   'waitingListControllerProvider': waitingListControllerProvider,
   'billingControllerProvider': billingControllerProvider,
   'myCustomerAccountIdProvider': myCustomerAccountIdProvider,
+  'myCustomerAccountProvider': myCustomerAccountProvider,
   'customerAccountsControllerProvider': customerAccountsControllerProvider,
   'sendInvitationsControllerProvider': sendInvitationsControllerProvider,
   'scopeAdminPickerControllerProvider': scopeAdminPickerControllerProvider,

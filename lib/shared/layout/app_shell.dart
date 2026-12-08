@@ -6,6 +6,7 @@ import '../../app/theme_mode_controller.dart';
 import '../../features/auth/domain/session.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../../features/auth/presentation/verification_banner.dart';
+import '../../features/customer_accounts/presentation/billing_banner.dart';
 import '../../features/home/presentation/destinations.dart';
 import '../forms/edit_mode.dart';
 import '../forms/unsaved_changes.dart';
@@ -138,6 +139,9 @@ class AppShell extends ConsumerWidget {
           // AF-05e: renders nothing when the address is verified or the prompt
           // was dismissed, so it sits here unconditionally.
           const VerificationBanner(),
+          // UC-76: renders nothing unless the holder's account has lapsed or
+          // is full.
+          const BillingBanner(),
           Expanded(child: body),
         ],
       ),

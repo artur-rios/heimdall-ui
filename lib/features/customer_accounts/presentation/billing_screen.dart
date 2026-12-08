@@ -207,12 +207,28 @@ class _ActionsState extends ConsumerState<_Actions> {
     }
   }
 
+  /// The words for a lapse, by its cause: a missing cause reads as a payment
+  /// that failed.
+  static String _overdueHeading(LapseCause? cause) => switch (cause) {
+    LapseCause.subscriptionEnded => 'Subscription ended',
+    LapseCause.grantEnded => 'Free plan ended',
+    LapseCause.paymentFailed || null => 'Payment overdue',
+  };
+
+  static String _overdueAction(LapseCause? cause) => switch (cause) {
+    LapseCause.subscriptionEnded || LapseCause.grantEnded => 'Choose a plan',
+    LapseCause.paymentFailed || null => 'Update your payment',
+  };
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
     final account = state.account;
     final theme = Theme.of(context);
     final pastDue = account.status == CustomerAccountStatus.pastDue;
+    final suspended = account.status == CustomerAccountStatus.suspended;
+    final suspendedAt = account.suspendedAt;
+    final deletionDueAt = account.deletionDueAt;
     final graceEndsAt = account.graceEndsAt;
     final periodEndsAt = account.currentPeriodEndsAt;
     final cycle = account.billingCycle;
@@ -246,6 +262,21 @@ class _ActionsState extends ConsumerState<_Actions> {
           Text(error, style: TextStyle(color: theme.colorScheme.error)),
           const SizedBox(height: 12),
         ],
+        if (suspended) ...<Widget>[
+          Text(
+            [
+              if (suspendedAt != null)
+                'Suspended since ${formatDate(context, suspendedAt)}.'
+              else
+                'Your account is suspended.',
+              if (deletionDueAt != null)
+                'Your scopes will be deleted on '
+                    '${formatDate(context, deletionDueAt)}.',
+            ].join(' '),
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (noEnd)
           const Text('Your free plan has no end date.')
         else if (account.subscribed) ...<Widget>[
@@ -257,12 +288,13 @@ class _ActionsState extends ConsumerState<_Actions> {
           if (pastDue) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              'Payment overdue',
+              _overdueHeading(account.lapseCause),
               style: TextStyle(color: theme.colorScheme.error),
             ),
             if (graceEndsAt != null)
               Text(
-                'Update your payment by ${formatDate(context, graceEndsAt)}',
+                '${_overdueAction(account.lapseCause)} '
+                'by ${formatDate(context, graceEndsAt)}',
               ),
           ],
           if (periodEndsAt != null)
@@ -296,10 +328,13 @@ class _ActionsState extends ConsumerState<_Actions> {
         ] else ...<Widget>[
           if (pastDue && graceEndsAt != null) ...<Widget>[
             Text(
-              'Payment overdue',
+              _overdueHeading(account.lapseCause),
               style: TextStyle(color: theme.colorScheme.error),
             ),
-            Text('Update your payment by ${formatDate(context, graceEndsAt)}'),
+            Text(
+              '${_overdueAction(account.lapseCause)} '
+              'by ${formatDate(context, graceEndsAt)}',
+            ),
             const SizedBox(height: 12),
           ],
           PlanPicker(
