@@ -8,8 +8,13 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/my_customer_account.dart';
 import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_detail_controller.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -18,6 +23,8 @@ import '../../../support/pump_app.dart';
 class _MockAccounts extends Mock implements CustomerAccountRepository {}
 
 class _MockPlans extends Mock implements PlanRepository {}
+
+class _MockScopes extends Mock implements ScopeRepository {}
 
 CustomerAccount _account({bool subscribed = false}) => CustomerAccount(
   id: 'a1',
@@ -234,6 +241,86 @@ void main() {
     },
   );
 
+  // The banner's account is read again only when the poll saw a change.
+  test('GivenPolling_WhenTheAccountIsUnchanged_ThenTheBannerIsNotReread', () {
+    fakeAsync((async) {
+      // Given
+      var reads = 0;
+      var builds = 0;
+      when(() => accounts.mine()).thenAnswer((_) async {
+        reads++;
+        return Success<CustomerAccount>(_account(subscribed: reads >= 4));
+      });
+      final container = testContainer(
+        overrides: <Override>[
+          customerAccountRepositoryProvider.overrideWithValue(accounts),
+          planRepositoryProvider.overrideWithValue(plans),
+          billingIsWebProvider.overrideWithValue(true),
+          myCustomerAccountProvider.overrideWith((ref) async {
+            builds++;
+            return null;
+          }),
+        ],
+      );
+      container.listen(myCustomerAccountProvider, (_, _) {});
+      unawaited(
+        container
+            .read(billingControllerProvider.notifier)
+            .load(checkoutCompleted: true),
+      );
+      async.elapse(Duration.zero);
+      final afterLoad = builds;
+
+      // When it is unchanged for two ticks
+      async.elapse(const Duration(seconds: 3));
+      async.elapse(const Duration(seconds: 3));
+
+      // Then
+      expect(reads, 3);
+      expect(builds, afterLoad);
+
+      // And when the third tick sees the subscription
+      async.elapse(const Duration(seconds: 3));
+
+      expect(reads, 4);
+      expect(builds, afterLoad + 1);
+    });
+  });
+
+  test(
+    'GivenALoadedScope_WhenBillingReadsTheAccount_ThenTheDetailStaysLoaded',
+    () async {
+      // Given
+      final scopes = _MockScopes();
+      when(
+        () =>
+            scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+      ).thenAnswer(
+        (_) async => const Success<Scope>(
+          Scope(id: 's1', name: 'Acme', description: ''),
+        ),
+      );
+      final container = testContainer(
+        overrides: <Override>[
+          customerAccountRepositoryProvider.overrideWithValue(accounts),
+          planRepositoryProvider.overrideWithValue(plans),
+          billingIsWebProvider.overrideWithValue(true),
+          scopeRepositoryProvider.overrideWithValue(scopes),
+        ],
+      );
+      await container.read(scopeDetailControllerProvider('s1').notifier).load();
+
+      // When
+      await container.read(billingControllerProvider.notifier).load();
+
+      // Then an open scope is not reset under its screen
+      expect(
+        container.read(scopeDetailControllerProvider('s1')),
+        isA<ScopeDetailLoaded>(),
+      );
+    },
+  );
+
   test('GivenPolling_WhenTheContainerIsDisposed_ThenItStops', () {
     fakeAsync((async) {
       // Given
@@ -257,5 +344,105 @@ void main() {
       // Then
       expect(reads, 2);
     });
+  });
+
+  // The banner of the shell must not outlive what it announced.
+  group('the billing banner reads the account again', () {
+    CustomerAccount suspended() => CustomerAccount(
+      id: 'a1',
+      status: CustomerAccountStatus.suspended,
+      scopes: 0,
+      users: 0,
+      complimentary: false,
+      createdAt: DateTime.utc(2026, 12, 1),
+    );
+
+    test(
+      'GivenASuspendedBanner_WhenTheAccountIsLoadedActive_ThenTheBannerGoes',
+      () async {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        final container = build();
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.suspended,
+        );
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        await container.read(billingControllerProvider.notifier).load();
+
+        // Then
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.active,
+        );
+      },
+    );
+
+    test('GivenASuspendedBanner_WhenTheCheckoutPollSeesTheAccountActive_'
+        'ThenTheBannerGoes', () {
+      fakeAsync((async) {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+        CustomerAccountStatus? seen;
+        unawaited(
+          container
+              .read(myCustomerAccountProvider.future)
+              .then((value) => seen = value?.status),
+        );
+        unawaited(controller.load(checkoutCompleted: true));
+        async.flushMicrotasks();
+        expect(seen, CustomerAccountStatus.suspended);
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        async.elapse(billingPollInterval * 2);
+        unawaited(
+          container
+              .read(myCustomerAccountProvider.future)
+              .then((value) => seen = value?.status),
+        );
+        async.flushMicrotasks();
+
+        // Then
+        expect(seen, CustomerAccountStatus.active);
+      });
+    });
+
+    test(
+      'GivenAPlanChange_WhenItIsSent_ThenTheBannerReadsTheAccountAgain',
+      () async {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        when(() => accounts.changePlan('starter', 'monthly'))
+            .thenAnswer((_) async => const Success<String?>(null));
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+        await controller.load();
+        await container.read(myCustomerAccountProvider.future);
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        await controller.changePlan('starter', 'monthly');
+
+        // Then
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.active,
+        );
+      },
+    );
   });
 }

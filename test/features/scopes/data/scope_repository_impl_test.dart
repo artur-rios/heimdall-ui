@@ -338,6 +338,38 @@ void main() {
     expect(scope.customerAccountFrozen, isTrue);
   });
 
+  test(
+    'GivenASuspendedScope_WhenRead_ThenCustomerAccountSuspendedIsTrue',
+    () async {
+      // Given
+      final repository = repositoryAnswering(
+        const StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              'id': 'scope-1',
+              'name': 'Acme',
+              'customerAccountId': 'account-1',
+              'customerAccountSuspended': true,
+            },
+          },
+        ),
+      );
+
+      // When
+      final result = await repository.getById('scope-1');
+
+      // Then
+      final scope = result.valueOrNull!;
+      expect(scope.customerAccountSuspended, isTrue);
+      expect(
+        scope.withPrivacySettingsOf(scope).customerAccountSuspended,
+        isTrue,
+      );
+    },
+  );
+
   test('GivenAnEmptyLinkFromTheApi_WhenRead_ThenItIsNoLink', () async {
     // Given
     final repository = repositoryAnswering(

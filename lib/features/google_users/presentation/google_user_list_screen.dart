@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
 import '../domain/google_user.dart';
 import 'google_avatar.dart';
@@ -90,6 +91,7 @@ class _GoogleUserListScreenState extends ConsumerState<GoogleUserListScreen> {
       backTooltip: 'Back to the scope',
       body: Column(
         children: <Widget>[
+          SuspendedScopeNotice(scopeId: widget.scopeId),
           ListFilters(
             fields: <ListSearchField>[
               ListSearchField(controller: _name, label: 'Search by name'),

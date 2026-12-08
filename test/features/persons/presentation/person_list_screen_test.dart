@@ -10,6 +10,9 @@ import 'package:heimdall_ui/features/persons/domain/person.dart';
 import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
 import 'package:heimdall_ui/features/persons/presentation/person_list_screen.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope.dart';
+import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +21,8 @@ import '../../../support/jwt.dart';
 import '../../../support/pump_app.dart';
 
 class _MockPersonRepository extends Mock implements PersonRepository {}
+
+class _MockScopeRepository extends Mock implements ScopeRepository {}
 
 const _ada = Person(
   id: 'person-1',
@@ -38,6 +43,15 @@ envelope.Page<Person> _page({
   totalPages: totalPages,
 );
 
+ScopeRepository _scopes(Scope scope) {
+  final scopes = _MockScopeRepository();
+  when(
+    () => scopes.getById(any(), includeDeleted: any(named: 'includeDeleted')),
+  ).thenAnswer((_) async => Success<Scope>(scope));
+
+  return scopes;
+}
+
 const Size _compact = Size(400, 900);
 const Size _medium = Size(800, 900);
 const Size _expanded = Size(1400, 900);
@@ -51,6 +65,9 @@ void main() {
     WidgetTester tester, {
     Size size = _expanded,
     ThemeData? theme,
+    int role = 1,
+    Scope? scope,
+    ScopeRepository? scopeRepository,
   }) async {
     router = GoRouter(
       initialLocation: '/scopes/scope-1/persons',
@@ -90,9 +107,13 @@ void main() {
       size: size,
       theme: theme,
       store: store,
-      token: testToken(testJwt(sub: 'person-9')),
+      token: testToken(testJwt(sub: 'person-9', role: role)),
       overrides: <Override>[
         personRepositoryProvider.overrideWithValue(repository),
+        if (scopeRepository != null)
+          scopeRepositoryProvider.overrideWithValue(scopeRepository)
+        else if (scope != null)
+          scopeRepositoryProvider.overrideWithValue(_scopes(scope)),
       ],
     );
   }
@@ -461,4 +482,74 @@ void main() {
       ),
     ).called(2);
   });
+
+  const suspended = Scope(
+    id: 'scope-1',
+    name: 'Acme',
+    description: '',
+    customerAccountSuspended: true,
+  );
+
+  testWidgets(
+    'GivenASuspendedScope_WhenPersonsAreListed_ThenTheNoticeShowsAndNewPersonIsHidden',
+    (tester) async {
+      // Given
+      answerWith(Success<envelope.Page<Person>>(_page()));
+
+      // When
+      await pump(tester, role: 2, scope: suspended);
+
+      // Then
+      expect(
+        find.text(
+          "This scope's account is suspended. Its apps can't sign anyone in, "
+          'and nothing in it can be created or changed.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('New person'), findsNothing);
+      expect(find.text('Ada'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenASuspendedScope_WhenASystemAdminListsPersons_ThenNewPersonStays',
+    (tester) async {
+      // Given
+      answerWith(Success<envelope.Page<Person>>(_page()));
+
+      // When
+      await pump(tester, scope: suspended);
+
+      // Then
+      expect(find.text('New person'), findsOneWidget);
+    },
+  );
+
+  // The documented fallback: only a confirmed suspension hides the actions.
+  testWidgets(
+    'GivenTheSuspensionReadFails_WhenPersonsAreListed_ThenNewPersonIsOffered',
+    (tester) async {
+      // Given
+      answerWith(Success<envelope.Page<Person>>(_page()));
+      final failing = _MockScopeRepository();
+      when(
+        () => failing.getById(
+          any(),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) async => const FailureResult<Scope>(
+          Failure(kind: FailureKind.server, errors: <String>[]),
+        ),
+      );
+
+      // When
+      await pump(tester, role: 2, scopeRepository: failing);
+
+      // Then
+      expect(find.text('New person'), findsOneWidget);
+      expect(find.textContaining('is suspended'), findsNothing);
+    },
+  );
 }

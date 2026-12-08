@@ -115,6 +115,9 @@ class CollectionFailed extends StatelessWidget {
           children: <Widget>[
             if (failure.kind == FailureKind.network)
               RetryBanner(onRetry: onRetry)
+            else if (failure.kind == FailureKind.paymentRequired)
+              // A suspended account stays suspended on a retry.
+              ErrorBanner(failure: failure)
             else ...<Widget>[
               ErrorBanner(failure: failure),
               const SizedBox(height: 16),

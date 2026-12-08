@@ -121,6 +121,28 @@ void main() {
     },
   );
 
+  test('GivenPaymentRequiredResponse_WhenMapped_ThenItCarriesTheMessage', () {
+    // Given
+    final error = DioException(
+      requestOptions: RequestOptions(path: '/api/persons'),
+      response: Response<dynamic>(
+        requestOptions: RequestOptions(path: '/api/persons'),
+        statusCode: 402,
+        data: <String, dynamic>{
+          'errors': <String>['This account is suspended.'],
+        },
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    // When
+    final failure = failureFromDioException(error);
+
+    // Then
+    expect(failure.kind, FailureKind.paymentRequired);
+    expect(failure.displayMessage, 'This account is suspended.');
+  });
+
   test('GivenServerError_WhenMapped_ThenFailureKindIsServer', () {
     // Given
     final error = DioException(

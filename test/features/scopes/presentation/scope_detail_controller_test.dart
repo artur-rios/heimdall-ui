@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/result/result.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
+import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/my_customer_account.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_detail_controller.dart';
@@ -14,6 +17,19 @@ import '../../../support/home_stale_spy.dart';
 import '../../../support/late_answer.dart';
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
+
+class _MockAccounts extends Mock implements CustomerAccountRepository {}
+
+CustomerAccount _accountWith(int scopes) => CustomerAccount(
+  id: 'a1',
+  status: CustomerAccountStatus.active,
+  maxScopes: 1,
+  maxUsers: 10,
+  scopes: scopes,
+  users: 0,
+  complimentary: false,
+  createdAt: DateTime.utc(2026, 12, 1),
+);
 
 const _acme = Scope(
   id: 'scope-1',
@@ -39,6 +55,7 @@ const _deleted = Scope(
 
 void main() {
   late _MockScopeRepository repository;
+  late _MockAccounts accounts;
   late ProviderContainer container;
 
   ScopeDetailController controllerUnderTest() {
@@ -46,6 +63,7 @@ void main() {
       overrides: <Override>[
         staleSpyOverride(),
         scopeRepositoryProvider.overrideWithValue(repository),
+        customerAccountRepositoryProvider.overrideWithValue(accounts),
       ],
     );
     addTearDown(container.dispose);
@@ -87,6 +105,7 @@ void main() {
 
   setUp(() {
     repository = _MockScopeRepository();
+    accounts = _MockAccounts();
   });
 
   test('GivenAScope_WhenLoaded_ThenTheRecordIsShown', () async {
@@ -405,6 +424,36 @@ void main() {
     expect(currentState(), isA<ScopeDeleted>());
   });
 
+  test(
+    'GivenAnAlreadyDeletedScope_WhenDeleted_ThenTheBannerReadsAgain',
+    () async {
+      // Given
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(2)));
+      answerGetWith(const Success<Scope>(_acme));
+      answerDeleteWith(
+        const FailureResult<void>(
+          Failure(kind: FailureKind.notFound, errors: <String>[]),
+        ),
+      );
+      final controller = controllerUnderTest();
+      await controller.load();
+      await container.read(myCustomerAccountProvider.future);
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(1)));
+
+      // When
+      await controller.delete();
+
+      // Then
+      expect(
+        (await container.read(myCustomerAccountProvider.future))
+            ?.overScopeLimit,
+        isFalse,
+      );
+    },
+  );
+
   test('GivenADeletionInFlight_WhenAskedAgain_ThenOnlyOneIsSent', () async {
     // Given
     answerGetWith(const Success<Scope>(_acme));
@@ -648,6 +697,36 @@ void main() {
 
       // Then
       expect(currentState(), isA<ScopeDetailLoading>());
+    },
+  );
+
+  test(
+    'GivenAnOverLimitBanner_WhenAScopeIsDeleted_ThenTheBannerReadsAgain',
+    () async {
+      // Given
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(2)));
+      answerGetWith(const Success<Scope>(_acme));
+      answerDeleteWith(const Success<void>(null));
+      final controller = controllerUnderTest();
+      await controller.load();
+      expect(
+        (await container.read(myCustomerAccountProvider.future))
+            ?.overScopeLimit,
+        isTrue,
+      );
+      when(() => accounts.mine())
+          .thenAnswer((_) async => Success<CustomerAccount>(_accountWith(1)));
+
+      // When
+      await controller.delete();
+
+      // Then
+      expect(
+        (await container.read(myCustomerAccountProvider.future))
+            ?.overScopeLimit,
+        isFalse,
+      );
     },
   );
 }

@@ -3,6 +3,10 @@ enum FailureKind {
   validation,
   unauthorized,
   forbidden,
+
+  /// `402`: the account paying for the scope is suspended, so the API refuses
+  /// the change and says so. Trying again changes nothing.
+  paymentRequired,
   notFound,
   conflict,
   rateLimited,

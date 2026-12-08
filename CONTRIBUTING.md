@@ -20,7 +20,7 @@ with `flutter doctor`. After cloning, run `flutter pub get`.
 | `lib/shared/` | Widgets with no feature knowledge — the adaptive shell, breakpoints |
 | `packages/heimdall_api_client/` | The generated API client (never hand-edited) |
 | `api/heimdall.json` | Vendored snapshot of the API's OpenAPI specification |
-| `tool/` | Specification and privacy notice refresh, and client generation |
+| `tool/` | Specification and privacy notice refresh, client generation, and the static pricing and legal pages |
 | `assets/privacy/` | Verbatim copy of the API's privacy notice, shown at `/privacy` |
 | `test/` | Mirrors `lib/` one directory at a time |
 | `docs/requirements/` | The specification documents |
@@ -53,6 +53,23 @@ changes, copy it again from the API's `main` — the notice in force:
 ```bash
 dart run tool/refresh_privacy_notice.dart "https://raw.githubusercontent.com/artur-rios/heimdall-api/main/docs/requirements/Privacy%20Notice.md"
 ```
+
+## Public pricing and legal pages
+
+The web image serves `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` as plain HTML pages of their own,
+beside the app, for the payment provider's review and for anyone without JavaScript. They are not committed:
+`tool/build_static_pages.dart` writes them into `build/web/static-pages/` after the web build, from the bundled
+Markdown (`assets/legal/`, `assets/privacy/`) and the plans in `lib/features/welcome/domain/plans.dart`, so a change
+to those reaches them with the next build. The Dockerfile and `ci/build-web.sh` run it; to look at them locally:
+
+```bash
+flutter build web --release
+dart run tool/build_static_pages.dart build/web http://localhost:8080
+```
+
+The pricing page lists each plan's limits and features, and its script (`tool/static_pages/pricing.js`) fills in
+the prices from the API's `GET /api/plans`; until then, and when there are none, each reads "Price shown at
+checkout". The script formats amounts as `lib/shared/formatting/money_format.dart` does: keep them in step.
 
 ## Test
 

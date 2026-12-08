@@ -264,6 +264,9 @@ CustomerAccount _fromOutput(api.CustomerAccountOutput output) =>
       billingCycle: output.billingCycle,
       currentPeriodEndsAt: output.currentPeriodEndsAt,
       graceEndsAt: output.graceEndsAt,
+      suspendedAt: output.suspendedAt,
+      deletionDueAt: output.deletionDueAt,
+      lapseCause: LapseCause.fromWire(output.lapseCause),
       subscribed: output.subscribed ?? false,
       createdAt:
           output.createdAt ??

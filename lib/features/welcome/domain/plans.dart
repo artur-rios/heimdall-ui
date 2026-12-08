@@ -1,6 +1,10 @@
 /// A plan's marketing copy on the public page (UI-45), with the limits the
 /// page and billing fall back to when `GET /api/plans` does not answer. Prices
 /// and live limits come from the API.
+///
+/// The web build's static `/pricing` page is written from the same plans and
+/// wording by `tool/build_static_pages.dart`, so this file stays free of
+/// Flutter imports.
 class PricingPlan {
   const PricingPlan({
     required this.code,
@@ -63,6 +67,27 @@ final Uri largerNeedsContact = Uri(
   path: 'arturdev@duck.com',
   query: 'subject=Heimdall%20plans',
 );
+
+/// What a plan's price reads while the API's prices load, and when it has
+/// none or does not answer.
+const String priceShownAtCheckout = 'Price shown at checkout';
+
+/// The line under the plans' heading.
+const String pricingSummary =
+    'Pay for the apps and people you have. Users count across all your '
+    'scopes, and every plan has every feature.';
+
+/// The label of the yearly prices.
+const String yearlyPricesLabel = 'Yearly · 2 months free';
+
+/// A plan's features, as its card lists them, for a plan of [scopes] scopes
+/// and [users] users.
+List<String> planFeatures({required int scopes, required int users}) =>
+    <String>[
+      scopes == 1 ? '1 scope' : '$scopes scopes',
+      '${groupThousands(users)} users across your scopes',
+      'Every Heimdall feature',
+    ];
 
 /// [count] with thousands separated by commas, as the page shows limits.
 String groupThousands(int count) =>

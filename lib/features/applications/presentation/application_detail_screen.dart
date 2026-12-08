@@ -15,6 +15,7 @@ import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../persons/domain/person.dart';
 import '../../persons/presentation/scope_members.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/application.dart';
 import 'application_detail_controller.dart';
 import 'credentials_card.dart';
@@ -227,7 +228,8 @@ class _ApplicationDetailScreenState
     final theme = Theme.of(context);
     _seed(state.application);
     final application = state.application;
-    final editing = _editing && !state.isReadOnly;
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
+    final editing = _editing && !state.isReadOnly && mayChange;
     final members = ref.watch(scopeMembersProvider(widget.scopeId));
 
     return SingleChildScrollView(
@@ -238,6 +240,7 @@ class _ApplicationDetailScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              SuspendedScopeNotice(scopeId: widget.scopeId),
               // AF-22d — a deleted application says so before anything else.
               if (state.isReadOnly) ...<Widget>[
                 const Notice(
@@ -270,7 +273,7 @@ class _ApplicationDetailScreenState
                     EditableSection(
                       title: 'Details',
                       editing: editing,
-                      mayEdit: !state.isReadOnly,
+                      mayEdit: !state.isReadOnly && mayChange,
                       saving: state.saving,
                       // AF-22e: nothing to save is not an action.
                       canSave: _differsFrom(application) && !state.deleting,

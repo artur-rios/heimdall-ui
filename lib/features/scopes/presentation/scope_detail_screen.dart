@@ -21,6 +21,7 @@ import '../../customer_accounts/domain/customer_account.dart';
 import '../../customer_accounts/domain/customer_account_repository.dart';
 import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../domain/scope.dart';
+import 'scope_changes.dart' show SuspendedScopeNotice, scopeOffersChangesTo;
 import 'scope_detail_controller.dart';
 import 'scope_sign_in_settings_screen.dart' show signInSettingsSummary;
 
@@ -253,6 +254,18 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
         // AF-12b — the API says this scope is not this caller's, which is the
         // same answer UI-07 gives for a screen a role is not offered.
         ScopeDetailUnavailable(isForbidden: true) => _forbidden(),
+        // The account paying for the scope is suspended (402): a co-owner
+        // cannot open it, and a retry would be refused again.
+        ScopeDetailUnavailable(
+          failure: Failure(kind: FailureKind.paymentRequired),
+        ) =>
+          CollectionEmpty(
+            title: 'Scope unavailable',
+            message: 'The account paying for this scope is suspended.',
+            icon: Icons.lock_outline,
+            actionLabel: 'Back to scopes',
+            onAction: () => context.go('/scopes'),
+          ),
         ScopeDetailUnavailable(:final failure) => CollectionFailed(
           failure: failure,
           onRetry: controller.load,
@@ -284,7 +297,11 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     final theme = Theme.of(context);
     _seed(state.scope);
     final scope = state.scope;
-    final mayEdit = !state.isReadOnly && _mayUpdate(scope);
+    // A suspended scope refuses every change but a System Admin's.
+    final mayEdit =
+        !state.isReadOnly &&
+        _mayUpdate(scope) &&
+        scopeOffersChangesTo(ref, scope);
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
@@ -306,6 +323,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
+              SuspendedScopeNotice(scopeId: scope.id, scope: scope),
               _ScopeId(scopeId: scope.id),
               const SizedBox(height: 16),
               Form(

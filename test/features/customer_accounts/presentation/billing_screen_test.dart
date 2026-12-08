@@ -106,6 +106,10 @@ void main() {
           builder: (context, state) =>
               BillingScreen(checkoutCompleted: checkoutCompleted),
         ),
+        GoRoute(
+          path: '/elsewhere',
+          builder: (context, state) => const Scaffold(body: Text('elsewhere')),
+        ),
       ],
     );
     await pumpApp(
@@ -259,7 +263,8 @@ void main() {
 
     // Then
     expect(find.text("You don't have a customer account."), findsOneWidget);
-    verify(() => repository.mine()).called(1);
+    // The billing banner of the shell reads the account as well.
+    verify(() => repository.mine()).called(2);
   });
 
   testWidgets('GivenNoPlan_WhenShown_ThenThePickerOffersSubscribe', (
@@ -346,7 +351,7 @@ void main() {
       // Then
       verify(() => repository.changePlan('starter', 'monthly')).called(1);
       expect(find.text('Your plan change was sent.'), findsOneWidget);
-      verify(() => repository.mine()).called(2);
+      verify(() => repository.mine()).called(5);
     },
   );
 
@@ -382,6 +387,165 @@ void main() {
     expect(find.text('Update your payment by $date'), findsOneWidget);
     expect(find.text('Manage payment'), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenASuspendedAccount_WhenBillingOpens_ThenTheDeletionDateAndPlansShow',
+    (tester) async {
+      // Given
+      answerMineWith(
+        Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.suspended,
+            scopes: 2,
+            users: 0,
+            complimentary: false,
+            suspendedAt: DateTime.utc(2027, 1, 20, 12),
+            deletionDueAt: DateTime.utc(2027, 2, 19, 12),
+            lapseCause: LapseCause.paymentFailed,
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      final context = tester.element(find.byType(BillingScreen));
+      final since = formatDate(context, DateTime.utc(2027, 1, 20, 12));
+      final due = formatDate(context, DateTime.utc(2027, 2, 19, 12));
+      expect(
+        find.text(
+          'Suspended since $since. Your scopes will be deleted on $due.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(find.text('Manage payment'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'GivenASuspendedAccountWithNoDeletionDate_WhenBillingOpens_ThenOnlySince',
+    (tester) async {
+      // Given
+      answerMineWith(
+        Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.suspended,
+            scopes: 2,
+            users: 0,
+            complimentary: false,
+            suspendedAt: DateTime.utc(2027, 1, 20, 12),
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      final context = tester.element(find.byType(BillingScreen));
+      final since = formatDate(context, DateTime.utc(2027, 1, 20, 12));
+      expect(find.text('Suspended since $since.'), findsOneWidget);
+      expect(find.textContaining('will be deleted'), findsNothing);
+      expect(find.text('Subscribe'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets('GivenPastDueByEndedGrant_WhenShown_ThenTheCauseWordingShows', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(
+      Success<CustomerAccount>(
+        CustomerAccount(
+          id: 'a1',
+          status: CustomerAccountStatus.pastDue,
+          scopes: 2,
+          users: 1,
+          complimentary: false,
+          graceEndsAt: DateTime.utc(2027, 1, 19, 12),
+          lapseCause: LapseCause.grantEnded,
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    final context = tester.element(find.byType(BillingScreen));
+    final date = formatDate(context, DateTime.utc(2027, 1, 19, 12));
+    expect(find.text('Free plan ended'), findsOneWidget);
+    expect(find.text('Choose a plan by $date'), findsOneWidget);
+    expect(find.text('Payment overdue'), findsNothing);
+  });
+
+  testWidgets('GivenAFreeGrantLapsedUnrecorded_WhenShown_ThenTheHeadingShows', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(
+      Success<CustomerAccount>(
+        CustomerAccount(
+          id: 'a1',
+          status: CustomerAccountStatus.pastDue,
+          scopes: 2,
+          users: 1,
+          complimentary: true,
+          complimentaryUntil: DateTime.utc(2026, 12, 1, 12),
+          createdAt: DateTime.utc(2026, 11, 1),
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.text('Free plan ended'), findsOneWidget);
+    expect(find.text('Payment overdue'), findsNothing);
+    expect(find.textContaining('Choose a plan by'), findsNothing);
+  });
+
+  testWidgets(
+    'GivenASuspendedSubscribedAccount_WhenBillingOpens_ThenOnlyThePlanChoice',
+    (tester) async {
+      // Given
+      answerMineWith(
+        Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.suspended,
+            plan: 'growth',
+            planName: 'Growth',
+            maxScopes: 5,
+            maxUsers: 10000,
+            scopes: 2,
+            users: 0,
+            complimentary: false,
+            subscribed: true,
+            billingCycle: 'monthly',
+            suspendedAt: DateTime.utc(2027, 1, 20, 12),
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(find.text('Manage payment'), findsNothing);
+      expect(find.text('Change plan'), findsNothing);
+    },
+  );
 
   testWidgets('GivenComplimentaryWithNoEnd_WhenShown_ThenNoPicker', (
     tester,
@@ -480,6 +644,23 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('GivenThePoll_WhenBillingIsLeft_ThenNoFurtherReadsAreMade', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(Success<CustomerAccount>(_noPlan));
+    await pump(tester, checkoutCompleted: true);
+    GoRouter.of(tester.element(find.byType(BillingScreen))).go('/elsewhere');
+    await tester.pumpAndSettle();
+    clearInteractions(repository);
+
+    // When
+    await tester.pump(const Duration(seconds: 10));
+
+    // Then
+    verifyNever(() => repository.mine());
+  });
 
   testWidgets(
     'GivenCheckoutCompleted_WhenNotYetSubscribed_ThenSubscribeIsDisabled',

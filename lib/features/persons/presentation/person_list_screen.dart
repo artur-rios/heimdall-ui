@@ -10,6 +10,7 @@ import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
 import '../../home/presentation/home_screen.dart';
+import '../../scopes/presentation/scope_changes.dart';
 import '../domain/person.dart';
 import 'person_list_controller.dart';
 
@@ -63,6 +64,7 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(personListControllerProvider(widget.scopeId));
+    final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
     return AppShell(
       currentRoute: '/scopes',
@@ -71,13 +73,17 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
       onReturn: _controller.load,
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/scopes/${widget.scopeId}/persons/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('New person'),
-      ),
+      floatingActionButton: mayChange
+          ? FloatingActionButton.extended(
+              onPressed: () =>
+                  context.go('/scopes/${widget.scopeId}/persons/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('New person'),
+            )
+          : null,
       body: Column(
         children: <Widget>[
+          SuspendedScopeNotice(scopeId: widget.scopeId),
           ListFilters(
             fields: <ListSearchField>[
               ListSearchField(controller: _name, label: 'Search by name'),
@@ -100,7 +106,7 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
               forbidden: ListForbidden.scope(
                 onAction: () => context.go('/scopes'),
               ),
-              empty: _empty,
+              empty: (query) => _empty(query, mayChange),
               loaded: (PersonListLoaded loaded) => AdaptiveCollection<Person>(
                 items: loaded.page.items,
                 busy: loaded.busy,
@@ -139,7 +145,7 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
 
   /// AF-16a — an empty scope and an empty search are different situations, and
   /// each has its own next action.
-  Widget _empty(PersonQuery query) => query.isFiltered
+  Widget _empty(PersonQuery query, bool mayChange) => query.isFiltered
       ? CollectionEmpty(
           title: 'No persons matched',
           message:
@@ -155,7 +161,9 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
               'This scope has nobody in it. Creating the first person '
               'sends them a verification email.',
           icon: Icons.people_outline,
-          actionLabel: 'New person',
-          onAction: () => context.go('/scopes/${widget.scopeId}/persons/new'),
+          actionLabel: mayChange ? 'New person' : null,
+          onAction: mayChange
+              ? () => context.go('/scopes/${widget.scopeId}/persons/new')
+              : null,
         );
 }
