@@ -457,6 +457,38 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       });
     }
 
+    test('GivenAnEntityEncodedScheme_WhenBuilt_ThenTheBuildFails', () {
+      // Then — the parser decodes the entity, and the check sees the result
+      expect(
+        () => withTerms('See [x](&#106;avascript:alert(1)).'),
+        throwsFormatException,
+      );
+    });
+
+    test('GivenAReferenceStyleLink_WhenBuilt_ThenTheBuildFails', () {
+      // Then — the definition is checked where the link is used
+      expect(
+        () => withTerms('See [x][r].\n\n[r]: javascript:alert(1)\n'),
+        throwsFormatException,
+      );
+    });
+
+    test('GivenAFencedCodeBlockWithMarkup_WhenBuilt_ThenItIsKeptEscaped', () {
+      // When — code is text, not markup, so it is shown rather than refused
+      final page = withTerms(
+        '# Terms\n\n```\n<script>alert(1)</script>\n```\n',
+      )['terms.html']!;
+
+      // Then
+      expect(
+        page,
+        contains(
+          '<pre><code>&lt;script&gt;alert(1)&lt;/script&gt;\n</code></pre>',
+        ),
+      );
+      expect(page, isNot(contains('<script>alert')));
+    });
+
     test('GivenAnImageFromAnotherScheme_WhenBuilt_ThenTheBuildFails', () {
       // Then
       expect(
