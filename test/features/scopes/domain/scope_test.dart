@@ -22,7 +22,51 @@ const _fromToggle = Scope(
   registrationInvitationUrl: 'https://acme.example/join',
 );
 
+const _knownBilled = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: 'd',
+  customerAccountId: 'account-1',
+  customerAccountFrozen: true,
+  customerAccountSuspended: true,
+);
+
+const _answerWithoutAccount = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: 'd',
+);
+
+void _expectAccountKept(Scope merged) {
+  expect(merged.customerAccountId, 'account-1');
+  expect(merged.customerAccountFrozen, isTrue);
+  expect(merged.customerAccountSuspended, isTrue);
+}
+
 void main() {
+  test(
+    'GivenAnAnswerWithoutAccount_WhenMergedForPrivacy_ThenAccountIsKept',
+    () {
+      _expectAccountKept(
+        _answerWithoutAccount.withPrivacySettingsOf(_knownBilled),
+      );
+    },
+  );
+
+  test('GivenAnAnswerWithoutAccount_WhenMergedForSignUp_ThenAccountIsKept', () {
+    _expectAccountKept(
+      _answerWithoutAccount.withSelfRegistrationOf(_knownBilled),
+    );
+  });
+
+  test('GivenAnAnswerWithoutAccount_WhenMergedInChain_ThenAccountIsKept', () {
+    _expectAccountKept(
+      _answerWithoutAccount
+          .withPrivacySettingsOf(_knownBilled)
+          .withSelfRegistrationOf(_knownBilled),
+    );
+  });
+
   test('GivenATogglesAnswer_WhenMergedWithTheKnownScope_ThenPrivacyIsKept', () {
     // Given / When
     final merged = _fromToggle.withPrivacySettingsOf(_known);

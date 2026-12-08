@@ -115,6 +115,8 @@ class Scope {
     privacyNoticeUri: other.privacyNoticeUri,
     isDeleted: isDeleted,
     ownerIds: ownerIds,
+    customerAccountId: other.customerAccountId,
+    customerAccountFrozen: other.customerAccountFrozen,
     customerAccountSuspended: other.customerAccountSuspended,
     createdAt: createdAt,
     updatedAt: updatedAt,
@@ -139,6 +141,9 @@ class Scope {
     privacyNoticeUri: privacyNoticeUri,
     isDeleted: isDeleted,
     ownerIds: ownerIds,
+    customerAccountId: other.customerAccountId,
+    customerAccountFrozen: other.customerAccountFrozen,
+    customerAccountSuspended: other.customerAccountSuspended,
     createdAt: createdAt,
     updatedAt: updatedAt,
   );
