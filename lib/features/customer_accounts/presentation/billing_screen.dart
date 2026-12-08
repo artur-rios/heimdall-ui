@@ -279,7 +279,7 @@ class _ActionsState extends ConsumerState<_Actions> {
         ],
         if (noEnd)
           const Text('Your free plan has no end date.')
-        else if (account.subscribed) ...<Widget>[
+        else if (account.subscribed && !suspended) ...<Widget>[
           Text(
             '${account.planName ?? 'Your'} plan'
             '${cycle == null ? '' : ', billed $cycle'}',

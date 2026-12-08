@@ -347,7 +347,7 @@ void main() {
       // Then
       verify(() => repository.changePlan('starter', 'monthly')).called(1);
       expect(find.text('Your plan change was sent.'), findsOneWidget);
-      verify(() => repository.mine()).called(3);
+      verify(() => repository.mine()).called(5);
     },
   );
 
@@ -481,6 +481,40 @@ void main() {
     expect(find.text('Choose a plan by $date'), findsOneWidget);
     expect(find.text('Payment overdue'), findsNothing);
   });
+
+  testWidgets(
+    'GivenASuspendedSubscribedAccount_WhenBillingOpens_ThenOnlyThePlanChoice',
+    (tester) async {
+      // Given
+      answerMineWith(
+        Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.suspended,
+            plan: 'growth',
+            planName: 'Growth',
+            maxScopes: 5,
+            maxUsers: 10000,
+            scopes: 2,
+            users: 0,
+            complimentary: false,
+            subscribed: true,
+            billingCycle: 'monthly',
+            suspendedAt: DateTime.utc(2027, 1, 20, 12),
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(find.text('Manage payment'), findsNothing);
+      expect(find.text('Change plan'), findsNothing);
+    },
+  );
 
   testWidgets('GivenComplimentaryWithNoEnd_WhenShown_ThenNoPicker', (
     tester,

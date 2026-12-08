@@ -8,6 +8,7 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/my_customer_account.dart';
 import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
 import 'package:mocktail/mocktail.dart';
@@ -257,5 +258,105 @@ void main() {
       // Then
       expect(reads, 2);
     });
+  });
+
+  // The banner of the shell must not outlive what it announced.
+  group('the billing banner reads the account again', () {
+    CustomerAccount suspended() => CustomerAccount(
+      id: 'a1',
+      status: CustomerAccountStatus.suspended,
+      scopes: 0,
+      users: 0,
+      complimentary: false,
+      createdAt: DateTime.utc(2026, 12, 1),
+    );
+
+    test(
+      'GivenASuspendedBanner_WhenTheAccountIsLoadedActive_ThenTheBannerGoes',
+      () async {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        final container = build();
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.suspended,
+        );
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        await container.read(billingControllerProvider.notifier).load();
+
+        // Then
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.active,
+        );
+      },
+    );
+
+    test('GivenASuspendedBanner_WhenTheCheckoutPollSeesTheAccountActive_'
+        'ThenTheBannerGoes', () {
+      fakeAsync((async) {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+        CustomerAccountStatus? seen;
+        unawaited(
+          container
+              .read(myCustomerAccountProvider.future)
+              .then((value) => seen = value?.status),
+        );
+        unawaited(controller.load(checkoutCompleted: true));
+        async.flushMicrotasks();
+        expect(seen, CustomerAccountStatus.suspended);
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        async.elapse(billingPollInterval * 2);
+        unawaited(
+          container
+              .read(myCustomerAccountProvider.future)
+              .then((value) => seen = value?.status),
+        );
+        async.flushMicrotasks();
+
+        // Then
+        expect(seen, CustomerAccountStatus.active);
+      });
+    });
+
+    test(
+      'GivenAPlanChange_WhenItIsSent_ThenTheBannerReadsTheAccountAgain',
+      () async {
+        // Given
+        when(() => accounts.mine())
+            .thenAnswer((_) async => Success<CustomerAccount>(suspended()));
+        when(() => accounts.changePlan('starter', 'monthly'))
+            .thenAnswer((_) async => const Success<String?>(null));
+        final container = build();
+        final controller = container.read(billingControllerProvider.notifier);
+        await controller.load();
+        await container.read(myCustomerAccountProvider.future);
+        when(() => accounts.mine()).thenAnswer(
+          (_) async => Success<CustomerAccount>(_account(subscribed: true)),
+        );
+
+        // When
+        await controller.changePlan('starter', 'monthly');
+
+        // Then
+        expect(
+          (await container.read(myCustomerAccountProvider.future))?.status,
+          CustomerAccountStatus.active,
+        );
+      },
+    );
   });
 }

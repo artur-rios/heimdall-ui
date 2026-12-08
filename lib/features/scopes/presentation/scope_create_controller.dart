@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/result.dart';
 import '../../../core/state/build_epoch.dart';
+import '../../customer_accounts/presentation/my_customer_account.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../domain/scope.dart';
 import 'scope_list_controller.dart';
@@ -80,6 +81,7 @@ class ScopeCreateController extends Notifier<ScopeCreateState>
 
     if (result.isSuccess) {
       ref.markHomeDataStale();
+      ref.invalidate(myCustomerAccountProvider);
     }
 
     state = result.fold(

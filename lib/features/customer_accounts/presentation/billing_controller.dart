@@ -10,6 +10,7 @@ import '../../plans/domain/plan.dart';
 import '../../plans/domain/plan_repository.dart';
 import '../domain/customer_account.dart';
 import '../domain/customer_account_repository.dart';
+import 'my_customer_account.dart';
 
 /// Opens an address outside the app; a seam so tests can see what was opened.
 typedef BillingLauncher = Future<bool> Function(
@@ -135,6 +136,10 @@ class BillingController extends Notifier<BillingState>
 
     final (account, plans) = answers;
 
+    if (account.isSuccess) {
+      ref.invalidate(myCustomerAccountProvider);
+    }
+
     state = account.fold(
       onSuccess: (value) => BillingLoaded(
         value,
@@ -188,6 +193,7 @@ class BillingController extends Notifier<BillingState>
           return;
         }
 
+        ref.invalidate(myCustomerAccountProvider);
         state = loaded.copyWith(
           account: account.valueOrNull,
           busy: false,
@@ -279,6 +285,10 @@ class BillingController extends Notifier<BillingState>
 
       final current = state;
       final account = result.valueOrNull;
+
+      if (account != null) {
+        ref.invalidate(myCustomerAccountProvider);
+      }
 
       if (current is BillingLoaded && account != null) {
         state = BillingLoaded(
