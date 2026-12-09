@@ -4,24 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// nginx does not inherit `add_header` into a location that declares its own,
 /// so every location that serves a page repeats the whole set: the app's
-/// fallback (`location /`), the static pricing and legal pages, and the
-/// checkout. A header added to, or changed in, one of them and not the others
-/// would leave those pages without it.
+/// fallback (`location /`), the static home page at `/`, the static pricing
+/// and legal pages, and the checkout. A header added to, or changed in, one of
+/// them and not the others would leave those pages without it.
 void main() {
   final configuration = File('docker/nginx.conf').readAsStringSync();
   final locations = _locations(configuration);
+  final blocks = _blocks(configuration);
 
   const fallback = 'location /';
+  const home = 'location = /';
+  const homeIndex = 'location = /index.html';
   const staticPages =
       'location ~ ^/(?<heimdall_static_page>pricing|legal|terms|privacy|'
       'refunds)/?\$';
   const checkout = 'location = /checkout';
 
-  test('GivenTheConfiguration_WhenRead_ThenTheThreePageLocationsExist', () {
+  test('GivenTheConfiguration_WhenRead_ThenTheFourPageLocationsExist', () {
     // Then
     expect(
       locations.keys,
-      containsAll(<String>[fallback, staticPages, checkout]),
+      containsAll(<String>[fallback, home, staticPages, checkout]),
     );
   });
 
@@ -35,7 +38,7 @@ void main() {
     }
   });
 
-  for (final location in <String>[staticPages, checkout]) {
+  for (final location in <String>[home, staticPages, checkout]) {
     test('Given"$location"_WhenRead_ThenItSendsTheFallbacksHeaders', () {
       // Then — the same headers, and the same values but for the policy
       final ours = locations[location]!;
@@ -50,13 +53,49 @@ void main() {
     });
   }
 
-  test('GivenTheStaticPages_WhenRead_ThenTheirPolicyIsTheFallbacks', () {
-    // Then
+  for (final location in <String>[home, staticPages]) {
+    test('Given"$location"_WhenRead_ThenItsPolicyIsTheFallbacks', () {
+      // Then
+      expect(
+        locations[location]!['Content-Security-Policy'],
+        locations[fallback]!['Content-Security-Policy'],
+      );
+    });
+  }
+
+  test('GivenTheHome_WhenRead_ThenItServesTheDocumentTheScopeChooses', () {
+    // Then — the static home page, or the app's shell for a calling
+    // application's `/?scope=` hand-off, which the app takes on any route
     expect(
-      locations[staticPages]!['Content-Security-Policy'],
-      locations[fallback]!['Content-Security-Policy'],
+      _directives(blocks[home]!),
+      contains(r'try_files $heimdall_home_document =404'),
     );
+    final map = RegExp(
+      r'map\s+\$arg_scope\s+\$heimdall_home_document\s*\{([^}]*)\}',
+    ).firstMatch(configuration);
+    expect(map, isNotNull);
+    expect(_directives(map!.group(1)!), <String>[
+      '"" /static-pages/home.html',
+      'default /index.html',
+    ]);
   });
+
+  test('GivenIndexHtml_WhenRead_ThenItRedirectsToTheHome', () {
+    // Then — one address for the home page, the query kept
+    expect(_directives(blocks[homeIndex]!), <String>[
+      r'return 301 /$is_args$args',
+    ]);
+  });
+
+  for (final location in <String>[fallback, checkout]) {
+    test('Given"$location"_WhenRead_ThenItServesTheShellAsAFile', () {
+      // Then — a last parameter of /index.html would be an internal redirect,
+      // which `location = /index.html` would answer with a redirect home
+      final tryFiles = _directives(blocks[location]!)
+          .singleWhere((directive) => directive.startsWith('try_files '));
+      expect(tryFiles, endsWith(' /index.html =404'));
+    });
+  }
 
   test('GivenTheCheckout_WhenRead_ThenItsPolicyOnlyAddsToTheFallbacks', () {
     // Given
@@ -99,6 +138,30 @@ Map<String, List<(String, String)>> _headerLines(String configuration) {
       ],
   };
 }
+
+/// Each location block's text, keyed by its `location ...` line, without
+/// its comment lines.
+Map<String, String> _blocks(String configuration) {
+  final text = configuration
+      .split('\n')
+      .where((line) => !line.trimLeft().startsWith('#'))
+      .join('\n');
+
+  return <String, String>{
+    for (final block in RegExp(
+      r'(location\s+[^{]+?)\s*\{([^}]*)\}',
+    ).allMatches(text))
+      block.group(1)!.trim(): block.group(2)!,
+  };
+}
+
+/// A block's directives, each with its whitespace collapsed and without its
+/// semicolon.
+List<String> _directives(String block) => block
+    .split(';')
+    .map((directive) => directive.trim().replaceAll(RegExp(r'\s+'), ' '))
+    .where((directive) => directive.isNotEmpty)
+    .toList();
 
 /// Each location block's `add_header` values, by header name.
 Map<String, Map<String, String>> _locations(
