@@ -9,8 +9,10 @@ import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
+import 'package:heimdall_ui/features/welcome/domain/product.dart';
 import 'package:heimdall_ui/features/welcome/presentation/waiting_list_form.dart';
 import 'package:heimdall_ui/features/welcome/presentation/welcome_screen.dart';
+import 'package:heimdall_ui/features/welcome/presentation/welcome_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -114,6 +116,48 @@ void main() {
         tester.getTopLeft(field()).dy,
       ];
       expect(tops, List<double>.of(tops)..sort());
+    });
+
+    testWidgets('GivenTheProductCopy_WhenOpened_ThenThePageShowsEveryLine', (
+      tester,
+    ) async {
+      // When — the static home page is written from the same constants, so
+      // what this page says and what that one says cannot drift apart
+      await pump(tester);
+
+      // Then
+      for (final text in <String>[
+        productHeadline,
+        productSummary,
+        inviteOnlyBadge,
+        featuresHeading,
+        featuresSummary,
+        for (final feature in productFeatures) ...<String>[
+          feature.title,
+          feature.body,
+        ],
+        howItWorksHeading,
+        howItWorksSummary,
+        for (final step in howItWorksSteps) ...<String>[step.title, step.body],
+        plansHeading,
+        inviteOnlyNotice,
+        productLine,
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.text(joinWaitingListLabel), findsWidgets);
+      expect(find.text(readDocumentationLabel), findsOneWidget);
+    });
+
+    test('GivenTheFeatures_WhenRead_ThenEachHasItsOwnIcon', () {
+      // Then — the icons are matched to the features by position
+      expect(WelcomeFeatures.icons, hasLength(productFeatures.length));
+      expect(WelcomeFeatures.icons.toSet(), hasLength(productFeatures.length));
+    });
+
+    test('GivenTheDocumentationAddress_WhenParsed_ThenItIsTheAboutScreens', () {
+      // Then
+      expect(Uri.parse(documentationAddress), documentationUrl);
     });
 
     testWidgets('GivenTheNotice_WhenOpened_ThenItIsTheSpecsWords', (

@@ -1,3 +1,5 @@
+import 'product.dart' show contactEmail;
+
 /// A plan's marketing copy on the public page (UI-45), with the limits the
 /// page and billing fall back to when `GET /api/plans` does not answer. Prices
 /// and live limits come from the API.
@@ -64,7 +66,7 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
 /// the privacy notice.
 final Uri largerNeedsContact = Uri(
   scheme: 'mailto',
-  path: 'arturdev@duck.com',
+  path: contactEmail,
   query: 'subject=Heimdall%20plans',
 );
 

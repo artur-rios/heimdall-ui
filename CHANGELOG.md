@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `/` is a plain HTML home page of its own in the web image, so the payment provider's domain review, search
+  engines and browsers without JavaScript read what Heimdall is at the site's root instead of the app's empty
+  shell. It is written at build time from the welcome screen's own words and plans: what Heimdall does and how,
+  each plan's limits with a link to `/pricing`, who sells it (Artur Rios, with Paddle as merchant of record), the
+  contact address of the legal texts, **Sign in**, the waiting list, and the pricing and policy pages in its
+  footer. `/index.html` redirects to `/`, and a calling application's `/?scope=` hand-off still opens the app.
+- A tab signed in to the app that loads `/` (a reload of the home screen, say) is sent on to `/login`, which takes
+  it home.
+
+### Changed
+
+- The **Heimdall** name at the top of `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` links the home page
+  `/` instead of `/welcome`.
+- The installed web app starts at `/login` instead of `/`, keeping its identity (`id` `/`), and the app's page and
+  manifest describe Heimdall instead of "Flutter front-end for the Heimdall API".
+
 ## [4.2.0] - 2026-12-08
 
 ### Upgrading

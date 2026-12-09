@@ -10,6 +10,7 @@ import '../../../shared/layout/app_shell.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../welcome/domain/product.dart' show documentationAddress;
 import 'about_controller.dart';
 
 /// The author's site.
@@ -19,9 +20,7 @@ final Uri authorUrl = Uri.parse('https://www.artur-rios.tech');
 final Uri supportUrl = Uri.parse('https://www.artur-rios.tech/support');
 
 /// The project's documentation.
-final Uri documentationUrl = Uri.parse(
-  'https://docs.artur-rios.tech/heimdall-docs/docs/',
-);
+final Uri documentationUrl = Uri.parse(documentationAddress);
 
 /// UI-40: what Heimdall is and who made it — the versions of this build and of
 /// the API, and links to the author, to supporting the project and to its

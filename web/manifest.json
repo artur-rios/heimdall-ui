@@ -1,11 +1,12 @@
 {
     "name": "Heimdall",
     "short_name": "Heimdall",
-    "start_url": ".",
+    "id": "/",
+    "start_url": "/login",
     "display": "standalone",
     "background_color": "#1B5E9C",
     "theme_color": "#1B5E9C",
-    "description": "Flutter front-end for the Heimdall API",
+    "description": "Heimdall: identity and sign-in for your apps. Sign in to manage your scopes, people and applications.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -235,9 +235,11 @@ carries the web bundle, the Linux bundle and the Android package from Jenkins, a
 `Dockerfile` builds the web target into a production image: a pinned Flutter SDK (3.50.1, the
 version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged:alpine` serves it as a
 non-root user on port **8080**, with a deep-link fallback to `index.html` and a `/healthz` probe.
-`/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own, written from the
-bundled legal texts and plans at build time (see CONTRIBUTING.md), so they read without JavaScript; the pricing
-page fetches its prices from the API.
+`/` (the home page), `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own,
+written from the welcome screen's words, the bundled legal texts and the plans at build time (see CONTRIBUTING.md),
+so they read without JavaScript; the pricing page fetches its prices from the API. The home page says what
+Heimdall is, who sells it and how to reach them, and links **Sign in** (`/login`); a tab that holds the app's
+session is sent on to `/login`, and so home, and the installed web app starts at `/login`.
 The server configuration is [`docker/nginx.conf`](docker/nginx.conf). It expects TLS to be
 terminated in front of it. It sends an enforced Content-Security-Policy whose `connect-src` names the
 API's origin, taken from `HEIMDALL_API_BASE_URL` at build time, and asks for no Referer from the
