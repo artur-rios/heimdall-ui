@@ -149,6 +149,60 @@ void main() {
       expect(find.text(readDocumentationLabel), findsOneWidget);
     });
 
+    testWidgets(
+      'GivenTheLinksAndLabels_WhenOpened_ThenThePageShowsTheHomePagesWords',
+      (tester) async {
+        // When — the static home page takes these from product.dart and
+        // plans.dart; this page's widgets spell them out
+        await pump(tester, publicPages: Uri.parse('https://example.com/'));
+
+        // Then — the top bar, the plans, the waiting list and the footer
+        for (final text in <String>[
+          plansLinkLabel,
+          documentationLinkLabel,
+          signInLabel,
+          monthlyPricesLabel,
+          yearlyPricesLabel,
+          popularPlanBadge,
+          largerNeedsQuestion(
+            scopes: pricingPlans.last.scopes,
+            users: pricingPlans.last.users,
+          ),
+          contactUsLabel,
+          waitingListHeading,
+          footerProductTitle.toUpperCase(),
+          pricingLinkLabel,
+          footerLegalTitle.toUpperCase(),
+          termsAndPoliciesLinkLabel,
+          privacyNoticeLinkLabel,
+          termsOfServiceLinkLabel,
+          refundPolicyLinkLabel,
+          footerAccountTitle.toUpperCase(),
+          aboutLinkLabel,
+        ]) {
+          expect(find.text(text), findsWidgets, reason: text);
+        }
+      },
+    );
+
+    testWidgets('GivenTheHeroAndPlans_WhenOpened_ThenTheirIconsAreTheHomes', (
+      tester,
+    ) async {
+      // When — the static home page draws these as SVG
+      // (tool/src/material_icons.dart)
+      await pump(tester);
+
+      // Then
+      for (final icon in <IconData>[
+        Icons.mark_email_unread_outlined,
+        Icons.menu_book_outlined,
+        Icons.check_circle,
+        ...WelcomeFeatures.icons,
+      ]) {
+        expect(find.byIcon(icon), findsWidgets, reason: '$icon');
+      }
+    });
+
     test('GivenTheFeatures_WhenRead_ThenEachHasItsOwnIcon', () {
       // Then — the icons are matched to the features by position
       expect(WelcomeFeatures.icons, hasLength(productFeatures.length));

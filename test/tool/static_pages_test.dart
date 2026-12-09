@@ -5,7 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
+import 'package:heimdall_ui/features/welcome/presentation/welcome_sections.dart';
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
+import '../../tool/src/material_icons.dart';
 import '../../tool/src/static_pages.dart';
 
 void main() {
@@ -47,12 +50,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
   Map<String, String> build({
     String apiBaseUrl = 'https://api.example.com',
     List<PricingPlan> plans = pricingPlans,
+    int year = 2031,
   }) => buildStaticPages(
     termsOfService: terms,
     refundPolicy: refunds,
     privacyNotice: privacy,
     apiBaseUrl: apiBaseUrl,
     plans: plans,
+    year: year,
   );
 
   const titles = <String, String>{
@@ -72,6 +77,9 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     'privacy.html': '/privacy',
     'refunds.html': '/refunds',
   };
+
+  String escaped(String text) =>
+      const HtmlEscape(HtmlEscapeMode.element).convert(text);
 
   group('every page', () {
     test('GivenTheSources_WhenBuilt_ThenThereIsOneFilePerPage', () {
@@ -115,9 +123,89 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             .firstMatch(page)!
             .group(1)!;
 
-        // Then
-        expect(header, contains('<a class="brand" href="/">Heimdall</a>'));
+        // Then — the name, after the mark, which is a picture of it
+        expect(
+          RegExp(
+            r'<a class="brand" href="/"><svg [^>]*aria-hidden="true"[^>]*>'
+            r'[\s\S]*?</svg><span>Heimdall</span></a>',
+          ).hasMatch(header),
+          isTrue,
+          reason: header,
+        );
       });
+
+      test('Given${paths[file]}_WhenBuilt_ThenItsTopBarIsTheWelcomePages', () {
+        // When
+        final page = build()[file]!;
+        final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
+            .firstMatch(page)!
+            .group(1)!;
+        // the home page's own sections, or the home page's from elsewhere
+        final home = file == 'home.html' ? '' : '/';
+
+        // Then — Plans, the documentation, Sign in and the waiting list
+        expect(header, contains('<nav aria-label="Heimdall">'));
+        expect(header, contains('href="$home#plans">$plansLinkLabel</a>'));
+        expect(
+          header,
+          contains('href="$documentationAddress">$documentationLinkLabel</a>'),
+        );
+        expect(header, contains('href="/login">$signInLabel</a>'));
+        expect(
+          header,
+          contains('href="$home#waiting-list">$joinWaitingListLabel</a>'),
+        );
+      });
+
+      test(
+        'Given${paths[file]}_WhenBuilt_ThenItsFooterHasTheWelcomeColumns',
+        () {
+          // When
+          final page = build()[file]!;
+          final footer = RegExp('<footer[^>]*>([\\s\\S]*?)</footer>')
+              .firstMatch(page)!
+              .group(1)!;
+          final home = file == 'home.html' ? '' : '/';
+          String link(String href, String label) {
+            final current = href == paths[file] ? ' aria-current="page"' : '';
+
+            return '<a href="$href"$current>$label</a>';
+          }
+
+          // Then — the welcome page's columns, in its order, with the static
+          // pages in place of the app's screens
+          final columns = <String, List<String>>{
+            footerProductTitle: <String>[
+              link('$home#plans', plansLinkLabel),
+              link('/pricing', pricingLinkLabel),
+              link(documentationAddress, documentationLinkLabel),
+            ],
+            footerLegalTitle: <String>[
+              link('/legal', termsAndPoliciesLinkLabel),
+              link('/privacy', privacyNoticeLinkLabel),
+              link('/terms', termsOfServiceLinkLabel),
+              link('/refunds', refundPolicyLinkLabel),
+            ],
+            footerAccountTitle: <String>[
+              link('/login', signInLabel),
+              link('/about', aboutLinkLabel),
+            ],
+          };
+          var from = 0;
+          for (final MapEntry(key: title, value: links) in columns.entries) {
+            final at = footer.indexOf('>$title</h2>', from);
+            expect(at, greaterThan(from), reason: title);
+            from = at;
+            for (final anchor in links) {
+              final next = footer.indexOf(anchor, from);
+              expect(next, greaterThan(from), reason: anchor);
+              from = next;
+            }
+          }
+          expect(footer, contains(escaped(productLine)));
+          expect(footer, contains('© 2031 Heimdall'));
+        },
+      );
 
       test('Given${paths[file]}_WhenBuilt_ThenItsFooterLinksEveryPage', () {
         // When
@@ -155,9 +243,69 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         }
         expect(page, isNot(contains('<link rel="stylesheet"')));
         expect(page, isNot(contains('@import')));
-        expect(page, isNot(contains('url(')));
+        for (final url in RegExp(r'url\(([^)]*)\)').allMatches(page)) {
+          expect(url.group(1), matches(RegExp('^/[^/]')), reason: url.group(0));
+        }
+      });
+
+      test('Given${paths[file]}_WhenBuilt_ThenItsFontIsTheAppsRoboto', () {
+        // When
+        final page = build()[file]!;
+
+        // Then — the Roboto the web image bundles for the app, from this
+        // origin, before the system's fonts
+        expect(
+          page,
+          contains(
+            '@font-face{font-family:"Heimdall Roboto";'
+            'src:url(/$bundledRobotoPath) format("truetype");'
+            'font-display:swap}',
+          ),
+        );
+        expect(page, contains('font:1rem/1.6 "Heimdall Roboto",Roboto,'));
       });
     }
+
+    test('GivenTheImage_WhenBuilt_ThenItBundlesTheRobotoThePagesLoad', () {
+      // Given — Flutter copies its Roboto into the web build at
+      // bundledRobotoPath only when it is told not to use the CDN
+      final dockerfile = File('Dockerfile').readAsStringSync();
+
+      // Then — and the build fails if a Flutter release moves it
+      expect(
+        dockerfile,
+        contains('flutter build web --release --no-web-resources-cdn'),
+      );
+      expect(dockerfile, contains('test -f "build/web/$bundledRobotoPath"'));
+    });
+
+    test('GivenTheToolsImports_WhenRead_ThenTheImageBuildContextHasThem', () {
+      // Given — .dockerignore leaves out tool/ but for the files it names
+      final ignore = File('.dockerignore').readAsLinesSync();
+      final files = <String>{};
+      final pending = <String>['tool/build_static_pages.dart'];
+      while (pending.isNotEmpty) {
+        final file = pending.removeLast();
+        if (!files.add(file)) {
+          continue;
+        }
+        final folder = File(file).parent.path;
+        for (final match in RegExp(
+          r"^import '([^:']+)';",
+          multiLine: true,
+        ).allMatches(File(file).readAsStringSync())) {
+          pending.add(
+            Uri.file('$folder/').resolve(match.group(1)!).toFilePath(),
+          );
+        }
+      }
+
+      // Then — each file the tool runs from is let back in
+      expect(ignore, contains('tool/*'));
+      for (final file in files) {
+        expect(ignore, contains('!$file'), reason: file);
+      }
+    });
 
     test('GivenThePages_WhenBuilt_ThenEachIsDistinct', () {
       // When
@@ -456,15 +604,15 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     String main(String page) =>
         RegExp('<main[^>]*>([\\s\\S]*?)</main>').firstMatch(page)!.group(1)!;
 
-    String escaped(String text) =>
-        const HtmlEscape(HtmlEscapeMode.element).convert(text);
-
     test('GivenTheProductCopy_WhenBuilt_ThenThePageSaysWhatHeimdallIs', () {
       // When
       final page = main(build()['home.html']!);
 
       // Then — the welcome screen's own words, from the same constants
-      expect(page, contains('<h1>${escaped(productHeadline)}</h1>'));
+      expect(
+        page,
+        contains('<h1 id="top-heading">${escaped(productHeadline)}</h1>'),
+      );
       for (final text in <String>[
         productSummary,
         featuresHeading,
@@ -484,19 +632,323 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       }
     });
 
-    test('GivenThePlans_WhenBuilt_ThenEachIsListedWithItsLimits', () {
+    String section(String page, String id) =>
+        RegExp('<section id="$id"[^>]*>([\\s\\S]*?)</section>')
+            .firstMatch(page)!
+            .group(1)!;
+
+    test('GivenTheHomePage_WhenBuilt_ThenItsSectionsAreTheWelcomePages', () {
       // When
       final page = main(build()['home.html']!);
 
-      // Then — in short, with the way to the prices
-      for (final plan in pricingPlans) {
-        expect(page, contains('<strong>${plan.name}</strong>'));
-        expect(page, contains(escaped(plan.tagline)));
+      // Then — the welcome page's bands in its order, then the seller
+      final ids = RegExp('<section id="([^"]+)"')
+          .allMatches(page)
+          .map((match) => match.group(1))
+          .toList();
+      expect(ids, <String>[
+        'top',
+        'features',
+        'how-it-works',
+        'plans',
+        'waiting-list',
+        'seller',
+      ]);
+      for (final id in ids) {
+        expect(page, contains('aria-labelledby="$id-heading"'), reason: id);
+        expect(page, contains('id="$id-heading"'), reason: id);
       }
-      expect(page, contains('1 scope, 1,000 users across your scopes'));
-      expect(page, contains('5 scopes, 10,000 users across your scopes'));
-      expect(page, contains('20 scopes, 50,000 users across your scopes'));
-      expect(page, contains('<a href="/pricing">'));
+    });
+
+    test('GivenTheHero_WhenBuilt_ThenItHasTheBadgeHeadlineButtonsAndArt', () {
+      // When
+      final hero = section(main(build()['home.html']!), 'top');
+
+      // Then
+      expect(
+        hero,
+        contains('<h1 id="top-heading">${escaped(productHeadline)}</h1>'),
+      );
+      expect(hero, contains(escaped(inviteOnlyBadge)));
+      expect(hero, contains('d="${markEmailUnreadOutlinedIcon.path}"'));
+      expect(hero, contains(escaped(productSummary)));
+      expect(hero, contains('href="#waiting-list">$joinWaitingListLabel</a>'));
+      expect(hero, contains('href="$documentationAddress">'));
+      expect(hero, contains('d="${menuBookOutlinedIcon.path}"'));
+      expect(hero, contains('$readDocumentationLabel</a>'));
+      expect(hero, contains('class="hero-art" aria-hidden="true"'));
+    });
+
+    test('GivenTheFeatures_WhenBuilt_ThenEachTileHasTheWelcomePagesIcon', () {
+      // When
+      final features = section(main(build()['home.html']!), 'features');
+      final tiles = RegExp('<li class="tile">([\\s\\S]*?)</li>')
+          .allMatches(features)
+          .map((match) => match.group(1)!)
+          .toList();
+
+      // Then — a tile per feature, in order, each with its icon
+      expect(tiles, hasLength(productFeatures.length));
+      for (final (index, feature) in productFeatures.indexed) {
+        expect(tiles[index], contains('<h3>${escaped(feature.title)}</h3>'));
+        expect(tiles[index], contains(escaped(feature.body)));
+        expect(tiles[index], contains('d="${featureIcons[index].path}"'));
+      }
+    });
+
+    test('GivenTheFeatureIcons_WhenRead_ThenTheyAreTheWelcomePages', () {
+      // Then — the same glyphs, by code point, in the same order
+      expect(featureIcons, hasLength(WelcomeFeatures.icons.length));
+      for (final (index, icon) in WelcomeFeatures.icons.indexed) {
+        expect(featureIcons[index].codePoint, icon.codePoint);
+      }
+    });
+
+    test('GivenEachIcon_WhenRead_ThenItIsTheMaterialIconOfItsName', () {
+      // Then
+      final icons = <MaterialIcon, IconData>{
+        loginIcon: Icons.login,
+        appsIcon: Icons.apps,
+        keyOutlinedIcon: Icons.key_outlined,
+        groupsOutlinedIcon: Icons.groups_outlined,
+        verifiedUserOutlinedIcon: Icons.verified_user_outlined,
+        historyIcon: Icons.history,
+        markEmailUnreadOutlinedIcon: Icons.mark_email_unread_outlined,
+        menuBookOutlinedIcon: Icons.menu_book_outlined,
+        checkCircleIcon: Icons.check_circle,
+      };
+      for (final MapEntry(key: icon, value: data) in icons.entries) {
+        expect(icon.codePoint, data.codePoint, reason: icon.name);
+        expect(data.fontFamily, 'MaterialIcons', reason: icon.name);
+        expect(icon.path, matches(RegExp(r'^M[0-9. MLHVCZ]+Z$')));
+      }
+    });
+
+    test('GivenTheSteps_WhenBuilt_ThenTheyAreNumberedInOrder', () {
+      // When
+      final steps = section(main(build()['home.html']!), 'how-it-works');
+
+      // Then
+      for (final (index, step) in howItWorksSteps.indexed) {
+        expect(
+          steps,
+          contains(
+            '<span class="step-number" aria-hidden="true">${index + 1}</span>'
+            '\n<h3>${escaped(step.title)}</h3>\n<p>${escaped(step.body)}</p>',
+          ),
+        );
+      }
+    });
+
+    test('GivenThePlans_WhenBuilt_ThenEachHasACardLikeTheWelcomePages', () {
+      // When
+      final plans = section(main(build()['home.html']!), 'plans');
+
+      // Then — name, tagline, both prices, the limits and the way in
+      for (final plan in pricingPlans) {
+        expect(plans, contains('data-plan="${plan.code}"'));
+        expect(plans, contains('<h3>${escaped(plan.name)}</h3>'));
+        expect(plans, contains(escaped(plan.tagline)));
+        for (final cycle in <String>['monthly', 'yearly']) {
+          expect(
+            plans,
+            contains(
+              '<span data-price="${plan.code}.$cycle">'
+              '$priceShownAtCheckout</span>',
+            ),
+          );
+        }
+        for (final feature in planFeatures(
+          scopes: plan.scopes,
+          users: plan.users,
+        )) {
+          expect(plans, contains('</svg>${escaped(feature)}</li>'));
+        }
+      }
+      expect(popularPlanBadge.allMatches(plans), hasLength(1));
+      expect(
+        'href="#waiting-list">$joinWaitingListLabel</a>'.allMatches(plans),
+        hasLength(pricingPlans.length),
+      );
+      expect(
+        'd="${checkCircleIcon.path}"'.allMatches(plans),
+        hasLength(pricingPlans.length * 3),
+      );
+    });
+
+    test('GivenTheYear_WhenBuilt_ThenTheFooterGivesIt', () {
+      // When — the year the image is built in, given here
+      final page = build(year: 2040)['home.html']!;
+
+      // Then
+      expect(page, contains('© 2040 Heimdall'));
+    });
+
+    test('GivenABrowserWithoutHas_WhenStyled_ThenMonthlyPricesStillShow', () {
+      // Given — a browser drops a whole selector list when it does not know
+      // one of its selectors, so :has() must stand in rules of its own
+      final page = build()['home.html']!;
+      final css = RegExp('<style>([\\s\\S]*?)</style>')
+          .firstMatch(page)!
+          .group(1)!;
+      final rules = RegExp(r'([^{}]+)\{([^{}]*)\}')
+          .allMatches(css)
+          .map((rule) => (selectors: rule.group(1)!, body: rule.group(2)!))
+          .toList();
+
+      // Then — the monthly prices are shown by a rule without :has()
+      final monthly = rules.where(
+        (rule) => rule.selectors
+            .split(',')
+            .any(
+              (selector) =>
+                  selector.trim() == '.plan-price[data-cycle=monthly]',
+            ),
+      );
+      expect(monthly, isNotEmpty);
+      for (final rule in monthly) {
+        expect(rule.selectors, isNot(contains(':has(')));
+        expect(rule.body, contains('display:block'));
+      }
+      // and every :has() selector stands only with others like it
+      for (final rule in rules.where(
+        (rule) => rule.selectors.contains(':has('),
+      )) {
+        for (final selector in rule.selectors.split(',')) {
+          expect(selector, contains(':has('), reason: rule.selectors);
+        }
+      }
+      // and the toggle shows only where it can work
+      expect(css, contains('.cycle{display:none}'));
+      expect(css, contains('@supports selector(:has(*)){.cycle{display:grid'));
+    });
+
+    test('GivenThePlans_WhenBuilt_ThenMonthlyAndYearlyCanBeChosen', () {
+      // When
+      final plans = section(main(build()['home.html']!), 'plans');
+
+      // Then — one group, named by the plans' heading
+      expect(
+        plans,
+        contains(
+          '<div class="cycle" role="radiogroup" '
+          'aria-labelledby="plans-heading">',
+        ),
+      );
+
+      // Then — two radio buttons, monthly first and chosen, with no script
+      expect(
+        plans,
+        contains(
+          '<input type="radio" name="cycle" id="cycle-monthly" checked>'
+          '<label for="cycle-monthly">$monthlyPricesLabel</label>',
+        ),
+      );
+      expect(
+        plans,
+        contains(
+          '<input type="radio" name="cycle" id="cycle-yearly">'
+          '<label for="cycle-yearly">${escaped(yearlyPricesLabel)}</label>',
+        ),
+      );
+    });
+
+    test('GivenTheLargestPlan_WhenBuilt_ThenLargerNeedsHaveAContact', () {
+      // When
+      final plans = section(main(build()['home.html']!), 'plans');
+
+      // Then
+      expect(
+        plans,
+        contains(
+          '${largerNeedsQuestion(scopes: 20, users: 50000)} '
+          '<a href="mailto:$contactEmail?subject=Heimdall%20plans">'
+          '$contactUsLabel</a>',
+        ),
+      );
+    });
+
+    test(
+      'GivenTheHomePage_WhenBuilt_ThenItLoadsThePricesLikeThePricingPage',
+      () {
+        // When
+        final page = build(
+          apiBaseUrl: 'https://api.example.com/heimdall/',
+        )['home.html']!;
+
+        // Then — the pricing page's script, after the session script
+        expect(
+          page,
+          contains(
+            '<script src="/$homeScriptPath"></script>\n'
+            '<script src="/$pricingScriptPath" defer></script>',
+          ),
+        );
+        expect(
+          page,
+          contains('data-api-base-url="https://api.example.com/heimdall"'),
+        );
+      },
+    );
+
+    test('GivenTheWaitingList_WhenBuilt_ThenItOpensTheAppsFormElsewhere', () {
+      // When
+      final page = main(build()['home.html']!);
+      final waitingList = section(page, 'waiting-list');
+
+      // Then — the notice and a link to the form; no form of its own
+      expect(
+        waitingList,
+        contains('<h2 id="waiting-list-heading">$waitingListHeading</h2>'),
+      );
+      expect(waitingList, contains(escaped(inviteOnlyNotice)));
+      expect(
+        waitingList,
+        contains(
+          '<a class="button filled" href="/welcome">$joinWaitingListLabel</a>',
+        ),
+      );
+      expect(page, isNot(contains('<form')));
+      expect(page, isNot(contains('type="email"')));
+    });
+
+    test('GivenTheHomePage_WhenBuilt_ThenItIsAccessible', () {
+      // When
+      final page = build()['home.html']!;
+
+      // Then — a skip link, the landmarks, one h1, pictures hidden from
+      // screen readers, a visible focus, and no motion for those who ask
+      expect(page, contains('<a class="skip" href="#content">'));
+      for (final landmark in <String>['<header', '<main', '<footer', '<nav']) {
+        expect(page, contains(landmark));
+      }
+      expect('<h1'.allMatches(page), hasLength(1));
+      final svgs = RegExp('<svg[^>]*>').allMatches(page).toList();
+      expect(svgs, isNotEmpty);
+      for (final svg in svgs) {
+        expect(svg.group(0), contains('aria-hidden="true"'));
+        expect(svg.group(0), contains('focusable="false"'));
+      }
+      expect(page, contains(':focus-visible'));
+      expect(page, contains('prefers-reduced-motion'));
+    });
+
+    test('GivenTheMark_WhenBuilt_ThenItIsTheFavicons', () {
+      // Given — the shield and keyhole of web/favicon.svg
+      final favicon = File('web/favicon.svg').readAsStringSync();
+      final shapes = RegExp(' (d|cx|cy|r|rx)="([^"]+)"')
+          .allMatches(favicon)
+          .map((match) => match.group(0)!)
+          .toList();
+
+      // When
+      final page = build()['home.html']!;
+
+      // Then
+      expect(shapes, hasLength(6));
+      for (final shape in shapes) {
+        expect(page, contains(shape));
+      }
     });
 
     test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndPaddle', () {
@@ -536,12 +988,13 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       final page = main(build()['home.html']!);
 
       // Then — sign-in in the app, the waiting list's form, the docs
-      expect(page, contains('<a class="button" href="/login">Sign in</a>'));
-      expect(page, contains('<a href="/welcome">$joinWaitingListLabel</a>'));
-      expect(
-        page,
-        contains('<a href="$documentationAddress">$readDocumentationLabel</a>'),
-      );
+      final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
+          .firstMatch(build()['home.html']!)!
+          .group(1)!;
+      expect(header, contains('href="/login">$signInLabel</a>'));
+      expect(page, contains('href="/welcome">$joinWaitingListLabel</a>'));
+      expect(page, contains('href="$documentationAddress">'));
+      expect(page, contains('$readDocumentationLabel</a>'));
     });
 
     test('GivenTheHomePage_WhenBuilt_ThenEveryLinkIsAllowed', () {
@@ -580,7 +1033,9 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       )['home.html']!;
 
       // Then
-      expect(page, contains('<strong>A &amp; B</strong>'));
+      expect(page, contains('<h3>A &amp; B</h3>'));
+      expect(page, contains('data-plan="a&quot;b"'));
+      expect(page, contains('data-price="a&quot;b.monthly"'));
       expect(page, contains('&lt;i&gt;new&lt;/i&gt;'));
       expect(page, isNot(contains('<i>new')));
     });
@@ -591,7 +1046,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
 
       // Then — without defer, so a signed-in tab moves on before it paints
       expect(page, contains('<script src="/$homeScriptPath"></script>'));
-      expect(page, isNot(contains('data-api-base-url')));
     });
 
     test(
