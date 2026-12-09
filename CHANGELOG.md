@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-09
+
 ### Added
 
 - `/` is a plain HTML home page of its own in the web image, so the payment provider's domain review, search
@@ -805,7 +807,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...HEAD
+[4.3.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v3.2.0...v4.0.0
