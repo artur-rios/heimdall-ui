@@ -98,7 +98,9 @@ RUN api_origin="$(printf '%s' "$HEIMDALL_API_BASE_URL" \
 # --no-web-resources-cdn bundles CanvasKit and Roboto into build/web. Text that
 # Roboto has no glyphs for (emoji, CJK, Arabic...) still makes the engine fetch
 # Noto fallback fonts from fonts.gstatic.com, which the Content-Security-Policy
-# in docker/nginx.conf allows.
+# in docker/nginx.conf allows. The static pages load that Roboto from
+# assets/fonts/fallback/ (tool/src/static_pages.dart, bundledRobotoPath), so
+# the build fails if a Flutter release puts it anywhere else.
 RUN test -n "$HEIMDALL_API_BASE_URL" \
       || { echo "HEIMDALL_API_BASE_URL build argument is required" >&2; exit 1; } \
  && flutter build web --release --no-web-resources-cdn \
@@ -108,6 +110,8 @@ RUN test -n "$HEIMDALL_API_BASE_URL" \
       --dart-define=HEIMDALL_BILLING_PROVIDER=${HEIMDALL_BILLING_PROVIDER} \
       --dart-define=HEIMDALL_PADDLE_CLIENT_TOKEN=${HEIMDALL_PADDLE_CLIENT_TOKEN} \
       --dart-define=HEIMDALL_PADDLE_ENVIRONMENT=${HEIMDALL_PADDLE_ENVIRONMENT} \
+ && { test -f "build/web/assets/fonts/fallback/Roboto-Regular.ttf" \
+      || { echo "the bundled Roboto the static pages load is missing" >&2; exit 1; }; } \
  && dart run tool/build_static_pages.dart build/web "$HEIMDALL_API_BASE_URL"
 
 # ---------------------------------------------------------------------------

@@ -50,12 +50,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
   Map<String, String> build({
     String apiBaseUrl = 'https://api.example.com',
     List<PricingPlan> plans = pricingPlans,
+    int year = 2031,
   }) => buildStaticPages(
     termsOfService: terms,
     refundPolicy: refunds,
     privacyNotice: privacy,
     apiBaseUrl: apiBaseUrl,
     plans: plans,
+    year: year,
   );
 
   const titles = <String, String>{
@@ -201,7 +203,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             }
           }
           expect(footer, contains(escaped(productLine)));
-          expect(footer, contains('© ${DateTime.now().year} Heimdall'));
+          expect(footer, contains('© 2031 Heimdall'));
         },
       );
 
@@ -269,12 +271,12 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       // bundledRobotoPath only when it is told not to use the CDN
       final dockerfile = File('Dockerfile').readAsStringSync();
 
-      // Then
+      // Then — and the build fails if a Flutter release moves it
       expect(
         dockerfile,
         contains('flutter build web --release --no-web-resources-cdn'),
       );
-      expect(bundledRobotoPath, 'assets/fonts/fallback/Roboto-Regular.ttf');
+      expect(dockerfile, contains('test -f "build/web/$bundledRobotoPath"'));
     });
 
     test('GivenTheToolsImports_WhenRead_ThenTheImageBuildContextHasThem', () {
@@ -774,9 +776,65 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       );
     });
 
+    test('GivenTheYear_WhenBuilt_ThenTheFooterGivesIt', () {
+      // When — the year the image is built in, given here
+      final page = build(year: 2040)['home.html']!;
+
+      // Then
+      expect(page, contains('© 2040 Heimdall'));
+    });
+
+    test('GivenABrowserWithoutHas_WhenStyled_ThenMonthlyPricesStillShow', () {
+      // Given — a browser drops a whole selector list when it does not know
+      // one of its selectors, so :has() must stand in rules of its own
+      final page = build()['home.html']!;
+      final css = RegExp('<style>([\\s\\S]*?)</style>')
+          .firstMatch(page)!
+          .group(1)!;
+      final rules = RegExp(r'([^{}]+)\{([^{}]*)\}')
+          .allMatches(css)
+          .map((rule) => (selectors: rule.group(1)!, body: rule.group(2)!))
+          .toList();
+
+      // Then — the monthly prices are shown by a rule without :has()
+      final monthly = rules.where(
+        (rule) => rule.selectors
+            .split(',')
+            .any(
+              (selector) =>
+                  selector.trim() == '.plan-price[data-cycle=monthly]',
+            ),
+      );
+      expect(monthly, isNotEmpty);
+      for (final rule in monthly) {
+        expect(rule.selectors, isNot(contains(':has(')));
+        expect(rule.body, contains('display:block'));
+      }
+      // and every :has() selector stands only with others like it
+      for (final rule in rules.where(
+        (rule) => rule.selectors.contains(':has('),
+      )) {
+        for (final selector in rule.selectors.split(',')) {
+          expect(selector, contains(':has('), reason: rule.selectors);
+        }
+      }
+      // and the toggle shows only where it can work
+      expect(css, contains('.cycle{display:none}'));
+      expect(css, contains('@supports selector(:has(*)){.cycle{display:grid'));
+    });
+
     test('GivenThePlans_WhenBuilt_ThenMonthlyAndYearlyCanBeChosen', () {
       // When
       final plans = section(main(build()['home.html']!), 'plans');
+
+      // Then — one group, named by the plans' heading
+      expect(
+        plans,
+        contains(
+          '<div class="cycle" role="radiogroup" '
+          'aria-labelledby="plans-heading">',
+        ),
+      );
 
       // Then — two radio buttons, monthly first and chosen, with no script
       expect(

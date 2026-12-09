@@ -120,6 +120,10 @@ const _Page _refunds = (
 /// `GET /api/plans` on [apiBaseUrl], and until then, or if that fails, each
 /// price reads [priceShownAtCheckout].
 ///
+/// Every page's footer gives [year], the year the pages are built in by
+/// default: the image is built for each release, so the year is that of the
+/// release.
+///
 /// Throws an [ArgumentError] when [apiBaseUrl] is not an absolute http(s) URL
 /// with a host and no query or fragment, and a [FormatException] when a text
 /// holds raw HTML or a link that is not http(s), `mailto:` or relative.
@@ -132,13 +136,16 @@ Map<String, String> buildStaticPages({
   required String privacyNotice,
   required String apiBaseUrl,
   List<PricingPlan> plans = pricingPlans,
+  int? year,
 }) {
   final api = _apiBase(apiBaseUrl);
+  final copyrightYear = year ?? DateTime.now().year;
 
   return <String, String>{
     _home.file: _render(
       _home,
       _homeBody(plans),
+      year: copyrightYear,
       api: api,
       documentTitle: 'Heimdall — ${_withoutFullStop(productLine)}',
       script:
@@ -150,11 +157,16 @@ Map<String, String> buildStaticPages({
     _pricing.file: _render(
       _pricing,
       _pricingBody(plans),
+      year: copyrightYear,
       api: api,
       script: '\n<script src="/$pricingScriptPath" defer></script>',
     ),
-    _legal.file: _render(_legal, _legalBody()),
-    _terms.file: _render(_terms, _markdown(_terms, termsOfService)),
+    _legal.file: _render(_legal, _legalBody(), year: copyrightYear),
+    _terms.file: _render(
+      _terms,
+      _markdown(_terms, termsOfService),
+      year: copyrightYear,
+    ),
     _privacy.file: _render(
       _privacy,
       _markdown(
@@ -162,8 +174,13 @@ Map<String, String> buildStaticPages({
         privacyNoticeBody(privacyNotice),
         resolveLink: (href) => resolvePrivacyNoticeLink(href).toString(),
       ),
+      year: copyrightYear,
     ),
-    _refunds.file: _render(_refunds, _markdown(_refunds, refundPolicy)),
+    _refunds.file: _render(
+      _refunds,
+      _markdown(_refunds, refundPolicy),
+      year: copyrightYear,
+    ),
   };
 }
 
@@ -397,7 +414,7 @@ $steps
 <section id="plans" class="band" aria-labelledby="plans-heading">
 <div class="wrap">
 ${_sectionHeading('plans', plansHeading, pricingSummary)}
-<div class="cycle"><input type="radio" name="cycle" id="cycle-monthly" checked><label for="cycle-monthly">${text(monthlyPricesLabel)}</label><input type="radio" name="cycle" id="cycle-yearly"><label for="cycle-yearly">${text(yearlyPricesLabel)}</label></div>
+<div class="cycle" role="radiogroup" aria-labelledby="plans-heading"><input type="radio" name="cycle" id="cycle-monthly" checked><label for="cycle-monthly">${text(monthlyPricesLabel)}</label><input type="radio" name="cycle" id="cycle-yearly"><label for="cycle-yearly">${text(yearlyPricesLabel)}</label></div>
 <ul class="plan-cards">
 $cards
 </ul>
@@ -534,11 +551,12 @@ $features
 /// screen's (`WelcomeTopBar` and `WelcomeFooter`), with the static pages in
 /// place of the app's screens. [documentTitle] replaces the `<title>` of
 /// `<page title> — Heimdall`; [script] is the page's script elements, if it
-/// has any, [style] adds to the shared stylesheet, and [mainClass] names the
-/// page's `<main>`.
+/// has any, [style] adds to the shared stylesheet, [mainClass] names the
+/// page's `<main>`, and [year] is the footer's.
 String _render(
   _Page page,
   String body, {
+  required int year,
   String? api,
   String? documentTitle,
   String script = '',
@@ -620,7 +638,7 @@ $body
 $columns
 </div>
 <hr>
-<p class="footer-small">© ${DateTime.now().year} Heimdall</p>
+<p class="footer-small">© $year Heimdall</p>
 <p class="footer-small">Heimdall is offered by Artur Rios. Paddle.com is the merchant of record for every order.</p>
 </div>
 </footer>
@@ -635,11 +653,12 @@ $columns
 /// light and dark, which the browser picks as the app follows the system.
 /// The text is the Roboto the app draws in, from [bundledRobotoPath]: one
 /// regular face, which the browser makes bold as the app's engine does; the
-/// system's Roboto or sans-serif where the build has none. The top bar and the footer are the welcome screen's
-/// (`welcome_sections.dart`), at its widths (`welcome_layout.dart`): compact
-/// below 600 pixels, medium below 960, expanded from there, and at most
-/// 1120 pixels of content. With a mouse, controls are 8 pixels shorter, as
-/// the app's `VisualDensity.adaptivePlatformDensity` makes them on a desktop.
+/// system's Roboto or sans-serif where the build has none. The top bar and
+/// the footer are the welcome screen's (`welcome_sections.dart`), at its
+/// widths (`welcome_layout.dart`): compact below 600 pixels, medium below
+/// 960, expanded from there, and at most 1120 pixels of content. With a
+/// mouse, controls are 8 pixels shorter, as the app's
+/// `VisualDensity.adaptivePlatformDensity` makes them on a desktop.
 const String _style =
     '''
 :root{color-scheme:light dark;--primary:#38608f;--on-primary:#fff;--primary-container:#d2e4ff;--on-primary-container:#1c4875;--surface:#f8f9ff;--surface-low:#f2f3fa;--on-surface:#191c20;--on-surface-variant:#43474e;--outline:#73777f;--outline-variant:#c3c6cf;--secondary-container:#d7e3f8;--on-secondary-container:#3c4858;--glow:rgba(56,96,143,.14);--hero:#38608f;--hero-deep:#233c59;--hero-fg:#fff;--hero-fg-88:rgba(255,255,255,.88);--hero-fg-28:rgba(255,255,255,.28);--hero-fg-14:rgba(255,255,255,.14);--hero-fg-12:rgba(255,255,255,.12);--hero-fg-08:rgba(255,255,255,.08);--hero-fg-05:rgba(255,255,255,.05);--footer:#2e3035;--footer-fg:#eff0f7;--footer-muted:rgba(239,240,247,.7);--footer-line:rgba(239,240,247,.15);--footer-accent:#a2c9fe;--fg:var(--on-surface);--muted:var(--on-surface-variant);--bg:var(--surface);--card:var(--surface-low);--line:var(--outline-variant);--accent:var(--primary)}
@@ -708,8 +727,9 @@ blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid var(--line);c
 /// (`welcome_sections.dart` and `welcome_pricing.dart`), with its sizes and
 /// type scale (Material 3's, in pixels) at its three widths. Only the home
 /// page carries it, so the other pages stay as they are. The yearly prices
-/// show when their radio button is chosen (`:has`); a browser without it
-/// shows the monthly ones.
+/// show when their radio button is chosen (`:has`), in rules of their own:
+/// a browser drops a whole selector list for one selector it does not know.
+/// A browser without `:has` shows the monthly prices and no toggle.
 const String _homeStyle = '''
 .hero{padding:112px 32px;background:linear-gradient(to bottom right,var(--hero),var(--hero-deep));color:var(--hero-fg)}
 .hero :focus-visible{outline-color:var(--hero-fg)}
@@ -740,7 +760,8 @@ const String _homeStyle = '''
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;text-align:center}
 .step-number{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--primary);color:var(--on-primary);font-size:22px;line-height:28px;font-weight:800}
 #plans .section-heading{margin-bottom:32px}
-.cycle{display:grid;grid-template-columns:1fr 1fr;width:max-content;max-width:100%;margin:0 auto 40px}
+.cycle{display:none}
+@supports selector(:has(*)){.cycle{display:grid;grid-template-columns:1fr 1fr;width:max-content;max-width:100%;margin:0 auto 40px}}
 .cycle input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
 .cycle label{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border:1px solid var(--outline);font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;text-align:center;color:var(--on-surface);cursor:pointer}
 .cycle label:first-of-type{border-radius:20px 0 0 20px}
@@ -755,9 +776,12 @@ const String _homeStyle = '''
 .plan-badge{padding:4px 10px;border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.5px}
 .plan-tagline{margin:8px 0 0;font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--on-surface-variant)}
 .plan-price{display:none;margin:24px 0 0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px;color:var(--on-surface-variant)}
-.plan-price[data-cycle=monthly],#plans:has(#cycle-yearly:checked) .plan-price[data-cycle=yearly]{display:block}
+.plan-price[data-cycle=monthly]{display:block}
+#plans:has(#cycle-yearly:checked) .plan-price[data-cycle=yearly]{display:block}
 #plans:has(#cycle-yearly:checked) .plan-price[data-cycle=monthly]{display:none}
+.plan-price [data-price]{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:6px}
 .plan-price .amount{font-size:45px;line-height:1;font-weight:800;color:var(--on-surface)}
+.plan-price .per{padding-bottom:4px}
 .plan-card hr{width:100%;margin:24px 0;border:0;border-top:1px solid var(--outline-variant)}
 .plan-features{margin-bottom:16px}
 .plan-features li{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;font-size:16px;line-height:24px;letter-spacing:.5px}
