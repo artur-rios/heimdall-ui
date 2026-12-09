@@ -15,13 +15,14 @@ import 'src/static_pages.dart';
 ///
 /// The defaults are `build/web` and `http://localhost:8080`, the app's own
 /// default. Pass the `HEIMDALL_API_BASE_URL` the app was built with: the
-/// pricing page's script reads the prices from that API.
+/// pages' scripts read the prices from that API, and the home page's sends
+/// the waiting list's form to it.
 ///
 /// The legal pages are generated from the Markdown the app bundles, the
 /// pricing page from `lib/features/welcome/domain/plans.dart`, and the home
-/// page from that and `lib/features/welcome/domain/product.dart`, the welcome
-/// screen's words, so nothing here is a copy that could drift: change those,
-/// and the next build carries it.
+/// page from that and `lib/features/welcome/domain/product.dart`, the
+/// product's words, so nothing here is a copy that could drift: change
+/// those, and the next build carries it.
 /// The pages are written to `<directory>/static-pages/`, which is emptied
 /// first.
 void main(List<String> arguments) {
@@ -79,6 +80,8 @@ void main(List<String> arguments) {
 
   File('tool/$pricingScriptSource').copySync('$directory/$pricingScriptPath');
   File('tool/$homeScriptSource').copySync('$directory/$homeScriptPath');
+  File('tool/$waitingListScriptSource')
+      .copySync('$directory/$waitingListScriptPath');
 
   stdout.writeln(
     'wrote ${pages.length} pages and their scripts to ${target.path}',

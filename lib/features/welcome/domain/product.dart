@@ -1,9 +1,9 @@
-/// What Heimdall is and does, in the public page's words (UI-45).
+/// What Heimdall is and does, in the public home page's words (UI-45).
 ///
-/// The welcome screen shows these, and `tool/build_static_pages.dart` writes
-/// the web image's static home page at `/` from them, so the two say the same
-/// thing. Like `plans.dart`, this file stays free of Flutter imports: the tool
-/// runs without Flutter.
+/// `tool/build_static_pages.dart` writes the web image's static home page at
+/// `/` from these, and the app's About screen links [documentationAddress].
+/// Like `plans.dart`, this file stays free of Flutter imports: the tool runs
+/// without Flutter.
 library;
 
 /// A feature or a step: its title and a sentence or two.
@@ -118,12 +118,8 @@ const String plansHeading = 'Simple plans';
 /// The heading of the waiting list's card.
 const String waitingListHeading = 'Get your invitation';
 
-/// The labels of the welcome screen's links: its top bar's and its footer's.
-///
-/// The screen's widgets spell these out themselves; the static home page
-/// takes them from here, and a test of the screen
-/// (`test/features/welcome/presentation/welcome_screen_test.dart`) holds the
-/// two to the same words.
+/// The labels of the static pages' links: their top bar's and their
+/// footer's.
 const String plansLinkLabel = 'Plans';
 
 const String documentationLinkLabel = 'Documentation';

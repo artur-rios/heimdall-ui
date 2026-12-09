@@ -236,11 +236,12 @@ carries the web bundle, the Linux bundle and the Android package from Jenkins, a
 version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged:alpine` serves it as a
 non-root user on port **8080**, with a deep-link fallback to `index.html` and a `/healthz` probe.
 `/` (the home page), `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own,
-written from the welcome screen's words, the bundled legal texts and the plans at build time (see CONTRIBUTING.md),
-so they read without JavaScript; the pricing page fetches its prices from the API. The home page is the welcome
-screen in HTML, in its design: it says what Heimdall is, who sells it and how to reach them, and links **Sign in**
-(`/login`); a tab that holds the app's session is sent on to `/login`, and so home, and the installed web app
-starts at `/login`.
+written from the product's words, the bundled legal texts and the plans at build time (see CONTRIBUTING.md), so
+they read without JavaScript; the pricing page fetches its prices from the API. The home page is Heimdall's public
+page, in the app's design: it says what Heimdall is and does, shows the plans, takes the waiting list's form, which
+its script sends to the API, says who sells Heimdall and how to reach them, and links **Sign in** (`/login`). A tab
+that holds the app's session is sent on to `/login`, and so home, and the installed web app starts at `/login`.
+The app has no public page of its own: `/welcome`, where it was, redirects to `/`.
 The server configuration is [`docker/nginx.conf`](docker/nginx.conf). It expects TLS to be
 terminated in front of it. It sends an enforced Content-Security-Policy whose `connect-src` names the
 API's origin, taken from `HEIMDALL_API_BASE_URL` at build time, and asks for no Referer from the

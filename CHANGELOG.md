@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-09
+
+### Changed
+
+- The waiting list's form is on the home page at `/`: **Email**, the line about the privacy notice and **Join the
+  waiting list**, in the waiting list's card, sent to the API by the page's own script. It answers as the app's form
+  did (the API's message, a refused address kept in the field), and also says how long to wait when the API is
+  asked too often. Without JavaScript the form stays hidden, and a note says to turn it on or to write to the
+  contact address.
+- The sign-in page's **Plans and waiting list** and the waiting-list link pages' **About Heimdall and its plans**
+  open the home page. The installed apps, which have no site beside them, no longer show the link pages' one.
+- A signed-out visitor the app itself takes to `/` is asked to sign in, on the web as in the installed apps.
+
+### Removed
+
+- The app's welcome screen at `/welcome`: the home page has its bands and now its form. `/welcome` redirects to `/`
+  (301), so links and bookmarks to it still land on Heimdall's public page.
+
 ## [4.3.1] - 2026-12-09
 
 ### Changed
@@ -820,7 +838,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.1.0...v4.2.0

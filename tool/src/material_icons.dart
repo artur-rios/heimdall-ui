@@ -1,5 +1,5 @@
 /// The Material icons the static home page draws, as SVG paths, so the page
-/// shows the welcome screen's icons without loading an icon font.
+/// shows the app's icons without loading an icon font.
 ///
 /// Each path is the outline of the icon's glyph in the `MaterialIcons` font
 /// that Flutter bundles (`bin/cache/artifacts/material_fonts/
@@ -9,8 +9,8 @@
 /// (https://github.com/google/material-design-icons/blob/master/LICENSE).
 ///
 /// [MaterialIcon.codePoint] is the glyph's code point, as `Icons` names it; a
-/// test (`test/tool/static_pages_test.dart`) holds each one to the icon the
-/// welcome screen shows. To add one, read the glyph's outline from the font
+/// test (`test/tool/static_pages_test.dart`) holds each one to the Flutter
+/// `Icons` constant of its name. To add one, read the glyph's outline from the font
 /// at its code point, for instance with fontTools' `SVGPathPen`, through a
 /// transform of (24 / 512, 0, 0, -24 / 512, 0, 24).
 library;
@@ -153,8 +153,8 @@ const MaterialIcon checkCircleIcon = (
       '8.02 9.98 17.02Z',
 );
 
-/// The icons of the welcome screen's feature tiles (`WelcomeFeatures.icons`),
-/// in the same order as `productFeatures`.
+/// The icons of the home page's feature tiles, in the same order as
+/// `productFeatures`.
 const List<MaterialIcon> featureIcons = <MaterialIcon>[
   loginIcon,
   appsIcon,

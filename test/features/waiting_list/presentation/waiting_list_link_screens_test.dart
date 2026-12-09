@@ -6,8 +6,10 @@ import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
 import 'package:heimdall_ui/features/waiting_list/presentation/waiting_list_confirm_screen.dart';
 import 'package:heimdall_ui/features/waiting_list/presentation/waiting_list_leave_screen.dart';
+import 'package:heimdall_ui/shared/navigation/public_home.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
 import '../../../support/pump_app.dart';
 
@@ -20,12 +22,34 @@ void main() {
   const invalid = "This link isn't valid.";
 
   late _MockWaitingListRepository repository;
+  late List<(Uri, LaunchMode, String?)> opened;
 
-  setUp(() => repository = _MockWaitingListRepository());
+  setUp(() {
+    repository = _MockWaitingListRepository();
+    opened = <(Uri, LaunchMode, String?)>[];
+  });
 
-  Future<void> pump(WidgetTester tester, String location) => pumpApp(
+  Future<void> pump(
+    WidgetTester tester,
+    String location, {
+    bool installedApp = false,
+  }) => pumpApp(
     tester,
-    overrides: [waitingListRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      waitingListRepositoryProvider.overrideWithValue(repository),
+      publicHomeProvider.overrideWithValue(
+        installedApp ? null : Uri.parse('https://heimdall.example/'),
+      ),
+      pageOpenerProvider.overrideWithValue((
+        url, {
+        mode = LaunchMode.platformDefault,
+        webOnlyWindowName,
+      }) async {
+        opened.add((url, mode, webOnlyWindowName));
+
+        return true;
+      }),
+    ],
     routerFor: (_) => GoRouter(
       initialLocation: location,
       routes: <RouteBase>[
@@ -39,7 +63,6 @@ void main() {
           builder: (c, s) =>
               WaitingListLeaveScreen(token: s.uri.queryParameters['token']),
         ),
-        GoRoute(path: '/welcome', builder: (c, s) => const Text('welcome')),
       ],
     ),
   );
@@ -96,7 +119,7 @@ void main() {
     });
 
     testWidgets(
-      'GivenARefusal_WhenPressed_ThenTheServersMessageAndALinkToWelcome',
+      'GivenARefusal_WhenPressed_ThenTheServersMessageAndALinkToTheHomePage',
       (tester) async {
         // Given
         when(() => repository.confirm(any()))
@@ -107,11 +130,17 @@ void main() {
         await tester.pumpAndSettle();
 
         // When
-        await tester.tap(find.byKey(WaitingListConfirmScreen.welcomeLinkKey));
+        await tester.tap(find.byKey(WaitingListConfirmScreen.homeLinkKey));
         await tester.pumpAndSettle();
 
-        // Then
-        expect(find.text('welcome'), findsOneWidget);
+        // Then — the public home page, in place of the app
+        expect(opened, <(Uri, LaunchMode, String?)>[
+          (
+            Uri.parse('https://heimdall.example/'),
+            LaunchMode.platformDefault,
+            '_self',
+          ),
+        ]);
       },
     );
 
@@ -130,11 +159,26 @@ void main() {
 
       // Then
       expect(find.text(invalid), findsOneWidget);
-      expect(
-        find.byKey(WaitingListConfirmScreen.welcomeLinkKey),
-        findsOneWidget,
-      );
+      expect(find.byKey(WaitingListConfirmScreen.homeLinkKey), findsOneWidget);
     });
+  });
+
+  testWidgets('GivenAnInstalledApp_WhenRefused_ThenThereIsNoHomePageLink', (
+    tester,
+  ) async {
+    // Given — no site beside it
+    when(() => repository.confirm(any()))
+        .thenAnswer((_) async => refusedInvalid);
+    await pump(tester, '/waiting-list/confirm?token=spent', installedApp: true);
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.tap(find.byKey(WaitingListConfirmScreen.confirmButtonKey));
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.text(invalid), findsOneWidget);
+    expect(find.byKey(WaitingListConfirmScreen.homeLinkKey), findsNothing);
   });
 
   group('leave', () {

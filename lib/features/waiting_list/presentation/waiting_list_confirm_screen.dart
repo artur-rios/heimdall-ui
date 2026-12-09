@@ -16,7 +16,7 @@ import 'waiting_list_link_page.dart';
 class WaitingListConfirmScreen extends ConsumerStatefulWidget {
   const WaitingListConfirmScreen({required this.token, super.key});
 
-  static const Key welcomeLinkKey = Key('waitingListConfirm.welcome');
+  static const Key homeLinkKey = Key('waitingListConfirm.home');
   static const Key confirmButtonKey = Key('waitingListConfirm.confirm');
 
   /// The token from `?token=…`, or `null` when the link carried none.
@@ -58,7 +58,7 @@ class _WaitingListConfirmScreenState
 
     return WaitingListLinkPage(
       title: 'Waiting list',
-      welcomeLinkKey: WaitingListConfirmScreen.welcomeLinkKey,
+      homeLinkKey: WaitingListConfirmScreen.homeLinkKey,
       children: switch ((_hasToken, _answer)) {
         (false, _) => <Widget>[
           Text(invalidWaitingListLink, style: theme.textTheme.titleMedium),

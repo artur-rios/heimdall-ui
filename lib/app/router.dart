@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,7 +51,6 @@ import '../features/scopes/presentation/scope_sign_in_settings_screen.dart';
 import '../features/waiting_list/presentation/waiting_list_confirm_screen.dart';
 import '../features/waiting_list/presentation/waiting_list_leave_screen.dart';
 import '../features/waiting_list/presentation/waiting_list_screen.dart';
-import '../features/welcome/presentation/welcome_screen.dart';
 import '../shared/forms/unsaved_changes.dart';
 import '../shared/widgets/page_title.dart';
 import 'route_access.dart';
@@ -67,8 +65,8 @@ const String notFoundRoute = '/not-found';
 /// The privacy notice is here because Google's consent screen links to it, and
 /// the person reading it there has not signed in yet. The not-found screen is
 /// here because a link to nothing is that whoever follows it. Sign-up is here
-/// because whoever signs up has no account yet. The public page is here
-/// because it is for people who have no account.
+/// because whoever signs up has no account yet. The waiting-list link pages
+/// are here because they are opened from an email by people with no account.
 const Set<String> publicRoutes = <String>{
   notFoundRoute,
   '/login',
@@ -81,7 +79,6 @@ const Set<String> publicRoutes = <String>{
   signUpRoute,
   adminSignUpRoute,
   customerSignUpRoute,
-  welcomeRoute,
   '/waiting-list/confirm',
   '/waiting-list/leave',
   termsRoute,
@@ -89,7 +86,7 @@ const Set<String> publicRoutes = <String>{
   checkoutRoute,
 };
 
-/// The terms of service, public for the public page and the payment provider's review.
+/// The terms of service, public for the home page and the payment provider's review.
 const String termsRoute = '/terms';
 
 /// The payment provider's link lands here, by a full page load in the same
@@ -98,9 +95,6 @@ const String checkoutRoute = '/checkout';
 
 /// The refund policy, public as the terms are.
 const String refundsRoute = '/refunds';
-
-/// UI-45 — what Heimdall is, its plans and the waiting list.
-const String welcomeRoute = '/welcome';
 
 /// UI-43 — where a person invited to a scope creates their account.
 const String signUpRoute = '/sign-up';
@@ -119,11 +113,10 @@ const String restrictedRoute = '/restricted';
 /// pages that are of use to a signed-in person. The privacy notice is the one
 /// that matters most — it says what the rights on that screen are. The
 /// waiting-list pages are opened from an email, in whatever browser holds the
-/// session; the public page and its legal texts are for anyone.
+/// session; the legal texts are for anyone.
 const Set<String> _restrictedSessionPublicRoutes = <String>{
   '/privacy',
   '/about',
-  welcomeRoute,
   termsRoute,
   refundsRoute,
   '/waiting-list/confirm',
@@ -139,10 +132,9 @@ const Set<String> _restrictedSessionPublicRoutes = <String>{
 /// segment such as `..%2F..%2Fpersons%2F<id>`, and a screen handed that would
 /// load, and offer to delete, a record other than the one its link named.
 ///
-/// [web] is whether this is the web build: a signed-out visitor to its root
-/// lands on [welcomeRoute], since whoever opens the site may not have an
-/// account. An installed app keeps sign-in as its start: it is opened by
-/// people who have one.
+/// On the web a full load of `/` is the static home page (UI-45), which the
+/// app never draws: the app reaches `/` only by its own navigation, and a
+/// signed-out caller is sent to sign in from there, as in an installed app.
 ///
 /// Pure on purpose: the whole guard is then testable without a widget tree,
 /// which is where its edge cases actually live.
@@ -150,7 +142,6 @@ String? redirectFor({
   required SessionState session,
   required String location,
   Map<String, String> pathParameters = const <String, String>{},
-  bool web = kIsWeb,
 }) {
   // First, whatever the session: a link to nothing stays one after signing in,
   // and the not-found screen is public, so this cannot loop.
@@ -178,7 +169,6 @@ String? redirectFor({
     // The token is gone and cannot be recovered, so sign-in restarts.
     Unauthenticated() when path == '/login/two-factor' => '/login',
     Unauthenticated() when isPublic => null,
-    Unauthenticated() when web && path == '/' => welcomeRoute,
     Unauthenticated() => '/login?from=${Uri.encodeComponent(location)}',
     // UI-30: a subject-rights-only token is refused everywhere but the rights
     // endpoints, whatever its role, so every other screen would only fail.
@@ -320,10 +310,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
-      GoRoute(
-        path: welcomeRoute,
-        builder: (context, state) => const WelcomeScreen(),
-      ),
       GoRoute(
         path: termsRoute,
         builder: (context, state) => const LegalDocumentScreen.terms(),

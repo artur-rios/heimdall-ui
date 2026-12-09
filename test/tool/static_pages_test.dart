@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
-import 'package:heimdall_ui/features/welcome/presentation/welcome_sections.dart';
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import '../../tool/src/material_icons.dart';
@@ -608,7 +607,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       // When
       final page = main(build()['home.html']!);
 
-      // Then — the welcome screen's own words, from the same constants
+      // Then — the product's own words, from the shared constants
       expect(
         page,
         contains('<h1 id="top-heading">${escaped(productHeadline)}</h1>'),
@@ -693,14 +692,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(tiles[index], contains('<h3>${escaped(feature.title)}</h3>'));
         expect(tiles[index], contains(escaped(feature.body)));
         expect(tiles[index], contains('d="${featureIcons[index].path}"'));
-      }
-    });
-
-    test('GivenTheFeatureIcons_WhenRead_ThenTheyAreTheWelcomePages', () {
-      // Then — the same glyphs, by code point, in the same order
-      expect(featureIcons, hasLength(WelcomeFeatures.icons.length));
-      for (final (index, icon) in WelcomeFeatures.icons.indexed) {
-        expect(featureIcons[index].codePoint, icon.codePoint);
       }
     });
 
@@ -891,12 +882,13 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       },
     );
 
-    test('GivenTheWaitingList_WhenBuilt_ThenItOpensTheAppsFormElsewhere', () {
+    test('GivenTheWaitingList_WhenBuilt_ThenItHasTheForm', () {
       // When
       final page = main(build()['home.html']!);
       final waitingList = section(page, 'waiting-list');
 
-      // Then — the notice and a link to the form; no form of its own
+      // Then — the notice, then the form: hidden until its script shows it,
+      // since it can only be sent by that script
       expect(
         waitingList,
         contains('<h2 id="waiting-list-heading">$waitingListHeading</h2>'),
@@ -905,11 +897,182 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(
         waitingList,
         contains(
-          '<a class="button filled" href="/welcome">$joinWaitingListLabel</a>',
+          '<form id="$waitingListFormId" class="waiting-form" novalidate '
+          'hidden>',
         ),
       );
-      expect(page, isNot(contains('<form')));
-      expect(page, isNot(contains('type="email"')));
+      expect(
+        waitingList,
+        contains('<label for="waiting-list-email">Email</label>'),
+      );
+      expect(
+        waitingList,
+        contains(
+          '<input id="waiting-list-email" name="email" type="email" '
+          'autocomplete="email" required '
+          'aria-describedby="waiting-list-privacy waiting-list-status">',
+        ),
+      );
+      expect(
+        waitingList,
+        contains(
+          '<p id="waiting-list-privacy" class="waiting-privacy">We use your '
+          'address only to invite you, and keep it as the '
+          '<a href="/privacy">privacy notice</a> says.</p>',
+        ),
+      );
+      expect(
+        waitingList,
+        contains(
+          '<button type="submit" class="button filled">'
+          '$joinWaitingListLabel</button>',
+        ),
+      );
+      expect(
+        waitingList,
+        contains(
+          '<p id="waiting-list-status" class="waiting-status" role="status" '
+          'aria-live="polite"></p>',
+        ),
+      );
+    });
+
+    test('GivenAnEmptyStatus_WhenStyled_ThenItStaysForScreenReaders', () {
+      // When
+      final page = build()['home.html']!;
+
+      // Then — a live region taken out of the page while empty is not
+      // reliably announced when its text arrives: it only collapses
+      expect(page, isNot(contains('.waiting-status:empty{display:none}')));
+      expect(page, contains('.waiting-card .waiting-status:empty{margin:0}'));
+    });
+
+    test('GivenTheWaitingListScript_WhenRead_ThenItGivesFocusBack', () {
+      // Given — the field and the button are disabled while sending, which
+      // drops the focus they had
+      final script = File('tool/$waitingListScriptSource').readAsStringSync();
+
+      // Then
+      expect(script, contains('document.activeElement'));
+      expect(script, contains('focused.focus()'));
+    });
+
+    test('GivenNoJavaScript_WhenBuilt_ThenTheWaitingListSaysSo', () {
+      // When
+      final waitingList = section(main(build()['home.html']!), 'waiting-list');
+
+      // Then — what to do instead of a form that cannot be sent
+      expect(
+        waitingList,
+        contains(
+          '<noscript><p class="waiting-note">Turn on JavaScript to join the '
+          'waiting list, or write to '
+          '<a href="mailto:$contactEmail">$contactEmail</a>.</p></noscript>',
+        ),
+      );
+    });
+
+    test('GivenTheHomePage_WhenBuilt_ThenItLoadsTheWaitingListScript', () {
+      // When
+      final pages = build();
+
+      // Then — deferred, so the form exists when it runs; only on the home
+      // page, the one with the form
+      expect(
+        pages['home.html'],
+        contains('<script src="/$waitingListScriptPath" defer></script>'),
+      );
+      for (final MapEntry(key: file, value: page) in pages.entries) {
+        if (file != 'home.html') {
+          expect(page, isNot(contains(waitingListScriptPath)), reason: file);
+        }
+      }
+    });
+
+    test('GivenTheWaitingListScript_WhenRead_ThenItUsesThePagesNames', () {
+      // Given
+      final script = File('tool/$waitingListScriptSource').readAsStringSync();
+
+      // Then — the form, its field and status, the API's root and endpoint
+      expect(script, contains("getElementById('$waitingListFormId')"));
+      expect(script, contains("getElementById('waiting-list-email')"));
+      expect(script, contains("getElementById('waiting-list-status')"));
+      expect(script, contains('dataset.apiBaseUrl'));
+      expect(script, contains("'/api/waiting-list'"));
+      expect(script, contains("method: 'POST'"));
+      expect(script, contains('form.hidden = false'));
+    });
+
+    test('GivenTheWaitingListScript_WhenRead_ThenItWritesOnlyText', () {
+      // Given — what it shows comes from the API
+      final script = File('tool/$waitingListScriptSource').readAsStringSync();
+
+      // Then
+      expect(script, contains('textContent'));
+      expect(script, isNot(contains('innerHTML')));
+      expect(script, isNot(contains('insertAdjacentHTML')));
+      expect(script, isNot(contains('document.write')));
+    });
+
+    test('GivenTheWaitingListScript_WhenRead_ThenItSaysWhatTheAppSaid', () {
+      // Given
+      final script = File('tool/$waitingListScriptSource').readAsStringSync();
+
+      // Then — the app's words for an address it refuses before sending, the
+      // API's for one it accepts, the wait a 429 asks for, and the API being
+      // out of reach
+      expect(script, contains("'Enter a valid email address.'"));
+      expect(
+        script,
+        contains(
+          "'Thanks. If the address is new, a confirmation email is on its "
+          "way.'",
+        ),
+      );
+      expect(script, contains("'Retry-After'"));
+      expect(script, contains("'Too many requests. '"));
+      expect(
+        script,
+        contains(
+          "'Could not reach Heimdall. Check your connection and try again.'",
+        ),
+      );
+    });
+
+    test('GivenTheBuildTool_WhenRead_ThenItCopiesEveryScript', () {
+      // Given
+      final tool = File('tool/build_static_pages.dart')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'\s+'), '')
+          .replaceAll(',)', ')');
+
+      // Then
+      for (final (source, path) in <(String, String)>[
+        ('pricingScriptSource', 'pricingScriptPath'),
+        ('homeScriptSource', 'homeScriptPath'),
+        ('waitingListScriptSource', 'waitingListScriptPath'),
+      ]) {
+        expect(
+          tool,
+          contains(
+            r"File('tool/$"
+            '$source'
+            r"').copySync('$directory/$"
+            '$path'
+            "')",
+          ),
+        );
+      }
+    });
+
+    test('GivenThePages_WhenBuilt_ThenNoneLinksTheRetiredWelcomeScreen', () {
+      // When
+      final pages = build();
+
+      // Then — the app no longer has one
+      for (final MapEntry(key: file, value: page) in pages.entries) {
+        expect(page, isNot(contains('/welcome')), reason: file);
+      }
     });
 
     test('GivenTheHomePage_WhenBuilt_ThenItIsAccessible', () {
@@ -992,7 +1155,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           .firstMatch(build()['home.html']!)!
           .group(1)!;
       expect(header, contains('href="/login">$signInLabel</a>'));
-      expect(page, contains('href="/welcome">$joinWaitingListLabel</a>'));
+      expect(page, contains('href="#waiting-list">$joinWaitingListLabel</a>'));
       expect(page, contains('href="$documentationAddress">'));
       expect(page, contains('$readDocumentationLabel</a>'));
     });
