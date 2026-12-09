@@ -286,6 +286,35 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       });
     }
 
+    test('GivenTheHomePagesSeller_WhenBuilt_ThenTheTermsSayTheSame', () {
+      // Given — what the home page restates from the terms, as plain text
+      String text(String html) => html
+          .replaceAll(RegExp('<[^>]*>'), '')
+          .replaceAll(RegExp(r'\s+'), ' ');
+      final terms = text(asset('assets/legal/terms_of_service.md'));
+      final home = text(pages['home.html']!);
+
+      // Then
+      for (final claim in <String>[
+        'Heimdall is an identity service for applications, offered by '
+            'Artur Rios',
+        'which sells you the subscription, takes the payment, charges any '
+            'sales tax or VAT, and issues the invoice',
+        'Paddle is our merchant of record',
+      ]) {
+        expect(terms, contains(claim), reason: 'the terms: $claim');
+      }
+      for (final claim in <String>[
+        'Heimdall is an identity service for applications, offered by '
+            'Artur Rios',
+        'which sells you the subscription, takes the payment, charges any '
+            'sales tax or VAT, and issues the invoice',
+        'Paddle.com, our merchant of record',
+      ]) {
+        expect(home, contains(claim), reason: 'the home page: $claim');
+      }
+    });
+
     test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndPaddle', () {
       // Then
       expect(pages['terms.html'], contains('offered by Artur Rios'));
@@ -569,6 +598,40 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       // Then — without defer, so a signed-in tab moves on before it paints
       expect(page, contains('<script src="/$homeScriptPath"></script>'));
       expect(page, isNot(contains('data-api-base-url')));
+    });
+
+    test(
+      'GivenThePlatformStore_WhenRead_ThenItsWebSessionEntryIsTheScripts',
+      () {
+        // Given — the options the application's store is really built with
+        final options = const SecureTokenStore.platform().storage.webOptions;
+
+        // Then — the tab's session storage, under `<publicKey>.<key>`
+        expect(options.useSessionStorage, isTrue);
+        expect(
+          SecureTokenStore.webSessionEntry,
+          '${options.publicKey}.heimdall.session.token',
+        );
+      },
+    );
+
+    test('GivenTheLockedWebStoragePlugin_WhenRead_ThenItIsTheOneChecked', () {
+      // Given — the plugin names the session's entry; home.js repeats the
+      // name it gave it in this version
+      final lock = File('pubspec.lock').readAsStringSync();
+      final version = RegExp(
+        r'\n  flutter_secure_storage_web:\n(?:    .*\n)*?    version: "([^"]+)"',
+      ).firstMatch(lock)?.group(1);
+
+      // Then
+      expect(
+        version,
+        '2.1.1',
+        reason:
+            'flutter_secure_storage_web changed: check that it still keeps a '
+            "value in the tab's session storage under `<publicKey>.<key>`, as "
+            'tool/static_pages/home.js expects, then update this version',
+      );
     });
 
     test('GivenTheSessionScript_WhenRead_ThenItReadsTheAppsSessionEntry', () {

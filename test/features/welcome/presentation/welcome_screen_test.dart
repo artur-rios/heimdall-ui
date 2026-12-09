@@ -12,6 +12,7 @@ import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
 import 'package:heimdall_ui/features/welcome/presentation/waiting_list_form.dart';
 import 'package:heimdall_ui/features/welcome/presentation/welcome_screen.dart';
+import 'package:heimdall_ui/features/welcome/presentation/welcome_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -146,6 +147,12 @@ void main() {
       }
       expect(find.text(joinWaitingListLabel), findsWidgets);
       expect(find.text(readDocumentationLabel), findsOneWidget);
+    });
+
+    test('GivenTheFeatures_WhenRead_ThenEachHasItsOwnIcon', () {
+      // Then — the icons are matched to the features by position
+      expect(WelcomeFeatures.icons, hasLength(productFeatures.length));
+      expect(WelcomeFeatures.icons.toSet(), hasLength(productFeatures.length));
     });
 
     test('GivenTheDocumentationAddress_WhenParsed_ThenItIsTheAboutScreens', () {

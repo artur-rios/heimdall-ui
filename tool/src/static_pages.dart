@@ -25,8 +25,11 @@ const String homeScriptSource = 'static_pages/home.js';
 typedef _Page = ({String file, String path, String title, String description});
 
 /// The home page, at `/`: what Heimdall is, its plans in short, who sells
-/// it, and the way in. Not one of the footer's pages; the header's brand and
-/// **Sign in** lead on from every page.
+/// it, and the way in. Not one of the footer's pages: every page's header
+/// links it from the brand, beside **Sign in**.
+///
+/// Its seller section restates the terms of service; a test holds the two to
+/// the same words.
 const _Page _home = (
   file: 'home.html',
   path: '/',
