@@ -60,12 +60,13 @@ The web image serves `/` (the home page), `/pricing`, `/legal`, `/terms`, `/priv
 pages of their own, beside the app, for the payment provider's review and for anyone without JavaScript. They are
 not committed: `tool/build_static_pages.dart` writes them into `build/web/static-pages/` after the web build, from
 the bundled Markdown (`assets/legal/`, `assets/privacy/`), the plans in `lib/features/welcome/domain/plans.dart`
-and the welcome screen's words in `lib/features/welcome/domain/product.dart`, so a change to those reaches them
-with the next build. Change the welcome screen's copy there, not in its widgets: the home page says the same thing.
-The home page also repeats the welcome screen's design (its bands, widths, colours, icons and mark), by hand, in
-`tool/src/static_pages.dart`; change one, and change the other. Its labels (`Plans`, `Get your invitation`, the
-footer's) are constants there too, which a test of the welcome screen holds its widgets to, and its icons are SVG
-copies of the Material glyphs (`tool/src/material_icons.dart`), held to the screen's `Icons` by code point.
+and the product's words in `lib/features/welcome/domain/product.dart`, so a change to those reaches them with the
+next build. The home page's design (its bands, widths, the app's colours, icons and mark) is in
+`tool/src/static_pages.dart`, and its icons are SVG copies of the Material glyphs (`tool/src/material_icons.dart`),
+held to Flutter's `Icons` by code point. It is Heimdall's only public page: the app has none of its own. Its
+waiting-list form is sent by `tool/static_pages/waiting-list.js`, which shows the API's own messages, and its own
+words when the API gives none or cannot be reached. The tests only read that script, so try a change to it in a browser (`docker build`, then the home page's
+form) before merging.
 The Dockerfile and `ci/build-web.sh` run it; to look at them locally:
 
 ```bash

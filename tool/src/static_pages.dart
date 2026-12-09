@@ -23,21 +23,26 @@ const String homeScriptPath = '$staticPagesFolder/home.js';
 /// The home page's script, under `tool/`.
 const String homeScriptSource = 'static_pages/home.js';
 
+/// Where the waiting list's script is served from, under the web root.
+const String waitingListScriptPath = '$staticPagesFolder/waiting-list.js';
+
+/// The waiting list's script, under `tool/`.
+const String waitingListScriptSource = 'static_pages/waiting-list.js';
+
+/// The `id` of the home page's waiting-list form, which its script sends.
+const String waitingListFormId = 'waiting-list-form';
+
 /// Where the web image serves the Roboto the app draws its text in: Flutter
 /// copies it there when the build is told not to use its CDN
 /// (`--no-web-resources-cdn`, as the Dockerfile builds). The pages load it
 /// from there; a build without it leaves them the system's fonts.
 const String bundledRobotoPath = 'assets/fonts/fallback/Roboto-Regular.ttf';
 
-/// Where the app's welcome screen is, with the waiting list's form: the
-/// static home page has no form of its own.
-const String welcomePath = '/welcome';
-
 /// One page: its file, the path it is served at, its title and description.
 typedef _Page = ({String file, String path, String title, String description});
 
-/// The home page, at `/`: the welcome screen's bands (what Heimdall is and
-/// does, how it works, its plans and the waiting list), then who sells it.
+/// The home page, at `/`: what Heimdall is and does, how it works, its plans
+/// and the waiting list's form, then who sells it.
 /// Every page's top bar links it from the brand, and its bands from
 /// **Plans** and **Join the waiting list**.
 ///
@@ -99,19 +104,19 @@ const _Page _refunds = (
 /// build's [staticPagesFolder]: plain HTML that a visitor, a search engine or
 /// the payment provider's review reads without running the Flutter app.
 ///
-/// The home page is the welcome screen in HTML and CSS: its bands, in its
-/// order and design, saying what it says from the same constants
-/// (`product.dart` and [plans]), with the welcome screen's icons
-/// (`material_icons.dart`) and mark drawn as inline SVG. In place of the
-/// waiting list's form, which needs the app, it links the app's at
-/// [welcomePath]. It names the seller and the merchant of record as the terms
-/// do, and gives the legal texts' contact address. Its plans' prices come as
-/// the pricing page's do, from [pricingScriptPath]. Its first script
+/// The home page is Heimdall's public face (UI-45), in the app's design: its
+/// bands say what `product.dart` and [plans] say, with Material icons
+/// (`material_icons.dart`) and the mark drawn as inline SVG. Its waiting-list
+/// form is sent by [waitingListScriptPath] to `POST /api/waiting-list` on
+/// [apiBaseUrl]; without JavaScript the form stays hidden, and a note says
+/// so. It names the seller and the merchant of record as the terms do, and
+/// gives the legal texts' contact address. Its plans' prices come as the
+/// pricing page's do, from [pricingScriptPath]. Its first script
 /// ([homeScriptPath]) sends a tab that holds the app's session to `/login`,
 /// which the app answers by going home: `/` is also the app's home screen's
 /// address, so reloading it lands here.
 ///
-/// Every page shares the welcome screen's top bar and footer.
+/// Every page shares the home page's top bar and footer.
 ///
 /// The legal pages are the Markdown the app bundles ([termsOfService],
 /// [refundPolicy], [privacyNotice]), so they cannot say anything the app's
@@ -150,7 +155,8 @@ Map<String, String> buildStaticPages({
       documentTitle: 'Heimdall — ${_withoutFullStop(productLine)}',
       script:
           '\n<script src="/$homeScriptPath"></script>'
-          '\n<script src="/$pricingScriptPath" defer></script>',
+          '\n<script src="/$pricingScriptPath" defer></script>'
+          '\n<script src="/$waitingListScriptPath" defer></script>',
       style: _homeStyle,
       mainClass: 'home',
     ),
@@ -338,10 +344,10 @@ String _icon(MaterialIcon icon, int size) =>
     'aria-hidden="true" focusable="false"><path d="${icon.path}"/></svg>';
 
 /// Heimdall's mark, [size] pixels square: `web/favicon.svg`'s shield and
-/// keyhole on its rounded square, as `HeimdallMark` draws them. [kind] names
-/// where it stands (`bar`, `hero`, `card` or `footer`); the stylesheet
-/// colours it for that place, as the welcome screen does. Hidden from
-/// assistive technology: the name is always beside it, or it is decoration.
+/// keyhole on its rounded square. [kind] names where it stands (`bar`,
+/// `hero`, `card` or `footer`); the stylesheet colours it for that place.
+/// Hidden from assistive technology: the name is always beside it, or it is
+/// decoration.
 String _mark(String kind, int size) =>
     '<svg class="mark mark-$kind" viewBox="0 0 64 64" width="$size" '
     'height="$size" aria-hidden="true" focusable="false">'
@@ -351,18 +357,16 @@ String _mark(String kind, int size) =>
     '<circle class="mark-hole" cx="32" cy="28" r="6"/>'
     '<path class="mark-hole" d="M28.5 31 H35.5 L37.5 44 H26.5 Z"/></svg>';
 
-/// A band's heading and the line beneath it, centred, as
-/// `WelcomeSectionHeading` sets them; [id] is the band's.
+/// A band's heading and the line beneath it, centred; [id] is the band's.
 String _sectionHeading(String id, String title, String subtitle) =>
     '<div class="section-heading">\n'
     '<h2 id="$id-heading">${_text.convert(title)}</h2>\n'
     '<p>${_text.convert(subtitle)}</p>\n'
     '</div>';
 
-/// The home page: the welcome screen's bands in its order (the hero, the
-/// features, how it works, the plans and the waiting list), then who sells
-/// Heimdall. Each band is a `<section>` named by its heading; the top bar's
-/// and the buttons' links jump to them.
+/// The home page: the hero, the features, how it works, the plans and the
+/// waiting list, then who sells Heimdall. Each band is a `<section>` named by
+/// its heading; the top bar's and the buttons' links jump to them.
 String _homeBody(List<PricingPlan> plans) {
   String text(String value) => _text.convert(value);
 
@@ -427,7 +431,14 @@ $cards
 ${_mark('card', 56)}
 <h2 id="waiting-list-heading">${text(waitingListHeading)}</h2>
 <p>${text(inviteOnlyNotice)}</p>
-<p class="waiting-action">${_link(welcomePath, joinWaitingListLabel, className: 'button filled')}</p>
+<form id="$waitingListFormId" class="waiting-form" novalidate hidden>
+<label for="waiting-list-email">Email</label>
+<input id="waiting-list-email" name="email" type="email" autocomplete="email" required aria-describedby="waiting-list-privacy waiting-list-status">
+<p id="waiting-list-privacy" class="waiting-privacy">We use your address only to invite you, and keep it as the ${_link(_privacy.path, 'privacy notice')} says.</p>
+<button type="submit" class="button filled">${text(joinWaitingListLabel)}</button>
+<p id="waiting-list-status" class="waiting-status" role="status" aria-live="polite"></p>
+</form>
+<noscript><p class="waiting-note">Turn on JavaScript to join the waiting list, or write to ${_link('mailto:$contactEmail', contactEmail)}.</p></noscript>
 </div>
 </div>
 </section>
@@ -445,8 +456,7 @@ ${_link('mailto:$contactEmail', contactEmail)}</p>
 </section>''';
 }
 
-/// A plan's card on the home page, as `welcome_pricing.dart` draws it: its
-/// name (and the popular plan's badge), tagline, monthly and yearly price
+/// A plan's card on the home page: its name (and the popular plan's badge), tagline, monthly and yearly price
 /// (the stylesheet shows the chosen one; [pricingScriptPath] fills them in),
 /// its features, and the way to the waiting list.
 String _homePlanCard(PricingPlan plan) {
@@ -547,9 +557,8 @@ $features
 </section>''';
 }
 
-/// [page] with the top bar and footer every page shares: the welcome
-/// screen's (`WelcomeTopBar` and `WelcomeFooter`), with the static pages in
-/// place of the app's screens. [documentTitle] replaces the `<title>` of
+/// [page] with the top bar and footer every page shares, which link the
+/// static pages, sign-in and the documentation. [documentTitle] replaces the `<title>` of
 /// `<page title> — Heimdall`; [script] is the page's script elements, if it
 /// has any, [style] adds to the shared stylesheet, [mainClass] names the
 /// page's `<main>`, and [year] is the footer's.
@@ -654,15 +663,15 @@ $columns
 /// The text is the Roboto the app draws in, from [bundledRobotoPath]: one
 /// regular face, which the browser makes bold as the app's engine does; the
 /// system's Roboto or sans-serif where the build has none. The top bar and
-/// the footer are the welcome screen's (`welcome_sections.dart`), at its
-/// widths (`welcome_layout.dart`): compact below 600 pixels, medium below
-/// 960, expanded from there, and at most 1120 pixels of content. With a
+/// the footer follow the app's window classes: compact below 600 pixels,
+/// medium below 960, expanded from there, and at most 1120 pixels of
+/// content. With a
 /// mouse, controls are 8 pixels shorter, as the app's
 /// `VisualDensity.adaptivePlatformDensity` makes them on a desktop.
 const String _style =
     '''
-:root{color-scheme:light dark;--primary:#38608f;--on-primary:#fff;--primary-container:#d2e4ff;--on-primary-container:#1c4875;--surface:#f8f9ff;--surface-low:#f2f3fa;--on-surface:#191c20;--on-surface-variant:#43474e;--outline:#73777f;--outline-variant:#c3c6cf;--secondary-container:#d7e3f8;--on-secondary-container:#3c4858;--glow:rgba(56,96,143,.14);--hero:#38608f;--hero-deep:#233c59;--hero-fg:#fff;--hero-fg-88:rgba(255,255,255,.88);--hero-fg-28:rgba(255,255,255,.28);--hero-fg-14:rgba(255,255,255,.14);--hero-fg-12:rgba(255,255,255,.12);--hero-fg-08:rgba(255,255,255,.08);--hero-fg-05:rgba(255,255,255,.05);--footer:#2e3035;--footer-fg:#eff0f7;--footer-muted:rgba(239,240,247,.7);--footer-line:rgba(239,240,247,.15);--footer-accent:#a2c9fe;--fg:var(--on-surface);--muted:var(--on-surface-variant);--bg:var(--surface);--card:var(--surface-low);--line:var(--outline-variant);--accent:var(--primary)}
-@media (prefers-color-scheme:dark){:root{--primary:#a2c9fe;--on-primary:#00325a;--primary-container:#1c4875;--on-primary-container:#d2e4ff;--surface:#111418;--surface-low:#191c20;--on-surface:#e1e2e8;--on-surface-variant:#c3c6cf;--outline:#8d9199;--outline-variant:#43474e;--secondary-container:#3c4858;--on-secondary-container:#d7e3f8;--glow:rgba(162,201,254,.14);--hero:#1c4875;--hero-deep:#0f2840;--hero-fg:#d2e4ff;--hero-fg-88:rgba(210,228,255,.88);--hero-fg-28:rgba(210,228,255,.28);--hero-fg-14:rgba(210,228,255,.14);--hero-fg-12:rgba(210,228,255,.12);--hero-fg-08:rgba(210,228,255,.08);--hero-fg-05:rgba(210,228,255,.05);--footer:#0b0e13;--footer-fg:#e1e2e8;--footer-muted:rgba(225,226,232,.7);--footer-line:rgba(225,226,232,.15);--footer-accent:#a2c9fe}}
+:root{color-scheme:light dark;--primary:#38608f;--on-primary:#fff;--primary-container:#d2e4ff;--on-primary-container:#1c4875;--surface:#f8f9ff;--surface-low:#f2f3fa;--on-surface:#191c20;--on-surface-variant:#43474e;--outline:#73777f;--outline-variant:#c3c6cf;--secondary-container:#d7e3f8;--on-secondary-container:#3c4858;--error:#ba1a1a;--glow:rgba(56,96,143,.14);--hero:#38608f;--hero-deep:#233c59;--hero-fg:#fff;--hero-fg-88:rgba(255,255,255,.88);--hero-fg-28:rgba(255,255,255,.28);--hero-fg-14:rgba(255,255,255,.14);--hero-fg-12:rgba(255,255,255,.12);--hero-fg-08:rgba(255,255,255,.08);--hero-fg-05:rgba(255,255,255,.05);--footer:#2e3035;--footer-fg:#eff0f7;--footer-muted:rgba(239,240,247,.7);--footer-line:rgba(239,240,247,.15);--footer-accent:#a2c9fe;--fg:var(--on-surface);--muted:var(--on-surface-variant);--bg:var(--surface);--card:var(--surface-low);--line:var(--outline-variant);--accent:var(--primary)}
+@media (prefers-color-scheme:dark){:root{--primary:#a2c9fe;--on-primary:#00325a;--primary-container:#1c4875;--on-primary-container:#d2e4ff;--surface:#111418;--surface-low:#191c20;--on-surface:#e1e2e8;--on-surface-variant:#c3c6cf;--outline:#8d9199;--outline-variant:#43474e;--secondary-container:#3c4858;--on-secondary-container:#d7e3f8;--error:#ffb4ab;--glow:rgba(162,201,254,.14);--hero:#1c4875;--hero-deep:#0f2840;--hero-fg:#d2e4ff;--hero-fg-88:rgba(210,228,255,.88);--hero-fg-28:rgba(210,228,255,.28);--hero-fg-14:rgba(210,228,255,.14);--hero-fg-12:rgba(210,228,255,.12);--hero-fg-08:rgba(210,228,255,.08);--hero-fg-05:rgba(210,228,255,.05);--footer:#0b0e13;--footer-fg:#e1e2e8;--footer-muted:rgba(225,226,232,.7);--footer-line:rgba(225,226,232,.15);--footer-accent:#a2c9fe}}
 @font-face{font-family:"Heimdall Roboto";src:url(/$bundledRobotoPath) format("truetype");font-display:swap}
 *{box-sizing:border-box}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -723,13 +732,13 @@ blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid var(--line);c
 @media (max-width:599.98px){.bar,.site-footer{padding-left:20px;padding-right:20px}.not-compact{display:none}}
 @media (pointer:fine){.button{min-height:44px}.button.small{min-height:34px}.text-button{min-height:32px}.site-footer li a{min-height:28px}}''';
 
-/// What the home page adds to [_style]: the welcome screen's bands
-/// (`welcome_sections.dart` and `welcome_pricing.dart`), with its sizes and
-/// type scale (Material 3's, in pixels) at its three widths. Only the home
-/// page carries it, so the other pages stay as they are. The yearly prices
-/// show when their radio button is chosen (`:has`), in rules of their own:
-/// a browser drops a whole selector list for one selector it does not know.
-/// A browser without `:has` shows the monthly prices and no toggle.
+/// What the home page adds to [_style]: its bands, in Material 3's sizes and
+/// type scale (in pixels) at the three widths, and the waiting list's form,
+/// an outlined text field as the app draws one. Only the home page carries
+/// it, so the other pages stay as they are. The yearly prices show when
+/// their radio button is chosen (`:has`), in rules of their own: a browser
+/// drops a whole selector list for one selector it does not know. A browser
+/// without `:has` shows the monthly prices and no toggle.
 const String _homeStyle = '''
 .hero{padding:112px 32px;background:linear-gradient(to bottom right,var(--hero),var(--hero-deep));color:var(--hero-fg)}
 .hero :focus-visible{outline-color:var(--hero-fg)}
@@ -794,12 +803,21 @@ const String _homeStyle = '''
 .waiting-card .mark{margin:0 auto}
 .waiting-card h2{margin:20px 0 0;font-size:28px;line-height:36px;font-weight:700}
 .waiting-card p{margin:12px 0 0;font-size:16px;line-height:1.5;letter-spacing:.5px;color:var(--on-surface-variant)}
-.waiting-card .waiting-action{margin-top:28px}
-.waiting-action .button{width:100%;min-height:48px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
+.waiting-form{margin:28px 0 0;text-align:left}
+.waiting-form label{display:block;margin:0 0 4px;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--on-surface-variant)}
+.waiting-form input{display:block;width:100%;min-height:56px;margin:0;padding:0 16px;border:1px solid var(--outline);border-radius:4px;background:transparent;color:var(--on-surface);font:inherit;font-size:16px;line-height:24px;letter-spacing:.5px}
+.waiting-form input:focus{outline:2px solid transparent;padding:0 15px;border:2px solid var(--primary)}
+.waiting-form input[aria-invalid=true]{padding:0 15px;border:2px solid var(--error)}
+.waiting-card .waiting-privacy{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.4px}
+.waiting-form .button{width:100%;min-height:48px;margin:16px 0 0;border:0;font-family:inherit;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;cursor:pointer}
+.waiting-form .button:disabled{opacity:.6;cursor:default}
+.waiting-card .waiting-status{margin:12px 0 0;font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--on-surface)}
+.waiting-card .waiting-status:empty{margin:0}
+.waiting-card .waiting-status[data-kind=error]{color:var(--error)}
 .band-seller{padding-top:56px;padding-bottom:56px}
 .seller{max-width:720px;text-align:center}
 .seller h2{margin:0;font-size:28px;line-height:36px;font-weight:700}
 .seller p{margin:12px 0 0;font-size:16px;line-height:1.5;letter-spacing:.5px;color:var(--on-surface-variant)}
-@media (pointer:fine){.cycle label,.larger a{min-height:32px}.waiting-action .button{min-height:40px}}
+@media (pointer:fine){.cycle label,.larger a{min-height:32px}.waiting-form input{min-height:48px}.waiting-form .button{min-height:40px}}
 @media (max-width:959.98px){.hero-art{display:none}.tiles{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:599.98px){.hero,.band{padding-left:20px;padding-right:20px}.hero{padding-top:64px;padding-bottom:64px}.band{padding-top:56px;padding-bottom:56px}.hero h1{font-size:36px;letter-spacing:-.5px}.section-heading h2{font-size:28px;line-height:36px}.tiles,.steps,.plan-cards{grid-template-columns:1fr}}''';

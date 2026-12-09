@@ -29,51 +29,23 @@ void main() {
   );
 
   group('UI-45: the public page', () {
-    test('GivenSignedOutOnWeb_WhenOpeningRoot_ThenWelcome', () {
-      // When
+    test('GivenSignedOut_WhenTheAppOpensRoot_ThenLogin', () {
+      // When — on the web a full load of `/` is the static home page, which
+      // the app never draws, so the app reaches `/` only by navigating, on
+      // the web as in an installed app
       final redirect = redirectFor(
         session: const Unauthenticated(),
         location: '/',
-        web: true,
-      );
-
-      // Then
-      expect(redirect, welcomeRoute);
-    });
-
-    test('GivenSignedOutOnDesktop_WhenOpeningRoot_ThenLogin', () {
-      // When — an installed app is opened by people who have an account
-      final redirect = redirectFor(
-        session: const Unauthenticated(),
-        location: '/',
-        web: false,
       );
 
       // Then
       expect(redirect, '/login?from=%2F');
     });
 
-    test('GivenSignedOutOnWeb_WhenOpeningAPrivateRoute_ThenLogin', () {
-      // When — only the root becomes the public page; a deep link still signs in
-      final redirect = redirectFor(
-        session: const Unauthenticated(),
-        location: '/scopes',
-        web: true,
-      );
-
-      // Then
-      expect(redirect, '/login?from=%2Fscopes');
-    });
-
-    test('GivenSignedOut_WhenOpeningWelcome_ThenNoRedirect', () {
-      // When
-      final redirect = redirectFor(
-        session: const Unauthenticated(),
-        location: welcomeRoute,
-      );
-
-      // Then
-      expect(redirect, isNull);
+    test('GivenTheRoutes_WhenRead_ThenTheWelcomeScreenIsGone', () {
+      // Then — the static home page has its bands and its form; nginx sends
+      // the old address there
+      expect(publicRoutes, isNot(contains('/welcome')));
     });
 
     for (final link in <String>[
@@ -94,18 +66,6 @@ void main() {
         },
       );
     }
-
-    test('GivenSignedIn_WhenOpeningWelcome_ThenNoRedirect', () {
-      // When
-      final redirect = redirectFor(
-        session: authenticated,
-        location: welcomeRoute,
-        web: true,
-      );
-
-      // Then
-      expect(redirect, isNull);
-    });
   });
 
   test('GivenUnauthenticated_WhenVisitingLogin_ThenNoRedirect', () {
@@ -501,7 +461,6 @@ void main() {
   // texts it links to are for anyone.
   test('GivenARestrictedSession_WhenVisitingAPublicPage_ThenNoRedirect', () {
     for (final location in <String>[
-      welcomeRoute,
       termsRoute,
       refundsRoute,
       '/waiting-list/confirm?token=abc',

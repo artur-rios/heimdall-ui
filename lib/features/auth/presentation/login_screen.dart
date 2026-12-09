@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../../core/result/result.dart';
 import '../../../core/scope/scope_source.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/navigation/public_home.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../../shared/widgets/page_title.dart';
@@ -312,10 +312,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               child: const Text('About'),
                             ),
                             // UI-45: the web build's visitors may have come
-                            // for the plans; an installed app's have an account.
-                            if (kIsWeb)
+                            // for the plans, which the public home page has;
+                            // an installed app's have an account.
+                            if (ref.watch(publicHomeProvider) != null)
                               TextButton(
-                                onPressed: () => context.go('/welcome'),
+                                onPressed: () => openPublicHome(ref),
                                 child: const Text('Plans and waiting list'),
                               ),
                           ],
