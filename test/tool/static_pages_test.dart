@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
+import 'package:heimdall_ui/features/welcome/domain/product.dart';
 
 import '../../tool/src/static_pages.dart';
 
@@ -53,6 +56,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
   );
 
   const titles = <String, String>{
+    'home.html': 'Heimdall — Identity and sign-in for your apps',
     'pricing.html': 'Pricing — Heimdall',
     'legal.html': 'Terms and policies — Heimdall',
     'terms.html': 'Terms of service — Heimdall',
@@ -61,6 +65,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
   };
 
   const paths = <String, String>{
+    'home.html': '/',
     'pricing.html': '/pricing',
     'legal.html': '/legal',
     'terms.html': '/terms',
@@ -103,22 +108,16 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(page, contains('</html>\n'));
       });
 
-      test(
-        'Given${paths[file]}_WhenBuilt_ThenItsHeaderLinksTheWelcomePage',
-        () {
-          // When
-          final page = build()[file]!;
-          final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
-              .firstMatch(page)!
-              .group(1)!;
+      test('Given${paths[file]}_WhenBuilt_ThenItsHeaderLinksTheHomePage', () {
+        // When
+        final page = build()[file]!;
+        final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
+            .firstMatch(page)!
+            .group(1)!;
 
-          // Then
-          expect(
-            header,
-            contains('<a class="brand" href="/welcome">Heimdall</a>'),
-          );
-        },
-      );
+        // Then
+        expect(header, contains('<a class="brand" href="/">Heimdall</a>'));
+      });
 
       test('Given${paths[file]}_WhenBuilt_ThenItsFooterLinksEveryPage', () {
         // When
@@ -127,8 +126,9 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             .firstMatch(page)!
             .group(1)!;
 
-        // Then — each page once, the page itself marked as the current one
-        for (final path in paths.values) {
+        // Then — each pricing and policy page once, the page itself marked
+        // as the current one; the home page is the header's, not the footer's
+        for (final path in paths.values.where((path) => path != '/')) {
           final current = path == paths[file];
           expect(
             footer,
@@ -280,6 +280,35 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       });
     }
 
+    test('GivenTheHomePagesSeller_WhenBuilt_ThenTheTermsSayTheSame', () {
+      // Given — what the home page restates from the terms, as plain text
+      String text(String html) => html
+          .replaceAll(RegExp('<[^>]*>'), '')
+          .replaceAll(RegExp(r'\s+'), ' ');
+      final terms = text(asset('assets/legal/terms_of_service.md'));
+      final home = text(pages['home.html']!);
+
+      // Then
+      for (final claim in <String>[
+        'Heimdall is an identity service for applications, offered by '
+            'Artur Rios',
+        'which sells you the subscription, takes the payment, charges any '
+            'sales tax or VAT, and issues the invoice',
+        'Paddle is our merchant of record',
+      ]) {
+        expect(terms, contains(claim), reason: 'the terms: $claim');
+      }
+      for (final claim in <String>[
+        'Heimdall is an identity service for applications, offered by '
+            'Artur Rios',
+        'which sells you the subscription, takes the payment, charges any '
+            'sales tax or VAT, and issues the invoice',
+        'Paddle.com, our merchant of record',
+      ]) {
+        expect(home, contains(claim), reason: 'the home page: $claim');
+      }
+    });
+
     test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndPaddle', () {
       // Then
       expect(pages['terms.html'], contains('offered by Artur Rios'));
@@ -420,6 +449,204 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(script, contains('dataset.apiBaseUrl'));
       expect(script, contains("'/api/plans'"));
       expect(script, contains('[data-price="'));
+    });
+  });
+
+  group('the home page', () {
+    String main(String page) =>
+        RegExp('<main[^>]*>([\\s\\S]*?)</main>').firstMatch(page)!.group(1)!;
+
+    String escaped(String text) =>
+        const HtmlEscape(HtmlEscapeMode.element).convert(text);
+
+    test('GivenTheProductCopy_WhenBuilt_ThenThePageSaysWhatHeimdallIs', () {
+      // When
+      final page = main(build()['home.html']!);
+
+      // Then — the welcome screen's own words, from the same constants
+      expect(page, contains('<h1>${escaped(productHeadline)}</h1>'));
+      for (final text in <String>[
+        productSummary,
+        featuresHeading,
+        featuresSummary,
+        for (final feature in productFeatures) ...<String>[
+          feature.title,
+          feature.body,
+        ],
+        howItWorksHeading,
+        howItWorksSummary,
+        for (final step in howItWorksSteps) ...<String>[step.title, step.body],
+        plansHeading,
+        pricingSummary,
+        inviteOnlyNotice,
+      ]) {
+        expect(page, contains(escaped(text)), reason: text);
+      }
+    });
+
+    test('GivenThePlans_WhenBuilt_ThenEachIsListedWithItsLimits', () {
+      // When
+      final page = main(build()['home.html']!);
+
+      // Then — in short, with the way to the prices
+      for (final plan in pricingPlans) {
+        expect(page, contains('<strong>${plan.name}</strong>'));
+        expect(page, contains(escaped(plan.tagline)));
+      }
+      expect(page, contains('1 scope, 1,000 users across your scopes'));
+      expect(page, contains('5 scopes, 10,000 users across your scopes'));
+      expect(page, contains('20 scopes, 50,000 users across your scopes'));
+      expect(page, contains('<a href="/pricing">'));
+    });
+
+    test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndPaddle', () {
+      // When
+      final page = main(build()['home.html']!);
+
+      // Then — as the terms of service name them
+      expect(page, contains('offered by Artur Rios'));
+      expect(page, contains('Paddle.com'));
+      expect(page, contains('merchant of record'));
+      expect(page, contains('<a href="/terms">'));
+      expect(page, contains('<a href="/refunds">'));
+    });
+
+    test('GivenTheContactAddress_WhenBuilt_ThenThePageGivesIt', () {
+      // When
+      final page = main(build()['home.html']!);
+
+      // Then
+      expect(
+        page,
+        contains('<a href="mailto:$contactEmail">$contactEmail</a>'),
+      );
+    });
+
+    test('GivenTheContactAddress_WhenRead_ThenThePrivacyNoticePublishesIt', () {
+      // Given — the address the terms and the refund policy point to
+      final notice = File('assets/privacy/privacy_notice.md')
+          .readAsStringSync();
+
+      // Then
+      expect(notice, contains('<$contactEmail>'));
+    });
+
+    test('GivenTheHomePage_WhenBuilt_ThenItLinksSignInAndTheWaitingList', () {
+      // When
+      final page = main(build()['home.html']!);
+
+      // Then — sign-in in the app, the waiting list's form, the docs
+      expect(page, contains('<a class="button" href="/login">Sign in</a>'));
+      expect(page, contains('<a href="/welcome">$joinWaitingListLabel</a>'));
+      expect(
+        page,
+        contains('<a href="$documentationAddress">$readDocumentationLabel</a>'),
+      );
+    });
+
+    test('GivenTheHomePage_WhenBuilt_ThenEveryLinkIsAllowed', () {
+      // When
+      final page = build()['home.html']!;
+
+      // Then — the rule the legal texts' links are held to
+      final hrefs = RegExp('href="([^"]*)"')
+          .allMatches(page)
+          .map((match) => match.group(1)!);
+      expect(hrefs, isNotEmpty);
+      for (final href in hrefs) {
+        final uri = Uri.parse(href);
+        expect(
+          !uri.hasScheme && !uri.hasAuthority ||
+              uri.isScheme('https') && uri.host.isNotEmpty ||
+              uri.isScheme('mailto'),
+          isTrue,
+          reason: href,
+        );
+      }
+    });
+
+    test('GivenTextWithMarkup_WhenBuilt_ThenItIsEscaped', () {
+      // When
+      final page = build(
+        plans: const <PricingPlan>[
+          PricingPlan(
+            code: 'a"b',
+            name: 'A & B',
+            tagline: '<i>new</i>',
+            scopes: 2,
+            users: 3,
+          ),
+        ],
+      )['home.html']!;
+
+      // Then
+      expect(page, contains('<strong>A &amp; B</strong>'));
+      expect(page, contains('&lt;i&gt;new&lt;/i&gt;'));
+      expect(page, isNot(contains('<i>new')));
+    });
+
+    test('GivenTheHomePage_WhenBuilt_ThenItLoadsTheSessionScriptFirst', () {
+      // When
+      final page = build()['home.html']!;
+
+      // Then — without defer, so a signed-in tab moves on before it paints
+      expect(page, contains('<script src="/$homeScriptPath"></script>'));
+      expect(page, isNot(contains('data-api-base-url')));
+    });
+
+    test(
+      'GivenThePlatformStore_WhenRead_ThenItsWebSessionEntryIsTheScripts',
+      () {
+        // Given — the options the application's store is really built with
+        final options = const SecureTokenStore.platform().storage.webOptions;
+
+        // Then — the tab's session storage, under `<publicKey>.<key>`
+        expect(options.useSessionStorage, isTrue);
+        expect(
+          SecureTokenStore.webSessionEntry,
+          '${options.publicKey}.heimdall.session.token',
+        );
+      },
+    );
+
+    test('GivenTheLockedWebStoragePlugin_WhenRead_ThenItIsTheOneChecked', () {
+      // Given — the plugin names the session's entry; home.js repeats the
+      // name it gave it in this version
+      final lock = File('pubspec.lock').readAsStringSync();
+      final version = RegExp(
+        r'\n  flutter_secure_storage_web:\n(?:    .*\n)*?    version: "([^"]+)"',
+      ).firstMatch(lock)?.group(1);
+
+      // Then
+      expect(
+        version,
+        '2.1.1',
+        reason:
+            'flutter_secure_storage_web changed: check that it still keeps a '
+            "value in the tab's session storage under `<publicKey>.<key>`, as "
+            'tool/static_pages/home.js expects, then update this version',
+      );
+    });
+
+    test('GivenTheSessionScript_WhenRead_ThenItReadsTheAppsSessionEntry', () {
+      // Given
+      final script = File('tool/$homeScriptSource').readAsStringSync();
+
+      // Then — the entry the app keeps a web session under, and the sign-in
+      // route, which takes a signed-in tab home
+      expect(script, contains("'${SecureTokenStore.webSessionEntry}'"));
+      expect(script, contains('sessionStorage'));
+      expect(script, contains("location.replace('/login')"));
+    });
+
+    test('GivenTheOtherPages_WhenBuilt_ThenNoneLoadsTheSessionScript', () {
+      // When
+      final pages = build()..remove('home.html');
+
+      // Then
+      for (final page in pages.values) {
+        expect(page, isNot(contains(homeScriptPath)));
+      }
     });
   });
 

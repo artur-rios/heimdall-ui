@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../../about/presentation/about_screen.dart' show documentationUrl;
 import '../domain/plans.dart';
+import '../domain/product.dart' as product;
 import 'welcome_layout.dart';
 import 'welcome_pricing.dart';
 import 'welcome_sections.dart';
@@ -22,16 +23,13 @@ import 'welcome_sections.dart';
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({this.openLink = launchUrl, this.publicPages, super.key});
 
-  static const String headline =
-      'Sign-in for your apps, without building it yourself.';
-  static const String featuresHeading = 'Everything sign-in needs';
-  static const String howItWorksHeading = 'How it works';
-  static const String pricingHeading = 'Simple plans';
-
-  /// The spec's words, verbatim.
-  static const String inviteOnlyNotice =
-      "Heimdall is invite-only for now. Leave your email and you'll hear "
-      "from us when there's a place.";
+  // The page's words live in `../domain/product.dart`, which the static home
+  // page is written from too.
+  static const String headline = product.productHeadline;
+  static const String featuresHeading = product.featuresHeading;
+  static const String howItWorksHeading = product.howItWorksHeading;
+  static const String pricingHeading = product.plansHeading;
+  static const String inviteOnlyNotice = product.inviteOnlyNotice;
 
   static const Key heroJoinKey = Key('welcome.hero.join');
   static const Key heroDocsKey = Key('welcome.hero.docs');

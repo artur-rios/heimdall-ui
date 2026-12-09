@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:heimdall_ui/features/privacy/domain/privacy_notice.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
+import 'package:heimdall_ui/features/welcome/domain/product.dart';
 import 'package:markdown/markdown.dart' as md;
 
 /// The folder of the web build the pages are written to. nginx serves each
@@ -14,8 +15,27 @@ const String pricingScriptPath = '$staticPagesFolder/pricing.js';
 /// The pricing page's script, under `tool/`.
 const String pricingScriptSource = 'static_pages/pricing.js';
 
+/// Where the home page's script is served from, under the web root.
+const String homeScriptPath = '$staticPagesFolder/home.js';
+
+/// The home page's script, under `tool/`.
+const String homeScriptSource = 'static_pages/home.js';
+
 /// One page: its file, the path it is served at, its title and description.
 typedef _Page = ({String file, String path, String title, String description});
+
+/// The home page, at `/`: what Heimdall is, its plans in short, who sells
+/// it, and the way in. Not one of the footer's pages: every page's header
+/// links it from the brand, beside **Sign in**.
+///
+/// Its seller section restates the terms of service; a test holds the two to
+/// the same words.
+const _Page _home = (
+  file: 'home.html',
+  path: '/',
+  title: 'Heimdall',
+  description: 'Heimdall — $productHeadline $productSummary',
+);
 
 const _Page _pricing = (
   file: 'pricing.html',
@@ -71,9 +91,16 @@ const List<_Page> _pages = <_Page>[
   _refunds,
 ];
 
-/// The public pricing and legal pages, by file name, for the web build's
-/// [staticPagesFolder]: plain HTML that a visitor, a search engine or the
-/// payment provider's review reads without running the Flutter app.
+/// The public home, pricing and legal pages, by file name, for the web
+/// build's [staticPagesFolder]: plain HTML that a visitor, a search engine or
+/// the payment provider's review reads without running the Flutter app.
+///
+/// The home page says what the welcome screen says, from the same constants
+/// (`product.dart` and [plans]), names the seller and the merchant of record
+/// as the terms do, and gives the legal texts' contact address. Its script
+/// ([homeScriptPath]) sends a tab that holds the app's session to `/login`,
+/// which the app answers by going home: `/` is also the app's home screen's
+/// address, so reloading it lands here.
 ///
 /// The legal pages are the Markdown the app bundles ([termsOfService],
 /// [refundPolicy], [privacyNotice]), so they cannot say anything the app's
@@ -98,7 +125,19 @@ Map<String, String> buildStaticPages({
   final api = _apiBase(apiBaseUrl);
 
   return <String, String>{
-    _pricing.file: _render(_pricing, _pricingBody(plans), api: api),
+    _home.file: _render(
+      _home,
+      _homeBody(plans),
+      documentTitle: 'Heimdall — ${_withoutFullStop(productLine)}',
+      script: '\n<script src="/$homeScriptPath"></script>',
+      style: _homeStyle,
+    ),
+    _pricing.file: _render(
+      _pricing,
+      _pricingBody(plans),
+      api: api,
+      script: '\n<script src="/$pricingScriptPath" defer></script>',
+    ),
     _legal.file: _render(_legal, _legalBody()),
     _terms.file: _render(_terms, _markdown(_terms, termsOfService)),
     _privacy.file: _render(
@@ -234,6 +273,91 @@ class _LinkResolver {
   }
 }
 
+String _withoutFullStop(String text) =>
+    text.endsWith('.') ? text.substring(0, text.length - 1) : text;
+
+/// A link to [href], which must pass the legal texts' rule
+/// ([_isAllowedAddress]), reading [label].
+String _link(String href, String label, {String? className}) {
+  if (!_isAllowedAddress(href)) {
+    throw FormatException(
+      '${_home.path}: a link must be http(s), mailto: or relative',
+      href,
+    );
+  }
+
+  final attribute = className == null
+      ? ''
+      : ' class="${_attribute.convert(className)}"';
+
+  return '<a$attribute href="${_attribute.convert(href)}">'
+      '${_text.convert(label)}</a>';
+}
+
+String _homeBody(List<PricingPlan> plans) {
+  String text(String value) => _text.convert(value);
+
+  String point(ProductPoint point) =>
+      '<li>\n<h3>${text(point.title)}</h3>\n<p>${text(point.body)}</p>\n</li>';
+
+  final features = productFeatures.map(point).join('\n');
+  final steps = howItWorksSteps.map(point).join('\n');
+  final planList = plans
+      .map((plan) {
+        final limits = planFeatures(
+          scopes: plan.scopes,
+          users: plan.users,
+        ).take(2).join(', ');
+
+        return '<li><strong>${text(plan.name)}</strong> — '
+            '${text(limits)}. ${text(plan.tagline)}</li>';
+      })
+      .join('\n');
+
+  return '''
+<section class="hero">
+<p class="badge">${text(inviteOnlyBadge)}</p>
+<h1>${text(productHeadline)}</h1>
+<p class="lead">${text(productSummary)}</p>
+<p class="actions">${_link('/login', 'Sign in', className: 'button')}
+${_link('/welcome', joinWaitingListLabel)}
+${_link(documentationAddress, readDocumentationLabel)}</p>
+<p class="note">${text(inviteOnlyNotice)}</p>
+</section>
+<section aria-labelledby="features">
+<h2 id="features">${text(featuresHeading)}</h2>
+<p class="lead">${text(featuresSummary)}</p>
+<ul class="points">
+$features
+</ul>
+</section>
+<section aria-labelledby="how-it-works">
+<h2 id="how-it-works">${text(howItWorksHeading)}</h2>
+<p class="lead">${text(howItWorksSummary)}</p>
+<ol class="steps">
+$steps
+</ol>
+</section>
+<section aria-labelledby="plans">
+<h2 id="plans">${text(plansHeading)}</h2>
+<p class="lead">${text(pricingSummary)}</p>
+<ul class="links">
+$planList
+</ul>
+<p>${_link(_pricing.path, 'See the plans and their prices')}</p>
+</section>
+<section aria-labelledby="seller">
+<h2 id="seller">Who sells Heimdall</h2>
+<p>Heimdall is an identity service for applications, offered by Artur Rios.
+Orders are placed with Paddle.com, our merchant of record, which sells you the
+subscription, takes the payment, charges any sales tax or VAT, and issues the
+invoice. See the ${_link(_terms.path, 'terms of service')} and the
+${_link(_refunds.path, 'refund policy')}.</p>
+<p>Questions, or anything about your data or a refund:
+${_link('mailto:$contactEmail', contactEmail)}</p>
+</section>''';
+}
+
 String _legalBody() {
   String item(_Page page, String about) =>
       '<li><a href="${page.path}">${page.title}</a> — $about</li>';
@@ -296,7 +420,18 @@ $features
 </section>''';
 }
 
-String _render(_Page page, String body, {String? api}) {
+/// [page] with the header and footer every page shares. [documentTitle]
+/// replaces the `<title>` of `<page title> — Heimdall`; [script] is the
+/// page's script element, if it has one, and [style] adds to the shared
+/// stylesheet.
+String _render(
+  _Page page,
+  String body, {
+  String? api,
+  String? documentTitle,
+  String script = '',
+  String style = '',
+}) {
   final links = _pages
       .map((other) {
         final current = other.path == page.path ? ' aria-current="page"' : '';
@@ -307,9 +442,6 @@ String _render(_Page page, String body, {String? api}) {
   final apiAttribute = api == null
       ? ''
       : ' data-api-base-url="${_attribute.convert(api)}"';
-  final script = api == null
-      ? ''
-      : '\n<script src="/$pricingScriptPath" defer></script>';
 
   return '''
 <!DOCTYPE html>
@@ -317,16 +449,16 @@ String _render(_Page page, String body, {String? api}) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${page.title} — Heimdall</title>
+<title>${documentTitle ?? '${page.title} — Heimdall'}</title>
 <meta name="description" content="${_attribute.convert(page.description)}">
 <link rel="icon" type="image/png" href="/favicon.png">
-<style>$_style</style>$script
+<style>$_style$style</style>$script
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 <header>
 <nav aria-label="Heimdall">
-<a class="brand" href="/welcome">Heimdall</a>
+<a class="brand" href="/">Heimdall</a>
 <a href="/login">Sign in</a>
 </nav>
 </header>
@@ -376,3 +508,17 @@ blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:4px solid var(--line);c
 .prices dd{margin:0;font-weight:700;text-align:right}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
 footer ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}''';
+
+/// What the home page adds to [_style]: its hero, its feature cards and its
+/// steps. Only the home page carries it, so the other pages stay as they are.
+const String _homeStyle = '''
+.hero{padding:1.5rem 0}
+.hero h1{font-size:clamp(2rem,5vw,3rem);margin:1rem 0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem}
+.button{display:inline-block;padding:.6rem 1.5rem;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+section{margin:2.5rem 0}
+.points{list-style:none;padding:0;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}
+.points li{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1.25rem}
+.points h3,.steps h3{margin:0 0 .25rem;font-size:1.1rem}
+.points p,.steps p{margin:0;color:var(--muted)}
+.steps li{margin-bottom:1rem}''';

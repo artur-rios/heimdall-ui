@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/product.dart';
 import 'heimdall_mark.dart';
 import 'waiting_list_form.dart';
 import 'welcome_layout.dart';
@@ -109,7 +110,7 @@ class WelcomeTopBar extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                         onPressed: onJoin,
-                        child: const Text('Join the waiting list'),
+                        child: const Text(joinWaitingListLabel),
                       ),
                     ],
                   ],
@@ -171,7 +172,7 @@ class WelcomeHero extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Invite-only for now',
+                    inviteOnlyBadge,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colors.foreground,
                     ),
@@ -199,9 +200,7 @@ class WelcomeHero extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 580),
           child: Text(
-            'Accounts, two-factor and Google sign-in, roles and permissions, '
-            'and the data-protection tools the law asks for — through one '
-            'API, managed from one console.',
+            productSummary,
             style: theme.textTheme.titleLarge?.copyWith(
               color: colors.foreground.withValues(alpha: 0.88),
               fontWeight: FontWeight.w400,
@@ -222,7 +221,7 @@ class WelcomeHero extends StatelessWidget {
                 foreground: colors.background,
               ),
               onPressed: onJoin,
-              child: const Text('Join the waiting list'),
+              child: const Text(joinWaitingListLabel),
             ),
             OutlinedButton.icon(
               key: docsKey,
@@ -232,7 +231,7 @@ class WelcomeHero extends StatelessWidget {
               ),
               onPressed: onDocs,
               icon: const Icon(Icons.menu_book_outlined, size: 20),
-              label: const Text('Read the documentation'),
+              label: const Text(readDocumentationLabel),
             ),
           ],
         ),
@@ -302,44 +301,21 @@ class WelcomeFeatures extends StatelessWidget {
 
   final String heading;
 
-  static const List<(IconData, String, String)> features =
+  /// Each of [productFeatures]' icons, in the same order.
+  static const List<IconData> icons = <IconData>[
+    Icons.login,
+    Icons.apps,
+    Icons.key_outlined,
+    Icons.groups_outlined,
+    Icons.verified_user_outlined,
+    Icons.history,
+  ];
+
+  /// [productFeatures] with their icons.
+  static final List<(IconData, String, String)> features =
       <(IconData, String, String)>[
-        (
-          Icons.login,
-          'Sign-in done right',
-          'Passwords, two-factor codes, Google sign-in and email verification, '
-              'with lockouts, resets and tokens already handled.',
-        ),
-        (
-          Icons.apps,
-          'A scope for each app',
-          'Each app gets its own users, roles and registration rules: open, '
-              'invite-only or closed.',
-        ),
-        (
-          Icons.key_outlined,
-          'Permissions in the token',
-          'Define permissions per scope and they arrive as claims in the JWT '
-              'your app already reads.',
-        ),
-        (
-          Icons.groups_outlined,
-          'People and applications',
-          'Manage people, owners and machine-to-machine applications from one '
-              'console.',
-        ),
-        (
-          Icons.verified_user_outlined,
-          'Data protection built in',
-          'Export, erasure, processing restriction and retention, ready for '
-              'LGPD and GDPR requests.',
-        ),
-        (
-          Icons.history,
-          'A complete audit trail',
-          'Every change is recorded with who made it and when, and the record '
-              "can't be rewritten.",
-        ),
+        for (final (index, feature) in productFeatures.indexed)
+          (icons[index], feature.title, feature.body),
       ];
 
   @override
@@ -353,12 +329,7 @@ class WelcomeFeatures extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        WelcomeSectionHeading(
-          title: heading,
-          subtitle:
-              'One service for every app you build, so none of them has to '
-              'build sign-in again.',
-        ),
+        WelcomeSectionHeading(title: heading, subtitle: featuresSummary),
         const SizedBox(height: 48),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -449,21 +420,9 @@ class WelcomeHowItWorks extends StatelessWidget {
 
   final String heading;
 
-  static const List<(String, String)> steps = <(String, String)>[
-    (
-      'Get a scope',
-      'Once invited, you own a scope for your app, with its own users and '
-          'rules.',
-    ),
-    (
-      'Connect your app',
-      "Your app signs people in through Heimdall's API and reads who they are "
-          'from a standard JWT.',
-    ),
-    (
-      'Manage everyone here',
-      'Invite people, set roles and answer data requests from this console.',
-    ),
+  /// [howItWorksSteps] as (title, body).
+  static final List<(String, String)> steps = <(String, String)>[
+    for (final step in howItWorksSteps) (step.title, step.body),
   ];
 
   @override
@@ -478,10 +437,7 @@ class WelcomeHowItWorks extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        WelcomeSectionHeading(
-          title: heading,
-          subtitle: 'From invitation to signed-in users in three steps.',
-        ),
+        WelcomeSectionHeading(title: heading, subtitle: howItWorksSummary),
         const SizedBox(height: 48),
         if (compact)
           Column(
@@ -668,7 +624,7 @@ class WelcomeFooter extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Identity and sign-in for your apps.',
+            productLine,
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
         ],

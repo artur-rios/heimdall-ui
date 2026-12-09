@@ -112,9 +112,10 @@ class SecureTokenStore implements TokenStore {
   /// so the encryption is no defence on its own; what this buys is a narrower
   /// reach. Every other platform keeps the token in its own secure store.
   const SecureTokenStore.platform()
-    : _storage = const FlutterSecureStorage(
-        webOptions: WebOptions(useSessionStorage: true),
-      );
+    : _storage = const FlutterSecureStorage(webOptions: _webOptions);
+
+  /// The web options of [SecureTokenStore.platform].
+  static const WebOptions _webOptions = WebOptions(useSessionStorage: true);
 
   static const String _key = 'heimdall.session.token';
 
@@ -128,6 +129,12 @@ class SecureTokenStore implements TokenStore {
 
     return <String>['$publicKey.$_key', publicKey];
   }
+
+  /// The session storage entry the web build keeps the session under, named
+  /// as the plugin names it: `<publicKey>.<key>`. The static home page's
+  /// script (`tool/static_pages/home.js`) looks for it to send a signed-in
+  /// tab back to the app.
+  static String get webSessionEntry => '${_webOptions.publicKey}.$_key';
 
   final FlutterSecureStorage _storage;
 
