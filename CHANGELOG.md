@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-09
+
+### Changed
+
+- The home page at `/` now looks like the welcome page: its top bar (**Plans**, **Documentation**, **Sign in**,
+  **Join the waiting list**), the blue hero with the badge, buttons and mark, the six feature tiles with their
+  icons, the three numbered steps, the plan cards with a monthly or yearly choice and live prices (as `/pricing`
+  has them, "Price shown at checkout" otherwise), the waiting list's card, whose button opens the form at
+  `/welcome`, and the dark footer with its Product, Legal and Account columns, at the welcome page's desktop, tablet
+  and phone widths and in its light and dark colours. It is still plain HTML that reads without JavaScript, and
+  still says who sells Heimdall. `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` share the new top bar and
+  footer, and every page takes the app's colours and the Roboto the image bundles.
+
 ## [4.3.0] - 2026-12-09
 
 ### Added
@@ -807,7 +820,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...HEAD
+[4.3.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.1.0...v4.2.0
 [4.1.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.0.0...v4.1.0

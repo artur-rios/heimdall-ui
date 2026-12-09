@@ -1,8 +1,9 @@
-// The static /pricing page's prices, read live from the Heimdall API.
+// The static /pricing and home pages' prices, read live from the Heimdall
+// API.
 //
 // tool/build_static_pages.dart copies this file into the web build as
-// /static-pages/pricing.js and writes the API's root into the page's <main>
-// as data-api-base-url. The page already lists every plan, its limits and
+// /static-pages/pricing.js and writes the API's root into each page's <main>
+// as data-api-base-url. A page already lists every plan, its limits and
 // "Price shown at checkout" in each price; this replaces a price with the
 // API's when GET /api/plans answers with one, and leaves the page as it is
 // otherwise: no price from the API, a refusal, a network error or JSON that
@@ -49,8 +50,20 @@
 
     var slots = document.querySelectorAll('[data-price="' + code + '.' + cycle + '"]');
 
+    // "<amount> / <period>", the amount and the period in spans of their own
+    // so that a page can set them apart, as the home page does.
     for (var i = 0; i < slots.length; i++) {
-      slots[i].textContent = formatMoney(price.amount, price.currencyCode) + ' / ' + per;
+      var amount = document.createElement('span');
+      var period = document.createElement('span');
+
+      amount.className = 'amount';
+      amount.textContent = formatMoney(price.amount, price.currencyCode);
+      period.className = 'per';
+      period.textContent = '/ ' + per;
+      slots[i].textContent = '';
+      slots[i].appendChild(amount);
+      slots[i].appendChild(document.createTextNode(' '));
+      slots[i].appendChild(period);
     }
   }
 

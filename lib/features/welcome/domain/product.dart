@@ -115,6 +115,41 @@ const List<ProductPoint> howItWorksSteps = <ProductPoint>[
 /// The plans' heading on the public page.
 const String plansHeading = 'Simple plans';
 
+/// The heading of the waiting list's card.
+const String waitingListHeading = 'Get your invitation';
+
+/// The labels of the welcome screen's links: its top bar's and its footer's.
+///
+/// The screen's widgets spell these out themselves; the static home page
+/// takes them from here, and a test of the screen
+/// (`test/features/welcome/presentation/welcome_screen_test.dart`) holds the
+/// two to the same words.
+const String plansLinkLabel = 'Plans';
+
+const String documentationLinkLabel = 'Documentation';
+
+const String signInLabel = 'Sign in';
+
+/// The footer's columns' titles, and the links that are not one of the
+/// static pages' titles.
+const String footerProductTitle = 'Product';
+
+const String footerLegalTitle = 'Legal';
+
+const String footerAccountTitle = 'Account';
+
+const String pricingLinkLabel = 'Pricing';
+
+const String termsAndPoliciesLinkLabel = 'Terms and policies';
+
+const String privacyNoticeLinkLabel = 'Privacy notice';
+
+const String termsOfServiceLinkLabel = 'Terms of service';
+
+const String refundPolicyLinkLabel = 'Refund policy';
+
+const String aboutLinkLabel = 'About';
+
 /// The address the legal texts publish for questions, complaints and
 /// refunds: the controller's contact in the privacy notice.
 const String contactEmail = 'arturdev@duck.com';
