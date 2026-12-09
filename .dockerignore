@@ -36,6 +36,7 @@ integration_test
 tool/*
 !tool/build_static_pages.dart
 !tool/src/static_pages.dart
+!tool/src/material_icons.dart
 !tool/static_pages
 api
 swagger_parser.yaml

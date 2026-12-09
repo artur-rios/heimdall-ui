@@ -79,8 +79,21 @@ const String pricingSummary =
     'Pay for the apps and people you have. Users count across all your '
     'scopes, and every plan has every feature.';
 
+/// The label of the monthly prices.
+const String monthlyPricesLabel = 'Monthly';
+
 /// The label of the yearly prices.
 const String yearlyPricesLabel = 'Yearly · 2 months free';
+
+/// The badge of the plan the page recommends.
+const String popularPlanBadge = 'Most popular';
+
+/// The question under the plans, for the largest plan's [scopes] and
+/// [users], and the label of the link that answers it ([largerNeedsContact]).
+String largerNeedsQuestion({required int scopes, required int users}) =>
+    'Need more than $scopes scopes or ${groupThousands(users)} users?';
+
+const String contactUsLabel = 'Contact us';
 
 /// A plan's features, as its card lists them, for a plan of [scopes] scopes
 /// and [users] users.
