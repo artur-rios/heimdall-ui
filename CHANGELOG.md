@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The home and pricing pages show each plan's price without waiting for the API: Starter $9, Growth $29 and Scale
+  $79 a month, or $90, $290 and $790 a year. They were "Price shown at checkout" whenever the API had no price,
+  as in production while billing is off, so the pages listed no price at all. A price the API gives still
+  replaces the listed one.
+
 ## [4.4.0] - 2026-12-09
 
 ### Changed

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:heimdall_ui/features/privacy/domain/privacy_notice.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
+import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import 'material_icons.dart';
@@ -110,8 +111,8 @@ const _Page _refunds = (
 /// form is sent by [waitingListScriptPath] to `POST /api/waiting-list` on
 /// [apiBaseUrl]; without JavaScript the form stays hidden, and a note says
 /// so. It names the seller and the merchant of record as the terms do, and
-/// gives the legal texts' contact address. Its plans' prices come as the
-/// pricing page's do, from [pricingScriptPath]. Its first script
+/// gives the legal texts' contact address. Its plans' prices are the pricing
+/// page's. Its first script
 /// ([homeScriptPath]) sends a tab that holds the app's session to `/login`,
 /// which the app answers by going home: `/` is also the app's home screen's
 /// address, so reloading it lands here.
@@ -121,9 +122,10 @@ const _Page _refunds = (
 /// The legal pages are the Markdown the app bundles ([termsOfService],
 /// [refundPolicy], [privacyNotice]), so they cannot say anything the app's
 /// screens do not. The pricing page lists [plans] with the public page's
-/// wording; its script ([pricingScriptPath]) fills in the prices from
-/// `GET /api/plans` on [apiBaseUrl], and until then, or if that fails, each
-/// price reads [priceShownAtCheckout].
+/// wording and each plan's listed prices, so that they read without
+/// JavaScript; its script ([pricingScriptPath]) replaces a price with the one
+/// `GET /api/plans` on [apiBaseUrl] gives, and leaves it when the API gives
+/// none or does not answer.
 ///
 /// Every page's footer gives [year], the year the pages are built in by
 /// default: the image is built for each release, so the year is that of the
@@ -457,14 +459,15 @@ ${_link('mailto:$contactEmail', contactEmail)}</p>
 }
 
 /// A plan's card on the home page: its name (and the popular plan's badge), tagline, monthly and yearly price
-/// (the stylesheet shows the chosen one; [pricingScriptPath] fills them in),
+/// (the stylesheet shows the chosen one; [pricingScriptPath] puts in the
+/// API's),
 /// its features, and the way to the waiting list.
 String _homePlanCard(PricingPlan plan) {
   final code = _attribute.convert(plan.code);
 
   String price(String cycle) =>
       '<p class="plan-price" data-cycle="$cycle">'
-      '<span data-price="$code.$cycle">$priceShownAtCheckout</span></p>';
+      '${_listedPrice(plan, cycle)}</p>';
 
   final features = planFeatures(scopes: plan.scopes, users: plan.users)
       .map(
@@ -493,6 +496,21 @@ $features
 </ul>
 $join
 </li>''';
+}
+
+/// [plan]'s listed price for [cycle] (`monthly` or `yearly`) in its slot,
+/// written as [pricingScriptPath] writes the API's: the amount and the period
+/// in spans of their own.
+String _listedPrice(PricingPlan plan, String cycle) {
+  final yearly = cycle == 'yearly';
+  final amount = formatMoney(
+    yearly ? plan.listedYearlyPrice : plan.listedMonthlyPrice,
+    listedPricesCurrency,
+  );
+
+  return '<span data-price="${_attribute.convert(plan.code)}.$cycle">'
+      '<span class="amount">${_text.convert(amount)}</span> '
+      '<span class="per">/ ${yearly ? 'year' : 'month'}</span></span>';
 }
 
 String _legalBody() {
@@ -534,8 +552,7 @@ String _planCard(PricingPlan plan) {
   final code = _attribute.convert(plan.code);
 
   String price(String cycle, String label) =>
-      '<div><dt>$label</dt><dd><span data-price="$code.$cycle">'
-      '$priceShownAtCheckout</span></dd></div>';
+      '<div><dt>$label</dt><dd>${_listedPrice(plan, cycle)}</dd></div>';
 
   final features = planFeatures(
     scopes: plan.scopes,
