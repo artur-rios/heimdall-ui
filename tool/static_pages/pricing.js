@@ -3,11 +3,11 @@
 //
 // tool/build_static_pages.dart copies this file into the web build as
 // /static-pages/pricing.js and writes the API's root into each page's <main>
-// as data-api-base-url. A page already lists every plan, its limits and
-// "Price shown at checkout" in each price; this replaces a price with the
-// API's when GET /api/plans answers with one, and leaves the page as it is
-// otherwise: no price from the API, a refusal, a network error or JSON that
-// is not the expected shape.
+// as data-api-base-url. A page already lists every plan, its limits and its
+// listed prices (lib/features/welcome/domain/plans.dart); this replaces a
+// price with the API's when GET /api/plans answers with one, and leaves the
+// page as it is otherwise: no price from the API, a refusal, a network error
+// or JSON that is not the expected shape.
 //
 // Amounts are formatted as lib/shared/formatting/money_format.dart does:
 // minor units, cents only when there are some, a symbol for USD, EUR and GBP
@@ -96,6 +96,6 @@
       });
     })
     .catch(function () {
-      // The page keeps "Price shown at checkout".
+      // The page keeps its listed prices.
     });
 })();

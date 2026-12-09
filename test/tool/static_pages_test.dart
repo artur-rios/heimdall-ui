@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
+import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import '../../tool/src/material_icons.dart';
@@ -58,6 +59,12 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     plans: plans,
     year: year,
   );
+
+  // A price as the pages write it, and as the price script writes the API's:
+  // the amount and the period in spans of their own.
+  String listedPrice(String slot, String amount, String period) =>
+      '<span data-price="$slot"><span class="amount">$amount</span> '
+      '<span class="per">/ $period</span></span>';
 
   const titles = <String, String>{
     'home.html': 'Heimdall — Identity and sign-in for your apps',
@@ -502,23 +509,19 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect('Most popular'.allMatches(page), hasLength(1));
     });
 
-    test('GivenThePlans_WhenBuilt_ThenEveryPriceReadsShownAtCheckout', () {
+    test('GivenThePlans_WhenBuilt_ThenEveryPriceIsTheListedOne', () {
       // When
       final page = main(build()['pricing.html']!);
 
-      // Then — a monthly and a yearly price per plan, until the script
-      // replaces them
-      for (final plan in pricingPlans) {
-        for (final cycle in <String>['monthly', 'yearly']) {
-          expect(
-            page,
-            contains(
-              '<span data-price="${plan.code}.$cycle">'
-              'Price shown at checkout</span>',
-            ),
-          );
-        }
-      }
+      // Then — a monthly and a yearly price per plan, readable without the
+      // script, which replaces them with the API's when it has them
+      expect(page, contains(listedPrice('starter.monthly', r'$9', 'month')));
+      expect(page, contains(listedPrice('starter.yearly', r'$90', 'year')));
+      expect(page, contains(listedPrice('growth.monthly', r'$29', 'month')));
+      expect(page, contains(listedPrice('growth.yearly', r'$290', 'year')));
+      expect(page, contains(listedPrice('scale.monthly', r'$79', 'month')));
+      expect(page, contains(listedPrice('scale.yearly', r'$790', 'year')));
+      expect(page, isNot(contains(priceShownAtCheckout)));
     });
 
     test('GivenTheLargestPlan_WhenBuilt_ThenLargerNeedsHaveAContact', () {
@@ -578,6 +581,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
+            listedMonthlyPrice: 100,
+            listedYearlyPrice: 1000,
           ),
         ],
       )['pricing.html']!;
@@ -740,15 +745,26 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(plans, contains('data-plan="${plan.code}"'));
         expect(plans, contains('<h3>${escaped(plan.name)}</h3>'));
         expect(plans, contains(escaped(plan.tagline)));
-        for (final cycle in <String>['monthly', 'yearly']) {
-          expect(
-            plans,
-            contains(
-              '<span data-price="${plan.code}.$cycle">'
-              '$priceShownAtCheckout</span>',
+        expect(
+          plans,
+          contains(
+            listedPrice(
+              '${plan.code}.monthly',
+              formatMoney(plan.listedMonthlyPrice, listedPricesCurrency),
+              'month',
             ),
-          );
-        }
+          ),
+        );
+        expect(
+          plans,
+          contains(
+            listedPrice(
+              '${plan.code}.yearly',
+              formatMoney(plan.listedYearlyPrice, listedPricesCurrency),
+              'year',
+            ),
+          ),
+        );
         for (final feature in planFeatures(
           scopes: plan.scopes,
           users: plan.users,
@@ -1191,6 +1207,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
+            listedMonthlyPrice: 100,
+            listedYearlyPrice: 1000,
           ),
         ],
       )['home.html']!;
