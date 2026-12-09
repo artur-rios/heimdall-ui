@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'src/static_pages.dart';
 
-/// Writes the public pricing and legal pages into the web build: `/pricing`,
-/// `/legal`, `/terms`, `/privacy` and `/refunds` as plain HTML, which
-/// `docker/nginx.conf` serves at those paths in place of the Flutter app.
+/// Writes the public home, pricing and legal pages into the web build: `/`,
+/// `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` as plain HTML,
+/// which `docker/nginx.conf` serves at those paths in place of the Flutter
+/// app.
 ///
 /// Run from the repository root, after `flutter build web`:
 ///
@@ -16,9 +17,11 @@ import 'src/static_pages.dart';
 /// default. Pass the `HEIMDALL_API_BASE_URL` the app was built with: the
 /// pricing page's script reads the prices from that API.
 ///
-/// The legal pages are generated from the Markdown the app bundles, and the
-/// pricing page from `lib/features/welcome/domain/plans.dart`, so nothing here
-/// is a copy that could drift: change those, and the next build carries it.
+/// The legal pages are generated from the Markdown the app bundles, the
+/// pricing page from `lib/features/welcome/domain/plans.dart`, and the home
+/// page from that and `lib/features/welcome/domain/product.dart`, the welcome
+/// screen's words, so nothing here is a copy that could drift: change those,
+/// and the next build carries it.
 /// The pages are written to `<directory>/static-pages/`, which is emptied
 /// first.
 void main(List<String> arguments) {
@@ -75,8 +78,9 @@ void main(List<String> arguments) {
   }
 
   File('tool/$pricingScriptSource').copySync('$directory/$pricingScriptPath');
+  File('tool/$homeScriptSource').copySync('$directory/$homeScriptPath');
 
   stdout.writeln(
-    'wrote ${pages.length} pages and the pricing script to ${target.path}',
+    'wrote ${pages.length} pages and their scripts to ${target.path}',
   );
 }

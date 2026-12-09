@@ -129,6 +129,13 @@ class SecureTokenStore implements TokenStore {
     return <String>['$publicKey.$_key', publicKey];
   }
 
+  /// The session storage entry the web build keeps the session under, named
+  /// as the plugin names it: `<publicKey>.<key>`. The static home page's
+  /// script (`tool/static_pages/home.js`) looks for it to send a signed-in
+  /// tab back to the app.
+  static String get webSessionEntry =>
+      '${WebOptions.defaultOptions.publicKey}.$_key';
+
   final FlutterSecureStorage _storage;
 
   /// The platform storage behind this store, for tests to inspect.
