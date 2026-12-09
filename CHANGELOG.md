@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-09
+
 ### Changed
 
 - The waiting list's form is on the home page at `/`: **Email**, the line about the privacy notice and **Join the
@@ -836,7 +838,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.1.0...v4.2.0
