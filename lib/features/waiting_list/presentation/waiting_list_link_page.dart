@@ -1,7 +1,8 @@
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/result/result.dart';
+import '../../../shared/navigation/public_home.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 
@@ -9,22 +10,22 @@ import '../../../shared/widgets/page_title.dart';
 /// it does not know: the page says no more than the API would.
 const String invalidWaitingListLink = "This link isn't valid.";
 
-/// The frame both waiting-list link pages share: a title, what happened, and
-/// a way to the public page.
-class WaitingListLinkPage extends StatelessWidget {
+/// The frame both waiting-list link pages share: a title, what happened, and,
+/// on the web, a way to the public home page.
+class WaitingListLinkPage extends ConsumerWidget {
   const WaitingListLinkPage({
     required this.title,
     required this.children,
-    this.welcomeLinkKey,
+    this.homeLinkKey,
     super.key,
   });
 
   final String title;
   final List<Widget> children;
-  final Key? welcomeLinkKey;
+  final Key? homeLinkKey;
 
   @override
-  Widget build(BuildContext context) => PageTitle(
+  Widget build(BuildContext context, WidgetRef ref) => PageTitle(
     title: title,
     child: Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -39,12 +40,14 @@ class WaitingListLinkPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   ...children,
-                  const SizedBox(height: 24),
-                  TextButton(
-                    key: welcomeLinkKey,
-                    onPressed: () => context.go('/welcome'),
-                    child: const Text('About Heimdall and its plans'),
-                  ),
+                  if (ref.watch(publicHomeProvider) != null) ...<Widget>[
+                    const SizedBox(height: 24),
+                    TextButton(
+                      key: homeLinkKey,
+                      onPressed: () => openPublicHome(ref),
+                      child: const Text('About Heimdall and its plans'),
+                    ),
+                  ],
                 ],
               ),
             ),

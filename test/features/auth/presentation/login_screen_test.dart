@@ -15,8 +15,10 @@ import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/presentation/login_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/shared/navigation/public_home.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
 import '../../../support/idle_expiry_timer.dart';
 import '../../../support/jwt.dart';
@@ -67,6 +69,7 @@ void main() {
     AppConfig config = withoutGoogle,
     GoogleSignInAvailability google = GoogleSignInAvailability.interactive,
     String? scopeId,
+    List<Override> overrides = const <Override>[],
   }) async {
     useWindow(tester, size);
 
@@ -81,6 +84,7 @@ void main() {
           googleSignInGatewayProvider.overrideWithValue(
             _FakeGoogleSignInGateway(google),
           ),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: theme ?? buildLightTheme(),
@@ -363,6 +367,58 @@ void main() {
     // Then
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Privacy notice'), findsOneWidget);
+  });
+
+  // UI-45 — the web build's visitors may have come for the plans; the
+  // public home page has them, and the waiting list's form.
+  testWidgets('GivenTheWebBuild_WhenPlansIsTapped_ThenTheHomePageLoads', (
+    tester,
+  ) async {
+    // Given
+    final opened = <(Uri, LaunchMode, String?)>[];
+    await pump(
+      tester,
+      overrides: <Override>[
+        publicHomeProvider.overrideWithValue(
+          Uri.parse('https://heimdall.example/'),
+        ),
+        pageOpenerProvider.overrideWithValue((
+          url, {
+          mode = LaunchMode.platformDefault,
+          webOnlyWindowName,
+        }) async {
+          opened.add((url, mode, webOnlyWindowName));
+
+          return true;
+        }),
+      ],
+    );
+
+    // When
+    await tester.tap(find.widgetWithText(TextButton, 'Plans and waiting list'));
+    await tester.pumpAndSettle();
+
+    // Then — in place of the app, as a link would
+    expect(opened, <(Uri, LaunchMode, String?)>[
+      (
+        Uri.parse('https://heimdall.example/'),
+        LaunchMode.platformDefault,
+        '_self',
+      ),
+    ]);
+  });
+
+  testWidgets('GivenAnInstalledApp_WhenRendered_ThenThereIsNoPlansLink', (
+    tester,
+  ) async {
+    // When — no site beside it, and its people have an account
+    await pump(
+      tester,
+      overrides: <Override>[publicHomeProvider.overrideWithValue(null)],
+    );
+
+    // Then
+    expect(find.text('Plans and waiting list'), findsNothing);
   });
 
   testWidgets('GivenTheLoginScreen_WhenAboutIsTapped_ThenItOpensAbout', (

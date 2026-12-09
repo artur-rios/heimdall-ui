@@ -4,13 +4,10 @@ import '../../../core/network/envelope.dart';
 import '../../../core/result/result.dart';
 import 'waiting_list_entry.dart';
 
-/// Heimdall's waiting list: joined from the public page (UI-45), confirmed or
-/// left from its email, and read by System Admins (UI-46).
+/// Heimdall's waiting list: confirmed or left from its email, and read by
+/// System Admins (UI-46). It is joined from the static home page (UI-45),
+/// whose own script sends the form (`tool/static_pages/waiting-list.js`).
 abstract interface class WaitingListRepository {
-  /// Leaves [email] on the list. Answers the server's message, the same for
-  /// every valid address, so the page shows it as given.
-  Future<Result<String>> join(String email);
-
   /// Confirms the entry the emailed [token] names; answers the server's
   /// message.
   Future<Result<String>> confirm(String token);

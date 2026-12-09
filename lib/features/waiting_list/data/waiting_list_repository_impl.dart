@@ -12,14 +12,6 @@ class ApiWaitingListRepository implements WaitingListRepository {
   final api.WaitingListClient _client;
 
   @override
-  Future<Result<String>> join(String email) => _message(() async {
-    final response = await _client.waitingListJoin(
-      body: api.JoinWaitingListCommand(email: email),
-    );
-    return (response.success, response.messages, response.errors);
-  });
-
-  @override
   Future<Result<String>> confirm(String token) => _message(() async {
     final response = await _client.waitingListConfirm(
       body: api.ConfirmWaitingListEntryCommand(token: token),

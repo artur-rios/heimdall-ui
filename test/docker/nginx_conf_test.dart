@@ -19,6 +19,7 @@ void main() {
       'location ~ ^/(?<heimdall_static_page>pricing|legal|terms|privacy|'
       'refunds)/?\$';
   const checkout = 'location = /checkout';
+  const welcome = r'location ~ ^/welcome/?$';
 
   test('GivenTheConfiguration_WhenRead_ThenTheFourPageLocationsExist', () {
     // Then
@@ -85,6 +86,14 @@ void main() {
     // browser does not keep, so the redirect can be changed later
     expect(_directives(blocks[homeIndex]!), <String>[
       r'return 302 /$is_args$args',
+    ]);
+  });
+
+  test('GivenTheOldWelcomeAddress_WhenRead_ThenItMovedToTheHome', () {
+    // Then — the app's welcome screen is gone; the home page has its
+    // bands and its form, so a link or bookmark to it lands there, for good
+    expect(_directives(blocks[welcome]!), <String>[
+      r'return 301 /$is_args$args',
     ]);
   });
 
