@@ -37,6 +37,9 @@
 
   var button = form.querySelector('button[type="submit"]');
   var sending = false;
+  // What had the focus when a send began: disabling the field and the button
+  // drops it, so it is given back when the answer comes.
+  var focused = null;
 
   function isPlausibleEmail(address) {
     var at = address.indexOf('@');
@@ -86,11 +89,20 @@
   }
 
   function setSending(value) {
+    if (value) {
+      focused = document.activeElement;
+    }
+
     sending = value;
     email.disabled = value;
 
     if (button !== null) {
       button.disabled = value;
+    }
+
+    if (!value && focused !== null && typeof focused.focus === 'function' &&
+        (document.activeElement === null || document.activeElement === document.body)) {
+      focused.focus();
     }
   }
 

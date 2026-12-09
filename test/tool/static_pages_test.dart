@@ -607,7 +607,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       // When
       final page = main(build()['home.html']!);
 
-      // Then — the welcome screen's own words, from the same constants
+      // Then — the product's own words, from the shared constants
       expect(
         page,
         contains('<h1 id="top-heading">${escaped(productHeadline)}</h1>'),
@@ -935,6 +935,26 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           'aria-live="polite"></p>',
         ),
       );
+    });
+
+    test('GivenAnEmptyStatus_WhenStyled_ThenItStaysForScreenReaders', () {
+      // When
+      final page = build()['home.html']!;
+
+      // Then — a live region taken out of the page while empty is not
+      // reliably announced when its text arrives: it only collapses
+      expect(page, isNot(contains('.waiting-status:empty{display:none}')));
+      expect(page, contains('.waiting-card .waiting-status:empty{margin:0}'));
+    });
+
+    test('GivenTheWaitingListScript_WhenRead_ThenItGivesFocusBack', () {
+      // Given — the field and the button are disabled while sending, which
+      // drops the focus they had
+      final script = File('tool/$waitingListScriptSource').readAsStringSync();
+
+      // Then
+      expect(script, contains('document.activeElement'));
+      expect(script, contains('focused.focus()'));
     });
 
     test('GivenNoJavaScript_WhenBuilt_ThenTheWaitingListSaysSo', () {

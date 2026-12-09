@@ -357,8 +357,7 @@ String _mark(String kind, int size) =>
     '<circle class="mark-hole" cx="32" cy="28" r="6"/>'
     '<path class="mark-hole" d="M28.5 31 H35.5 L37.5 44 H26.5 Z"/></svg>';
 
-/// A band's heading and the line beneath it, centred, as
-/// `WelcomeSectionHeading` sets them; [id] is the band's.
+/// A band's heading and the line beneath it, centred; [id] is the band's.
 String _sectionHeading(String id, String title, String subtitle) =>
     '<div class="section-heading">\n'
     '<h2 id="$id-heading">${_text.convert(title)}</h2>\n'
@@ -807,13 +806,13 @@ const String _homeStyle = '''
 .waiting-form{margin:28px 0 0;text-align:left}
 .waiting-form label{display:block;margin:0 0 4px;font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--on-surface-variant)}
 .waiting-form input{display:block;width:100%;min-height:56px;margin:0;padding:0 16px;border:1px solid var(--outline);border-radius:4px;background:transparent;color:var(--on-surface);font:inherit;font-size:16px;line-height:24px;letter-spacing:.5px}
-.waiting-form input:focus{outline:0;padding:0 15px;border:2px solid var(--primary)}
+.waiting-form input:focus{outline:2px solid transparent;padding:0 15px;border:2px solid var(--primary)}
 .waiting-form input[aria-invalid=true]{padding:0 15px;border:2px solid var(--error)}
 .waiting-card .waiting-privacy{margin:8px 0 0;font-size:12px;line-height:16px;letter-spacing:.4px}
 .waiting-form .button{width:100%;min-height:48px;margin:16px 0 0;border:0;font-family:inherit;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;cursor:pointer}
 .waiting-form .button:disabled{opacity:.6;cursor:default}
 .waiting-card .waiting-status{margin:12px 0 0;font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--on-surface)}
-.waiting-card .waiting-status:empty{display:none}
+.waiting-card .waiting-status:empty{margin:0}
 .waiting-card .waiting-status[data-kind=error]{color:var(--error)}
 .band-seller{padding-top:56px;padding-bottom:56px}
 .seller{max-width:720px;text-align:center}

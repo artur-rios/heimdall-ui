@@ -64,8 +64,8 @@ and the product's words in `lib/features/welcome/domain/product.dart`, so a chan
 next build. The home page's design (its bands, widths, the app's colours, icons and mark) is in
 `tool/src/static_pages.dart`, and its icons are SVG copies of the Material glyphs (`tool/src/material_icons.dart`),
 held to Flutter's `Icons` by code point. It is Heimdall's only public page: the app has none of its own. Its
-waiting-list form is sent by `tool/static_pages/waiting-list.js`, which words its messages as the app words its
-own. The tests only read that script, so try a change to it in a browser (`docker build`, then the home page's
+waiting-list form is sent by `tool/static_pages/waiting-list.js`, which shows the API's own messages, and its own
+words when the API gives none or cannot be reached. The tests only read that script, so try a change to it in a browser (`docker build`, then the home page's
 form) before merging.
 The Dockerfile and `ci/build-web.sh` run it; to look at them locally:
 
