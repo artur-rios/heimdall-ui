@@ -353,6 +353,49 @@ void main() {
     expect(find.text('Welcome back, admin@example.com'), findsOneWidget);
   });
 
+  // The static home page at `/` sends a tab holding a session to `/login`
+  // by a full page load: the app starts there, and must take them home once
+  // the stored session has been read.
+  testWidgets('GivenAStoredSession_WhenLoadedAtSignIn_ThenHomeIsShown', (
+    tester,
+  ) async {
+    // Given
+    tester.platformDispatcher.defaultRouteNameTestValue = '/login';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final slow = _SlowTokenStore(
+      AuthToken(value: _systemAdminJwt, expiresAt: DateTime.utc(2030)),
+    );
+    final container = testContainer(
+      store: slow,
+      overrides: <Override>[
+        ...FakeDashboardRepositories().overrides,
+        appConfigProvider.overrideWithValue(
+          const AppConfig(apiBaseUrl: 'http://localhost:8080'),
+        ),
+        scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+        authRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const HeimdallApp(),
+      ),
+    );
+    await tester.pump();
+    final router = container.read(routerProvider);
+    final opened = router.routeInformationProvider.value.uri.path;
+
+    // When
+    slow.finish();
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(opened, '/login');
+    expect(router.routeInformationProvider.value.uri.path, '/');
+    expect(find.text('Welcome back, admin@example.com'), findsOneWidget);
+  });
+
   // AF-07d — a role that is not offered a screen is told so, and is not
   // bounced somewhere it did not ask for.
   testWidgets('GivenAUser_WhenVisitingAnAdminRoute_ThenTheRefusalIsShown', (
