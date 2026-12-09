@@ -458,7 +458,7 @@ String _render(
 <a class="skip" href="#content">Skip to the content</a>
 <header>
 <nav aria-label="Heimdall">
-<a class="brand" href="/welcome">Heimdall</a>
+<a class="brand" href="/">Heimdall</a>
 <a href="/login">Sign in</a>
 </nav>
 </header>

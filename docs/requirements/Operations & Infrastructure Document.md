@@ -239,27 +239,27 @@ flutter build appbundle --release --dart-define=HEIMDALL_API_BASE_URL=https://he
    not here — unless, as in the VPS environments (§2.2), the API is served under the bundle's own
    origin, in which case there is nothing to permit.
 
-The image also serves six pages that are not the app: the home page at `/`, `/pricing`, `/legal` (terms and policies), `/terms`,
-`/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes into
-`build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page. They are
-what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
-addresses; the app's shell would show them nothing. The tool fails the build when a text holds raw HTML or a
-link that is not http(s), `mailto:` or relative: the privacy notice is copied from the API, and nothing on these
-pages should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing slash reaches the
-same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or `/refunds` therefore
-shows the static page, while the app's own navigation to them still shows its screens. The pricing page's script,
-`/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written into the page at build
-time, and fills in each plan's monthly and yearly price; without an answer, or with no prices (billing off), each
-reads "Price shown at checkout". Another static host serves `static-pages/<name>.html` at `/<name>` the same way,
-and `static-pages/home.html` at `/`.
+The image also serves six pages that are not the app: the home page at `/`, `/pricing`, `/legal` (terms and
+policies), `/terms`, `/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes
+into `build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page.
+They are what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
+addresses; the app's shell would show them nothing. The tool fails the build when a text holds raw HTML or a link
+that is not http(s), `mailto:` or relative: the privacy notice is copied from the API, and nothing on these pages
+should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing
+slash reaches the same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or
+`/refunds` therefore shows the static page, while the app's own navigation to them still shows its screens. The
+pricing page's script, `/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written
+into the page at build time, and fills in each plan's monthly and yearly price; without an answer, or with no
+prices (billing off), each reads "Price shown at checkout". Another static host serves `static-pages/<name>.html`
+at `/<name>` the same way, and `static-pages/home.html` at `/`.
 
 **The home page.** `/` says what Heimdall is and does, in the welcome screen's own words
 (`lib/features/welcome/domain/product.dart`), lists the plans with their limits and links `/pricing`, names the
 seller and the merchant of record as the terms do, gives the legal texts' contact address, and links **Sign in**
 (`/login`) and the waiting list (`/welcome`). nginx serves it from an exact `location = /` with the headers and
-policy of §5.1, and redirects `/index.html` to `/`. The fallback and `/checkout` therefore serve the shell as a file
-(`try_files … /index.html =404`): a bare `/index.html` at the end would be an internal redirect into that redirect.
-Two things still open the app at `/`:
+policy of §5.1, and redirects `/index.html` to `/` with a 302, which browsers do not keep. The fallback and
+`/checkout` therefore serve the shell as a file (`try_files … /index.html =404`): a bare `/index.html` at the end
+would be an internal redirect into that redirect. Two things still open the app at `/`:
 
 - **A calling application's `/?scope=<id>` hand-off.** The app takes the scope from the address on any route, so a
   request for `/` with a `scope` parameter gets the shell (the `$heimdall_home_document` map). Hand-offs should

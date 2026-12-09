@@ -80,10 +80,11 @@ void main() {
     ]);
   });
 
-  test('GivenIndexHtml_WhenRead_ThenItRedirectsToTheHome', () {
-    // Then — one address for the home page, the query kept
+  test('GivenIndexHtml_WhenRead_ThenItRedirectsToTheHomeForNow', () {
+    // Then — one address for the home page, the query kept; a 302, which a
+    // browser does not keep, so the redirect can be changed later
     expect(_directives(blocks[homeIndex]!), <String>[
-      r'return 301 /$is_args$args',
+      r'return 302 /$is_args$args',
     ]);
   });
 

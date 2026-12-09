@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The **Heimdall** name at the top of `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` links the home page
+  `/` instead of `/welcome`.
 - The installed web app starts at `/login` instead of `/`, keeping its identity (`id` `/`), and the app's page and
   manifest describe Heimdall instead of "Flutter front-end for the Heimdall API".
 

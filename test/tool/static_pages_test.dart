@@ -108,22 +108,16 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(page, contains('</html>\n'));
       });
 
-      test(
-        'Given${paths[file]}_WhenBuilt_ThenItsHeaderLinksTheWelcomePage',
-        () {
-          // When
-          final page = build()[file]!;
-          final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
-              .firstMatch(page)!
-              .group(1)!;
+      test('Given${paths[file]}_WhenBuilt_ThenItsHeaderLinksTheHomePage', () {
+        // When
+        final page = build()[file]!;
+        final header = RegExp('<header[^>]*>([\\s\\S]*?)</header>')
+            .firstMatch(page)!
+            .group(1)!;
 
-          // Then
-          expect(
-            header,
-            contains('<a class="brand" href="/welcome">Heimdall</a>'),
-          );
-        },
-      );
+        // Then
+        expect(header, contains('<a class="brand" href="/">Heimdall</a>'));
+      });
 
       test('Given${paths[file]}_WhenBuilt_ThenItsFooterLinksEveryPage', () {
         // When

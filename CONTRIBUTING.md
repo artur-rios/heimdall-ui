@@ -59,9 +59,10 @@ dart run tool/refresh_privacy_notice.dart "https://raw.githubusercontent.com/art
 The web image serves `/` (the home page), `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` as plain HTML
 pages of their own, beside the app, for the payment provider's review and for anyone without JavaScript. They are
 not committed: `tool/build_static_pages.dart` writes them into `build/web/static-pages/` after the web build, from
-the bundled Markdown (`assets/legal/`, `assets/privacy/`), the plans in `lib/features/welcome/domain/plans.dart` and
-the welcome screen's words in `lib/features/welcome/domain/product.dart`, so a change to those reaches them with the
-next build. Change the welcome screen's copy there, not in its widgets: the home page says the same thing. The Dockerfile and `ci/build-web.sh` run it; to look at them locally:
+the bundled Markdown (`assets/legal/`, `assets/privacy/`), the plans in `lib/features/welcome/domain/plans.dart`
+and the welcome screen's words in `lib/features/welcome/domain/product.dart`, so a change to those reaches them
+with the next build. Change the welcome screen's copy there, not in its widgets: the home page says the same thing.
+The Dockerfile and `ci/build-web.sh` run it; to look at them locally:
 
 ```bash
 flutter build web --release
