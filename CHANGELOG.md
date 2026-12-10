@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-10
+
 ### Added
 
 - `/about` is a plain page that crawlers and the payment provider's domain review can read: what Heimdall is, who
@@ -868,7 +870,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.1...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.5.0...HEAD
+[4.5.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.1...v4.5.0
 [4.4.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...v4.4.1
 [4.4.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...v4.3.1
