@@ -7,6 +7,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `/about` is a plain page that crawlers and the payment provider's domain review can read: what Heimdall is, who
+  makes and sells it, Paddle.com as merchant of record, the contact address, and the documentation, pricing, legal
+  and support links. A full page load used to get the app's empty shell, so a reader without JavaScript saw only
+  the word "Heimdall". Inside the app, **About** still opens its screen.
+- The site serves a `robots.txt` that lets every public page be read.
+
+### Changed
+
+- The public pages ask for access instead of a place in a queue: **Join the waiting list** is **Request access**,
+  the hero's "Invite-only for now" is "Accounts opened by invitation", and the form's card, now at `/#get-started`,
+  is **Get started with Heimdall**: "New accounts are opened by invitation. Leave your email and we'll be in touch to
+  set yours up." The web sign-in screen's **Plans and waiting list** is **Plans and pricing**. Nothing behaves
+  differently: the form still puts the address on the waiting list, and accounts are still opened by invitation.
+
+### Fixed
+
+- A missing file, such as `/sitemap.xml` or `/robots.txt` before this release, answers 404 instead of the app's
+  shell with a 200. A path whose last segment has an extension counts as a file; the app's own addresses never do.
+
 ## [4.4.1] - 2026-12-10
 
 ### Changed

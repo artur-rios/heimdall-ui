@@ -395,7 +395,7 @@ void main() {
     );
 
     // When
-    await tester.tap(find.widgetWithText(TextButton, 'Plans and waiting list'));
+    await tester.tap(find.widgetWithText(TextButton, 'Plans and pricing'));
     await tester.pumpAndSettle();
 
     // Then — in place of the app, as a link would
@@ -418,7 +418,7 @@ void main() {
     );
 
     // Then
-    expect(find.text('Plans and waiting list'), findsNothing);
+    expect(find.text('Plans and pricing'), findsNothing);
   });
 
   testWidgets('GivenTheLoginScreen_WhenAboutIsTapped_ThenItOpensAbout', (

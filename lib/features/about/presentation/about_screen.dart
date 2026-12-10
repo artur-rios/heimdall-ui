@@ -10,14 +10,15 @@ import '../../../shared/layout/app_shell.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../welcome/domain/product.dart' show documentationAddress;
+import '../../welcome/domain/product.dart'
+    show authorAddress, documentationAddress, supportAddress;
 import 'about_controller.dart';
 
 /// The author's site.
-final Uri authorUrl = Uri.parse('https://www.artur-rios.tech');
+final Uri authorUrl = Uri.parse(authorAddress);
 
 /// Where the project can be supported.
-final Uri supportUrl = Uri.parse('https://www.artur-rios.tech/support');
+final Uri supportUrl = Uri.parse(supportAddress);
 
 /// The project's documentation.
 final Uri documentationUrl = Uri.parse(documentationAddress);

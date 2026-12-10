@@ -45,7 +45,7 @@ typedef _Page = ({String file, String path, String title, String description});
 /// The home page, at `/`: what Heimdall is and does, how it works, its plans
 /// and the waiting list's form, then who sells it.
 /// Every page's top bar links it from the brand, and its bands from
-/// **Plans** and **Join the waiting list**.
+/// **Plans** and **Request access**.
 ///
 /// Its seller section restates the terms of service; a test holds the two to
 /// the same words.
@@ -101,7 +101,21 @@ const _Page _refunds = (
       'paid back by Paddle, our merchant of record.',
 );
 
-/// The public home, pricing and legal pages, by file name, for the web
+/// The About page: what Heimdall is, who makes and sells it, and how to reach
+/// them. The app has an About screen at the same address, which its own
+/// navigation still shows; a full load of `/about`, as a crawler or the
+/// payment provider's review makes, gets this page instead of the app's empty
+/// shell.
+const _Page _about = (
+  file: 'about.html',
+  path: '/about',
+  title: 'About',
+  description:
+      'About Heimdall, an identity service for applications offered by Artur '
+      'Rios: what it is, who sells it and how to reach them.',
+);
+
+/// The public home, pricing, About and legal pages, by file name, for the web
 /// build's [staticPagesFolder]: plain HTML that a visitor, a search engine or
 /// the payment provider's review reads without running the Flutter app.
 ///
@@ -170,6 +184,7 @@ Map<String, String> buildStaticPages({
       script: '\n<script src="/$pricingScriptPath" defer></script>',
     ),
     _legal.file: _render(_legal, _legalBody(), year: copyrightYear),
+    _about.file: _render(_about, _aboutBody(), year: copyrightYear),
     _terms.file: _render(
       _terms,
       _markdown(_terms, termsOfService),
@@ -392,10 +407,10 @@ String _homeBody(List<PricingPlan> plans) {
 <section id="top" class="hero" aria-labelledby="top-heading">
 <div class="wrap hero-row">
 <div class="hero-text">
-<p class="hero-badge">${_icon(markEmailUnreadOutlinedIcon, 16)}<span>${text(inviteOnlyBadge)}</span></p>
+<p class="hero-badge">${_icon(markEmailUnreadOutlinedIcon, 16)}<span>${text(accessBadge)}</span></p>
 <h1 id="top-heading">${text(productHeadline)}</h1>
 <p class="hero-lead">${text(productSummary)}</p>
-<p class="hero-actions">${_link('#waiting-list', joinWaitingListLabel, className: 'button hero-filled')}
+<p class="hero-actions">${_link('#get-started', requestAccessLabel, className: 'button hero-filled')}
 ${_anchor(documentationAddress, '${_icon(menuBookOutlinedIcon, 20)}${text(readDocumentationLabel)}', className: 'button hero-outlined')}</p>
 </div>
 <div class="hero-art" aria-hidden="true"><div class="ring ring-outer"><div class="ring ring-inner">${_mark('hero', 220)}</div></div></div>
@@ -427,20 +442,20 @@ $cards
 <p class="larger">${text(largerNeedsQuestion(scopes: largest.scopes, users: largest.users))} ${_link(largerNeedsContact.toString(), contactUsLabel)}</p>
 </div>
 </section>
-<section id="waiting-list" class="band band-waiting" aria-labelledby="waiting-list-heading">
+<section id="get-started" class="band band-waiting" aria-labelledby="get-started-heading">
 <div class="wrap">
 <div class="waiting-card">
 ${_mark('card', 56)}
-<h2 id="waiting-list-heading">${text(waitingListHeading)}</h2>
-<p>${text(inviteOnlyNotice)}</p>
+<h2 id="get-started-heading">${text(requestAccessHeading)}</h2>
+<p>${text(accessNotice)}</p>
 <form id="$waitingListFormId" class="waiting-form" novalidate hidden>
 <label for="waiting-list-email">Email</label>
 <input id="waiting-list-email" name="email" type="email" autocomplete="email" required aria-describedby="waiting-list-privacy waiting-list-status">
-<p id="waiting-list-privacy" class="waiting-privacy">We use your address only to invite you, and keep it as the ${_link(_privacy.path, 'privacy notice')} says.</p>
-<button type="submit" class="button filled">${text(joinWaitingListLabel)}</button>
+<p id="waiting-list-privacy" class="waiting-privacy">We use your address only to set up your access, and keep it as the ${_link(_privacy.path, 'privacy notice')} says.</p>
+<button type="submit" class="button filled">${text(requestAccessLabel)}</button>
 <p id="waiting-list-status" class="waiting-status" role="status" aria-live="polite"></p>
 </form>
-<noscript><p class="waiting-note">Turn on JavaScript to join the waiting list, or write to ${_link('mailto:$contactEmail', contactEmail)}.</p></noscript>
+<noscript><p class="waiting-note">Turn on JavaScript to send the form, or write to ${_link('mailto:$contactEmail', contactEmail)} to request access.</p></noscript>
 </div>
 </div>
 </section>
@@ -461,7 +476,7 @@ ${_link('mailto:$contactEmail', contactEmail)}</p>
 /// A plan's card on the home page: its name (and the popular plan's badge), tagline, monthly and yearly price
 /// (the stylesheet shows the chosen one; [pricingScriptPath] puts in the
 /// API's),
-/// its features, and the way to the waiting list.
+/// its features, and the way to the access form.
 String _homePlanCard(PricingPlan plan) {
   final code = _attribute.convert(plan.code);
 
@@ -479,8 +494,8 @@ String _homePlanCard(PricingPlan plan) {
       ? ' <span class="plan-badge">${_text.convert(popularPlanBadge)}</span>'
       : '';
   final join = _link(
-    '#waiting-list',
-    joinWaitingListLabel,
+    '#get-started',
+    requestAccessLabel,
     className: plan.popular ? 'button filled' : 'button outlined',
   );
 
@@ -529,6 +544,33 @@ ${item(_refunds, 'a full refund asked for within 14 days, and how to ask.')}
 ${item(_pricing, 'the plans, their limits and their prices.')}
 </ul>''';
 }
+
+/// The About page's text: the product in the home page's words, the seller and
+/// the merchant of record as the home page names them, the contact address,
+/// and the links the app's About screen gives.
+String _aboutBody() =>
+    '''
+<h1>About Heimdall</h1>
+<p class="lead">${_text.convert(productHeadline)} ${_text.convert(productSummary)}</p>
+<h2>Who makes and sells it</h2>
+<p>Heimdall is an identity service for applications, offered by Artur Rios
+(${_link(authorAddress, _withoutScheme(authorAddress))}). Orders are placed
+with Paddle.com, our merchant of record, which sells you the subscription,
+takes the payment, charges any sales tax or VAT, and issues the invoice.</p>
+<h2>Contact</h2>
+<p>Questions, or anything about your data or a refund:
+${_link('mailto:$contactEmail', contactEmail)}</p>
+<h2>More</h2>
+<ul class="links">
+<li>${_link(documentationAddress, documentationLinkLabel)} — how to connect an app to Heimdall.</li>
+<li>${_link(_pricing.path, pricingLinkLabel)} — the plans, their limits and their prices.</li>
+<li>${_link(_legal.path, termsAndPoliciesLinkLabel)} — the terms of service, privacy notice and refund policy.</li>
+<li>${_link(supportAddress, 'Support the project')}</li>
+</ul>''';
+
+/// [address] without its `https://`, as a link's text.
+String _withoutScheme(String address) =>
+    address.replaceFirst(RegExp('^https?://'), '');
 
 String _pricingBody(List<PricingPlan> plans) {
   final cards = plans.map(_planCard).join('\n');
@@ -647,7 +689,7 @@ String _render(
 ${_link('$home#plans', plansLinkLabel, className: 'text-button wide-only')}
 ${_link(documentationAddress, documentationLinkLabel, className: 'text-button wide-only')}
 ${_link('/login', signInLabel, className: 'text-button')}
-${_link('$home#waiting-list', joinWaitingListLabel, className: 'button filled small not-compact')}
+${_link('$home#get-started', requestAccessLabel, className: 'button filled small not-compact')}
 </nav>
 </div>
 </header>

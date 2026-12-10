@@ -1,0 +1,5 @@
+# Every public page may be read and indexed: the home page, pricing, About and
+# the legal texts. The app's own screens sit behind sign-in and hold nothing a
+# crawler could read.
+User-agent: *
+Allow: /

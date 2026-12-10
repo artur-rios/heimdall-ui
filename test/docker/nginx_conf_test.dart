@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// nginx does not inherit `add_header` into a location that declares its own,
 /// so every location that serves a page repeats the whole set: the app's
-/// fallback (`location /`), the static home page at `/`, the static pricing
-/// and legal pages, and the checkout. A header added to, or changed in, one of
+/// fallback (`location /`), the static home page at `/`, the static pricing,
+/// About and legal pages, the build's files, and the checkout. A header added to, or changed in, one of
 /// them and not the others would leave those pages without it.
 void main() {
   final configuration = File('docker/nginx.conf').readAsStringSync();
@@ -16,16 +16,17 @@ void main() {
   const home = 'location = /';
   const homeIndex = 'location = /index.html';
   const staticPages =
-      'location ~ ^/(?<heimdall_static_page>pricing|legal|terms|privacy|'
-      'refunds)/?\$';
+      'location ~ ^/(?<heimdall_static_page>pricing|about|legal|terms|'
+      'privacy|refunds)/?\$';
+  const files = r'location ~ \.[^/]*$';
   const checkout = 'location = /checkout';
   const welcome = r'location ~ ^/welcome/?$';
 
-  test('GivenTheConfiguration_WhenRead_ThenTheFourPageLocationsExist', () {
+  test('GivenTheConfiguration_WhenRead_ThenTheFivePageLocationsExist', () {
     // Then
     expect(
       locations.keys,
-      containsAll(<String>[fallback, home, staticPages, checkout]),
+      containsAll(<String>[fallback, home, staticPages, files, checkout]),
     );
   });
 
@@ -39,7 +40,7 @@ void main() {
     }
   });
 
-  for (final location in <String>[home, staticPages, checkout]) {
+  for (final location in <String>[home, staticPages, files, checkout]) {
     test('Given"$location"_WhenRead_ThenItSendsTheFallbacksHeaders', () {
       // Then — the same headers, and the same values but for the policy
       final ours = locations[location]!;
@@ -54,7 +55,7 @@ void main() {
     });
   }
 
-  for (final location in <String>[home, staticPages]) {
+  for (final location in <String>[home, staticPages, files]) {
     test('Given"$location"_WhenRead_ThenItsPolicyIsTheFallbacks', () {
       // Then
       expect(
@@ -95,6 +96,28 @@ void main() {
     expect(_directives(blocks[welcome]!), <String>[
       r'return 301 /$is_args$args',
     ]);
+  });
+
+  test('GivenAMissingFile_WhenRead_ThenItIsA404NotTheShell', () {
+    // Then — /sitemap.xml or /wp-login.php is told there is no such file,
+    // instead of being given the app's shell with a 200
+    expect(_directives(blocks[files]!), contains(r'try_files $uri =404'));
+  });
+
+  test('GivenTheAppsRoutes_WhenRead_ThenNoneNamesAFile', () {
+    // Given — the paths the app's router declares
+    final router = File('lib/app/router.dart').readAsStringSync();
+    final routes = RegExp(r"path: '([^']*)'")
+        .allMatches(router)
+        .map((match) => match.group(1)!)
+        .toList();
+
+    // Then — none would be taken for a file and answered with a 404
+    expect(routes, isNotEmpty);
+    final file = RegExp(r'\.[^/]*$');
+    for (final route in routes) {
+      expect(file.hasMatch(route), isFalse, reason: route);
+    }
   });
 
   for (final location in <String>[fallback, checkout]) {

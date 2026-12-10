@@ -91,9 +91,9 @@ RUN api_origin="$(printf '%s' "$HEIMDALL_API_BASE_URL" \
 
 # An empty HEIMDALL_API_BASE_URL would override the app's localhost default
 # with "", so a production image refuses to build without one.
-# tool/build_static_pages.dart then writes the public home, pricing and legal
-# pages into build/web/static-pages, which nginx serves at /, /pricing,
-# /legal, /terms, /privacy and /refunds; the pricing page reads its prices
+# tool/build_static_pages.dart then writes the public home, pricing, About and
+# legal pages into build/web/static-pages, which nginx serves at /, /pricing,
+# /about, /legal, /terms, /privacy and /refunds; the pricing page reads its prices
 # from the same API.
 # --no-web-resources-cdn bundles CanvasKit and Roboto into build/web. Text that
 # Roboto has no glyphs for (emoji, CJK, Arabic...) still makes the engine fetch

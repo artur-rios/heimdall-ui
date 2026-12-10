@@ -317,7 +317,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             if (ref.watch(publicHomeProvider) != null)
                               TextButton(
                                 onPressed: () => openPublicHome(ref),
-                                child: const Text('Plans and waiting list'),
+                                child: const Text('Plans and pricing'),
                               ),
                           ],
                         ),
