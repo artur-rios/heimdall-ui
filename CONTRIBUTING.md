@@ -74,9 +74,10 @@ flutter build web --release
 dart run tool/build_static_pages.dart build/web http://localhost:8080
 ```
 
-The pricing page lists each plan's limits and features, and its script (`tool/static_pages/pricing.js`) fills in
-the prices from the API's `GET /api/plans`; until then, and when there are none, each reads "Price shown at
-checkout". The script formats amounts as `lib/shared/formatting/money_format.dart` does: keep them in step.
+The pricing page lists each plan's limits, features and listed prices (`listedMonthlyPrice` and
+`listedYearlyPrice` in `lib/features/welcome/domain/plans.dart`, the Paddle catalogue's), and its script
+(`tool/static_pages/pricing.js`) replaces a price with the one the API's `GET /api/plans` gives; when it gives
+none, the listed price stays. Change the listed prices with the catalogue's. The script formats amounts as `lib/shared/formatting/money_format.dart` does: keep them in step.
 
 `/` is also the address of the app's home screen, so a reload there loads the home page. Its script
 (`tool/static_pages/home.js`) sends a tab that holds the app's session to `/login`, which takes it home; it names

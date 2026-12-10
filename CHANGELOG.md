@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.4.1] - 2026-12-10
+
+### Changed
+
+- The home and pricing pages show each plan's price without waiting for the API: Starter $9, Growth $29 and Scale
+  $79 a month, or $90, $290 and $790 a year. They were "Price shown at checkout" whenever the API had no price,
+  as in production while billing is off, so the pages listed no price at all. A price the API gives still
+  replaces the listed one.
+
 ## [4.4.0] - 2026-12-09
 
 ### Changed
@@ -838,7 +847,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.1...HEAD
+[4.4.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...v4.4.1
 [4.4.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.1...v4.4.0
 [4.3.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.3.0...v4.3.1
 [4.3.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.2.0...v4.3.0
