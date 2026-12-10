@@ -101,7 +101,21 @@ const _Page _refunds = (
       'paid back by Paddle, our merchant of record.',
 );
 
-/// The public home, pricing and legal pages, by file name, for the web
+/// The About page: what Heimdall is, who makes and sells it, and how to reach
+/// them. The app has an About screen at the same address, which its own
+/// navigation still shows; a full load of `/about`, as a crawler or the
+/// payment provider's review makes, gets this page instead of the app's empty
+/// shell.
+const _Page _about = (
+  file: 'about.html',
+  path: '/about',
+  title: 'About',
+  description:
+      'About Heimdall, an identity service for applications offered by Artur '
+      'Rios: what it is, who sells it and how to reach them.',
+);
+
+/// The public home, pricing, About and legal pages, by file name, for the web
 /// build's [staticPagesFolder]: plain HTML that a visitor, a search engine or
 /// the payment provider's review reads without running the Flutter app.
 ///
@@ -170,6 +184,7 @@ Map<String, String> buildStaticPages({
       script: '\n<script src="/$pricingScriptPath" defer></script>',
     ),
     _legal.file: _render(_legal, _legalBody(), year: copyrightYear),
+    _about.file: _render(_about, _aboutBody(), year: copyrightYear),
     _terms.file: _render(
       _terms,
       _markdown(_terms, termsOfService),
@@ -529,6 +544,33 @@ ${item(_refunds, 'a full refund asked for within 14 days, and how to ask.')}
 ${item(_pricing, 'the plans, their limits and their prices.')}
 </ul>''';
 }
+
+/// The About page's text: the product in the home page's words, the seller and
+/// the merchant of record as the home page names them, the contact address,
+/// and the links the app's About screen gives.
+String _aboutBody() =>
+    '''
+<h1>About Heimdall</h1>
+<p class="lead">${_text.convert(productHeadline)} ${_text.convert(productSummary)}</p>
+<h2>Who makes and sells it</h2>
+<p>Heimdall is an identity service for applications, offered by Artur Rios
+(${_link(authorAddress, _withoutScheme(authorAddress))}). Orders are placed
+with Paddle.com, our merchant of record, which sells you the subscription,
+takes the payment, charges any sales tax or VAT, and issues the invoice.</p>
+<h2>Contact</h2>
+<p>Questions, or anything about your data or a refund:
+${_link('mailto:$contactEmail', contactEmail)}</p>
+<h2>More</h2>
+<ul class="links">
+<li>${_link(documentationAddress, documentationLinkLabel)} — how to connect an app to Heimdall.</li>
+<li>${_link(_pricing.path, pricingLinkLabel)} — the plans, their limits and their prices.</li>
+<li>${_link(_legal.path, termsAndPoliciesLinkLabel)} — the terms of service, privacy notice and refund policy.</li>
+<li>${_link(supportAddress, 'Support the project')}</li>
+</ul>''';
+
+/// [address] without its `https://`, as a link's text.
+String _withoutScheme(String address) =>
+    address.replaceFirst(RegExp('^https?://'), '');
 
 String _pricingBody(List<PricingPlan> plans) {
   final cards = plans.map(_planCard).join('\n');

@@ -1,7 +1,8 @@
 /// What Heimdall is and does, in the public home page's words (UI-45).
 ///
 /// `tool/build_static_pages.dart` writes the web image's static home page at
-/// `/` from these, and the app's About screen links [documentationAddress].
+/// `/` from these, and its `/about` page and the app's About screen link
+/// [documentationAddress], [authorAddress] and [supportAddress].
 /// Like `plans.dart`, this file stays free of Flutter imports: the tool runs
 /// without Flutter.
 library;
@@ -39,6 +40,13 @@ const String readDocumentationLabel = 'Read the documentation';
 /// The project's documentation, the public page's one link outside it.
 const String documentationAddress =
     'https://docs.artur-rios.tech/heimdall-docs/docs/';
+
+/// The author's site, linked from the About screen and the static `/about`
+/// page.
+const String authorAddress = 'https://www.artur-rios.tech';
+
+/// Where the project can be supported, linked as the author's site is.
+const String supportAddress = 'https://www.artur-rios.tech/support';
 
 const String featuresHeading = 'Everything sign-in needs';
 

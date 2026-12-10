@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'src/static_pages.dart';
 
-/// Writes the public home, pricing and legal pages into the web build: `/`,
-/// `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` as plain HTML,
-/// which `docker/nginx.conf` serves at those paths in place of the Flutter
-/// app.
+/// Writes the public home, pricing, About and legal pages into the web build:
+/// `/`, `/pricing`, `/about`, `/legal`, `/terms`, `/privacy` and `/refunds` as
+/// plain HTML, which `docker/nginx.conf` serves at those paths in place of the
+/// Flutter app.
 ///
 /// Run from the repository root, after `flutter build web`:
 ///

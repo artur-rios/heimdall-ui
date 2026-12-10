@@ -70,6 +70,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     'home.html': 'Heimdall — Identity and sign-in for your apps',
     'pricing.html': 'Pricing — Heimdall',
     'legal.html': 'Terms and policies — Heimdall',
+    'about.html': 'About — Heimdall',
     'terms.html': 'Terms of service — Heimdall',
     'privacy.html': 'Privacy notice — Heimdall',
     'refunds.html': 'Refund policy — Heimdall',
@@ -79,6 +80,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     'home.html': '/',
     'pricing.html': '/pricing',
     'legal.html': '/legal',
+    'about.html': '/about',
     'terms.html': '/terms',
     'privacy.html': '/privacy',
     'refunds.html': '/refunds',
@@ -478,6 +480,48 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         pages['refunds.html'],
         contains('ask within 14 days of the first payment'),
       );
+    });
+  });
+
+  group('the about page', () {
+    String main(String page) =>
+        RegExp('<main[^>]*>([\\s\\S]*?)</main>').firstMatch(page)!.group(1)!;
+
+    test('GivenTheProduct_WhenBuilt_ThenItSaysWhatHeimdallIs', () {
+      // When
+      final page = main(build()['about.html']!);
+
+      // Then — the product in the home page's words
+      expect(page, contains('<h1>About Heimdall</h1>'));
+      expect(page, contains(escaped(productHeadline)));
+      expect(page, contains(escaped(productSummary)));
+    });
+
+    test('GivenTheSeller_WhenBuilt_ThenItNamesThemAndTheMerchantOfRecord', () {
+      // When
+      final page = main(build()['about.html']!);
+
+      // Then — who sells Heimdall, as the home page says, and how to reach them
+      expect(page, contains('offered by Artur Rios'));
+      expect(page, contains('Paddle.com, our merchant of record'));
+      expect(page, contains('href="mailto:$contactEmail"'));
+    });
+
+    test('GivenTheAboutScreen_WhenBuilt_ThenItGivesTheSameLinks', () {
+      // When
+      final page = main(build()['about.html']!);
+
+      // Then — the author, the documentation and support, as the app's About
+      // screen links them, and the pricing and legal pages
+      for (final href in <String>[
+        authorAddress,
+        documentationAddress,
+        supportAddress,
+        '/pricing',
+        '/legal',
+      ]) {
+        expect(page, contains('href="$href"'), reason: href);
+      }
     });
   });
 
