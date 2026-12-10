@@ -161,7 +161,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(header, contains('href="/login">$signInLabel</a>'));
         expect(
           header,
-          contains('href="$home#waiting-list">$joinWaitingListLabel</a>'),
+          contains('href="$home#get-started">$requestAccessLabel</a>'),
         );
       });
 
@@ -674,7 +674,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         for (final step in howItWorksSteps) ...<String>[step.title, step.body],
         plansHeading,
         pricingSummary,
-        inviteOnlyNotice,
+        accessNotice,
       ]) {
         expect(page, contains(escaped(text)), reason: text);
       }
@@ -699,7 +699,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         'features',
         'how-it-works',
         'plans',
-        'waiting-list',
+        'get-started',
         'seller',
       ]);
       for (final id in ids) {
@@ -717,10 +717,10 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         hero,
         contains('<h1 id="top-heading">${escaped(productHeadline)}</h1>'),
       );
-      expect(hero, contains(escaped(inviteOnlyBadge)));
+      expect(hero, contains(escaped(accessBadge)));
       expect(hero, contains('d="${markEmailUnreadOutlinedIcon.path}"'));
       expect(hero, contains(escaped(productSummary)));
-      expect(hero, contains('href="#waiting-list">$joinWaitingListLabel</a>'));
+      expect(hero, contains('href="#get-started">$requestAccessLabel</a>'));
       expect(hero, contains('href="$documentationAddress">'));
       expect(hero, contains('d="${menuBookOutlinedIcon.path}"'));
       expect(hero, contains('$readDocumentationLabel</a>'));
@@ -818,7 +818,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       }
       expect(popularPlanBadge.allMatches(plans), hasLength(1));
       expect(
-        'href="#waiting-list">$joinWaitingListLabel</a>'.allMatches(plans),
+        'href="#get-started">$requestAccessLabel</a>'.allMatches(plans),
         hasLength(pricingPlans.length),
       );
       expect(
@@ -945,15 +945,15 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     test('GivenTheWaitingList_WhenBuilt_ThenItHasTheForm', () {
       // When
       final page = main(build()['home.html']!);
-      final waitingList = section(page, 'waiting-list');
+      final waitingList = section(page, 'get-started');
 
       // Then — the notice, then the form: hidden until its script shows it,
       // since it can only be sent by that script
       expect(
         waitingList,
-        contains('<h2 id="waiting-list-heading">$waitingListHeading</h2>'),
+        contains('<h2 id="get-started-heading">$requestAccessHeading</h2>'),
       );
-      expect(waitingList, contains(escaped(inviteOnlyNotice)));
+      expect(waitingList, contains(escaped(accessNotice)));
       expect(
         waitingList,
         contains(
@@ -977,7 +977,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         waitingList,
         contains(
           '<p id="waiting-list-privacy" class="waiting-privacy">We use your '
-          'address only to invite you, and keep it as the '
+          'address only to set up your access, and keep it as the '
           '<a href="/privacy">privacy notice</a> says.</p>',
         ),
       );
@@ -985,7 +985,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         waitingList,
         contains(
           '<button type="submit" class="button filled">'
-          '$joinWaitingListLabel</button>',
+          '$requestAccessLabel</button>',
         ),
       );
       expect(
@@ -1019,15 +1019,16 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
 
     test('GivenNoJavaScript_WhenBuilt_ThenTheWaitingListSaysSo', () {
       // When
-      final waitingList = section(main(build()['home.html']!), 'waiting-list');
+      final waitingList = section(main(build()['home.html']!), 'get-started');
 
       // Then — what to do instead of a form that cannot be sent
       expect(
         waitingList,
         contains(
-          '<noscript><p class="waiting-note">Turn on JavaScript to join the '
-          'waiting list, or write to '
-          '<a href="mailto:$contactEmail">$contactEmail</a>.</p></noscript>',
+          '<noscript><p class="waiting-note">Turn on JavaScript to send the '
+          'form, or write to '
+          '<a href="mailto:$contactEmail">$contactEmail</a> to request '
+          'access.</p></noscript>',
         ),
       );
     });
@@ -1215,7 +1216,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           .firstMatch(build()['home.html']!)!
           .group(1)!;
       expect(header, contains('href="/login">$signInLabel</a>'));
-      expect(page, contains('href="#waiting-list">$joinWaitingListLabel</a>'));
+      expect(page, contains('href="#get-started">$requestAccessLabel</a>'));
       expect(page, contains('href="$documentationAddress">'));
       expect(page, contains('$readDocumentationLabel</a>'));
     });

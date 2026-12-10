@@ -23,16 +23,17 @@ const String productSummary =
     'data-protection tools the law asks for — through one API, managed from '
     'one console.';
 
-/// The hero's badge.
-const String inviteOnlyBadge = 'Invite-only for now';
+/// The hero's badge: new accounts are opened by invitation.
+const String accessBadge = 'Accounts opened by invitation';
 
-/// The waiting list's notice: the spec's words, verbatim.
-const String inviteOnlyNotice =
-    "Heimdall is invite-only for now. Leave your email and you'll hear "
-    "from us when there's a place.";
+/// The notice over the access form, which puts an address on the waiting
+/// list: the spec's words, verbatim.
+const String accessNotice =
+    "New accounts are opened by invitation. Leave your email and we'll be "
+    'in touch to set yours up.';
 
-/// The call to join the waiting list.
-const String joinWaitingListLabel = 'Join the waiting list';
+/// The call to ask for an account, which joins the waiting list.
+const String requestAccessLabel = 'Request access';
 
 /// The call to read the documentation.
 const String readDocumentationLabel = 'Read the documentation';
@@ -124,7 +125,7 @@ const List<ProductPoint> howItWorksSteps = <ProductPoint>[
 const String plansHeading = 'Simple plans';
 
 /// The heading of the waiting list's card.
-const String waitingListHeading = 'Get your invitation';
+const String requestAccessHeading = 'Get started with Heimdall';
 
 /// The labels of the static pages' links: their top bar's and their
 /// footer's.
