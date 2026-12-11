@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The application page has a **Registration invitations** card with a **Can send registration invitations** switch
+  (UI-51, heimdall-api UC-83). With it on, the application may invite people to its scope, and list and revoke the
+  invitations it sent, with its own token, while the scope accepts invitations. A System Admin or an owner of the
+  scope turns it on or off; a refusal shows the API's message. It is not shown for a deleted application.
+- The registration invitations list shows an invitation an application sent as sent by that application: its name
+  with an application icon, read by screen readers as "Application <name>".
+
+### Changed
+
+- The API client is regenerated from heimdall-api 8.4.0, which this release needs: the switch calls its new endpoint.
+
 ## [4.5.0] - 2026-12-10
 
 ### Added

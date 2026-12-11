@@ -326,8 +326,24 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
     ],
     CollectionColumn<RegistrationInvitation>(
       label: 'Invited by',
-      // The API withholds the sender once that person is gone.
-      cell: (invitation) => Text(invitation.invitedByName ?? '—'),
+      // FR-RI-26: an application that sent it with its own token is named with
+      // an application icon. The API withholds a person sender once they are
+      // gone.
+      cell: (invitation) => switch (invitation.invitedByApplicationName) {
+        final String application => Semantics(
+          label: 'Application $application',
+          excludeSemantics: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.apps, size: 16),
+              const SizedBox(width: 4),
+              Flexible(child: Text(application)),
+            ],
+          ),
+        ),
+        null => Text(invitation.invitedByName ?? '—'),
+      },
     ),
   ];
 }

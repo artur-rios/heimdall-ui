@@ -16,6 +16,7 @@ class ApplicationOutput {
     this.scopeId,
     this.ownerId,
     this.isDeleted,
+    this.canSendRegistrationInvitations,
     this.createdAt,
     this.updatedAt,
   });
@@ -37,6 +38,9 @@ class ApplicationOutput {
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final bool? isDeleted;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? canSendRegistrationInvitations;
 
   @JsonKey(
     disallowNullValue: true,

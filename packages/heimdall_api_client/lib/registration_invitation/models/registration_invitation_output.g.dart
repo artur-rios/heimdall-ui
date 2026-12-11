@@ -24,6 +24,8 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
       'revokedAt',
       'invitedById',
       'invitedByName',
+      'invitedByApplicationId',
+      'invitedByApplicationName',
     ],
     disallowNullValues: const [
       'id',
@@ -48,6 +50,8 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
     revokedAt: RegistrationInvitationOutput._read_revokedAt(json['revokedAt']),
     invitedById: json['invitedById'] as String?,
     invitedByName: json['invitedByName'] as String?,
+    invitedByApplicationId: json['invitedByApplicationId'] as String?,
+    invitedByApplicationName: json['invitedByApplicationName'] as String?,
   );
 }
 
@@ -74,4 +78,6 @@ Map<String, dynamic> _$RegistrationInvitationOutputToJson(
   ),
   'invitedById': ?instance.invitedById,
   'invitedByName': ?instance.invitedByName,
+  'invitedByApplicationId': ?instance.invitedByApplicationId,
+  'invitedByApplicationName': ?instance.invitedByApplicationName,
 };
