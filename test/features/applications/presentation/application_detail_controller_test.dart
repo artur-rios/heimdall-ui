@@ -503,4 +503,146 @@ void main() {
       expect(currentState(), isA<ApplicationDetailLoading>());
     },
   );
+
+  // UC-83 — whether the application may send its scope's registration
+  // invitations with its own token.
+  group('setInvitationPermission', () {
+    void answerPermissionWith(Result<bool> result) {
+      when(
+        () => repository.setInvitationPermission(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          enabled: any(named: 'enabled'),
+        ),
+      ).thenAnswer((_) async => result);
+    }
+
+    test(
+      'GivenAnApplication_WhenInvitationsAllowed_ThenTheFlagIsSentAndShown',
+      () async {
+        // Given
+        answerGetWith(const Success<Application>(_billing));
+        answerPermissionWith(const Success<bool>(true));
+        final controller = controllerUnderTest();
+        await controller.load();
+
+        // When
+        await controller.setInvitationPermission(enabled: true);
+
+        // Then
+        verify(
+          () => repository.setInvitationPermission(
+            scopeId: 'scope-1',
+            id: 'app-1',
+            enabled: true,
+          ),
+        ).called(1);
+        final state = currentState() as ApplicationDetailLoaded;
+        expect(state.application.canSendRegistrationInvitations, isTrue);
+        expect(state.settingPermission, isFalse);
+        expect(state.permissionFailure, isNull);
+      },
+    );
+
+    test(
+      'GivenARefusal_WhenInvitationsAllowed_ThenTheFlagStaysAndTheErrorIsKept',
+      () async {
+        // Given
+        answerGetWith(const Success<Application>(_billing));
+        answerPermissionWith(
+          const FailureResult<bool>(
+            Failure(
+              kind: FailureKind.forbidden,
+              errors: <String>['You are not an owner of the target scope.'],
+            ),
+          ),
+        );
+        final controller = controllerUnderTest();
+        await controller.load();
+
+        // When
+        await controller.setInvitationPermission(enabled: true);
+
+        // Then
+        final state = currentState() as ApplicationDetailLoaded;
+        expect(state.application.canSendRegistrationInvitations, isFalse);
+        expect(state.permissionFailure?.errors, <String>[
+          'You are not an owner of the target scope.',
+        ]);
+        expect(state.settingPermission, isFalse);
+      },
+    );
+
+    test(
+      'GivenADeletedApplication_WhenInvitationsAllowed_ThenNoRequestIsMade',
+      () async {
+        // Given
+        answerGetWith(const Success<Application>(_deleted));
+        final controller = controllerUnderTest();
+        await controller.load();
+
+        // When
+        await controller.setInvitationPermission(enabled: true);
+
+        // Then
+        verifyNever(
+          () => repository.setInvitationPermission(
+            scopeId: any(named: 'scopeId'),
+            id: any(named: 'id'),
+            enabled: any(named: 'enabled'),
+          ),
+        );
+      },
+    );
+
+    test('GivenTheValueItHas_WhenInvitationsSet_ThenNoRequestIsMade', () async {
+      // Given
+      answerGetWith(const Success<Application>(_billing));
+      final controller = controllerUnderTest();
+      await controller.load();
+
+      // When
+      await controller.setInvitationPermission(enabled: false);
+
+      // Then
+      verifyNever(
+        () => repository.setInvitationPermission(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          enabled: any(named: 'enabled'),
+        ),
+      );
+    });
+
+    test('GivenAnAllowedApplication_WhenRenamed_ThenTheFlagIsKept', () async {
+      // Given an application allowed to invite, whose update answer
+      // carries no flag
+      answerGetWith(
+        const Success<Application>(
+          Application(
+            id: 'app-1',
+            name: 'Billing',
+            ownerId: 'person-1',
+            scopeId: 'scope-1',
+            canSendRegistrationInvitations: true,
+          ),
+        ),
+      );
+      answerUpdateWith(
+        const Success<Application>(
+          Application(id: 'app-1', name: 'Invoicing', ownerId: 'person-1'),
+        ),
+      );
+      final controller = controllerUnderTest();
+      await controller.load();
+
+      // When
+      await controller.save(name: 'Invoicing', ownerId: 'person-1');
+
+      // Then
+      final state = currentState() as ApplicationDetailLoaded;
+      expect(state.application.name, 'Invoicing');
+      expect(state.application.canSendRegistrationInvitations, isTrue);
+    });
+  });
 }

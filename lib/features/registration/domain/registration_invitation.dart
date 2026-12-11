@@ -79,6 +79,7 @@ class RegistrationInvitation {
     this.usedAt,
     this.revokedAt,
     this.invitedByName,
+    this.invitedByApplicationName,
     this.kind,
     this.complimentaryPlan,
     this.complimentaryUntil,
@@ -94,6 +95,10 @@ class RegistrationInvitation {
 
   /// Who sent it, or `null` when that person is gone.
   final String? invitedByName;
+
+  /// FR-RI-26 — the application that sent it with its own token, while it
+  /// exists; `null` when a person sent it.
+  final String? invitedByApplicationName;
 
   /// What it registers; `null` only if the API left it out.
   final InvitationKind? kind;

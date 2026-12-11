@@ -1232,4 +1232,106 @@ void main() {
     expect(find.text('Discard your changes?'), findsNothing);
     expect(find.text('listing'), findsOneWidget);
   });
+
+  // UC-83 — the switch that lets the application send its scope's
+  // registration invitations with its own token.
+  group('registration invitations', () {
+    const switchTitle = 'Can send registration invitations';
+
+    Finder invitationSwitch() =>
+        find.widgetWithText(SwitchListTile, switchTitle);
+
+    void answerPermissionWith(Result<bool> result) {
+      when(
+        () => applications.setInvitationPermission(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          enabled: any(named: 'enabled'),
+        ),
+      ).thenAnswer((_) async => result);
+    }
+
+    testWidgets('GivenAnApplication_WhenOpened_ThenTheSwitchShowsItIsOff', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(const Success<Application>(_billing));
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(invitationSwitch(), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(invitationSwitch()).value, isFalse);
+      expect(
+        find.textContaining('only while the scope accepts invitations'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('GivenTheSwitch_WhenTurnedOn_ThenThePermissionIsSent', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(const Success<Application>(_billing));
+      answerPermissionWith(const Success<bool>(true));
+      await pump(tester);
+
+      // When
+      await tester.ensureVisible(invitationSwitch());
+      await tester.tap(invitationSwitch());
+      await tester.pumpAndSettle();
+
+      // Then
+      verify(
+        () => applications.setInvitationPermission(
+          scopeId: _scopeId,
+          id: _appId,
+          enabled: true,
+        ),
+      ).called(1);
+      expect(tester.widget<SwitchListTile>(invitationSwitch()).value, isTrue);
+    });
+
+    testWidgets('GivenARefusal_WhenSwitched_ThenTheApiErrorIsShown', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(const Success<Application>(_billing));
+      answerPermissionWith(
+        const FailureResult<bool>(
+          Failure(
+            kind: FailureKind.forbidden,
+            errors: <String>['You are not an owner of the target scope.'],
+          ),
+        ),
+      );
+      await pump(tester);
+
+      // When
+      await tester.ensureVisible(invitationSwitch());
+      await tester.tap(invitationSwitch());
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        find.text('You are not an owner of the target scope.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<SwitchListTile>(invitationSwitch()).value, isFalse);
+    });
+
+    testWidgets('GivenADeletedApplication_WhenOpened_ThenNoSwitchIsOffered', (
+      tester,
+    ) async {
+      // Given
+      answerGetWith(const Success<Application>(_deleted));
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(invitationSwitch(), findsNothing);
+    });
+  });
 }

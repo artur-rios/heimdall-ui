@@ -143,6 +143,41 @@ class ApiApplicationRepository implements ApplicationRepository {
   }
 
   @override
+  Future<Result<bool>> setInvitationPermission({
+    required String scopeId,
+    required String id,
+    required bool enabled,
+  }) async {
+    try {
+      final response = await _client.applicationSetRegistrationInvitations(
+        scopeId: scopeId,
+        id: id,
+        body: SetApplicationInvitationPermissionCommand(enabled: enabled),
+      );
+
+      if (response.success != true) {
+        // AF-83a to AF-83d: the API refused, and its own strings say why.
+        return FailureResult<bool>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: response.errors ?? const <String>[],
+          ),
+        );
+      }
+
+      final data = response.data;
+
+      if (data == null) {
+        return const FailureResult<bool>(_incompleteResponse);
+      }
+
+      return Success<bool>(data.canSendRegistrationInvitations ?? enabled);
+    } catch (error, stackTrace) {
+      return FailureResult<bool>(failureFromRequest(error, stackTrace));
+    }
+  }
+
+  @override
   Future<Result<Application>> update({
     required String scopeId,
     required String id,
@@ -254,6 +289,8 @@ Application applicationFromOutput(ApplicationOutput output) => Application(
   ownerId: output.ownerId ?? '',
   scopeId: output.scopeId,
   isDeleted: output.isDeleted ?? false,
+  canSendRegistrationInvitations:
+      output.canSendRegistrationInvitations ?? false,
   createdAt: output.createdAt,
   updatedAt: output.updatedAt,
 );

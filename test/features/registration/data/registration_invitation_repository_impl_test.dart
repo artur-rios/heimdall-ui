@@ -417,6 +417,33 @@ void main() {
       expect(item.invitedByName, 'Grace Hopper');
     });
 
+    // FR-RI-26 — an application of the scope sent it with its own token.
+    test(
+      'GivenAnApplicationsInvitation_WhenListed_ThenTheApplicationIsTheSender',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          listed(<Map<String, dynamic>>[
+            <String, dynamic>{
+              ...invitation,
+              'invitedById': null,
+              'invitedByName': null,
+              'invitedByApplicationId': 'a1',
+              'invitedByApplicationName': 'Moneta',
+            },
+          ]),
+        );
+
+        // When
+        final result = await repository.list(const ScopeTarget('s1'));
+
+        // Then
+        final item = result.valueOrNull!.items.single;
+        expect(item.invitedByName, isNull);
+        expect(item.invitedByApplicationName, 'Moneta');
+      },
+    );
+
     test(
       'GivenACustomerInvitation_WhenListed_ThenItsKindAndFreePlanAreMapped',
       () async {

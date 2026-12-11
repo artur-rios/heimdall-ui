@@ -164,6 +164,7 @@ void main() {
     'ownerId': 'person-1',
     'scopeId': 'scope-1',
     'isDeleted': true,
+    'canSendRegistrationInvitations': true,
     'createdAt': '2026-01-02T03:04:05.000Z',
     'updatedAt': '2026-02-03T04:05:06.000Z',
   };
@@ -432,6 +433,7 @@ void main() {
       expect(read.ownerId, 'person-1');
       expect(read.scopeId, 'scope-1');
       expect(read.isDeleted, isTrue);
+      expect(read.canSendRegistrationInvitations, isTrue);
       expect(read.createdAt, DateTime.utc(2026, 1, 2, 3, 4, 5));
       expect(read.updatedAt, DateTime.utc(2026, 2, 3, 4, 5, 6));
     });
@@ -473,6 +475,7 @@ void main() {
         expect(read.ownerId, '');
         expect(read.scopeId, isNull);
         expect(read.isDeleted, isFalse);
+        expect(read.canSendRegistrationInvitations, isFalse);
         expect(read.createdAt, isNull);
         expect(read.updatedAt, isNull);
       },
@@ -558,6 +561,82 @@ void main() {
 
       // When
       final result = await repository.getById(scopeId: 'scope-1', id: 'app-1');
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.network);
+    });
+  });
+
+  // UC-83: whether the application may send its scope's registration
+  // invitations with its own token.
+  group('setInvitationPermission', () {
+    Future<Result<bool>> allowIn(ApiApplicationRepository repository) =>
+        repository.setInvitationPermission(
+          scopeId: 'scope-1',
+          id: 'app-1',
+          enabled: true,
+        );
+
+    const allowed = StubAnswer(
+      status: 200,
+      body: <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{
+          'id': 'app-1',
+          'canSendRegistrationInvitations': true,
+        },
+      },
+    );
+
+    test(
+      'GivenAnApplication_WhenAllowed_ThenEnabledIsPutOnItsInvitations',
+      () async {
+        // Given
+        final repository = repositoryAnswering(allowed);
+
+        // When
+        final result = await allowIn(repository);
+
+        // Then
+        expect(adapter.methods.single, 'PUT');
+        expect(
+          adapter.paths.single,
+          '/api/scopes/scope-1/applications/app-1/registration-invitations',
+        );
+        expect(adapter.requests.single, <String, dynamic>{'enabled': true});
+        expect(result.valueOrNull, isTrue);
+      },
+    );
+
+    test('GivenARefusal_WhenAllowed_ThenApiErrorsAreReturned', () async {
+      // Given
+      final repository = repositoryAnswering(refused);
+
+      // When
+      final result = await allowIn(repository);
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.validation);
+      expect(result.failureOrNull?.errors, isNotEmpty);
+    });
+
+    test('GivenNoData_WhenAllowed_ThenAnIncompleteAnswerIsReturned', () async {
+      // Given
+      final repository = repositoryAnswering(noData);
+
+      // When
+      final result = await allowIn(repository);
+
+      // Then
+      expect(result.failureOrNull?.kind, FailureKind.unknown);
+    });
+
+    test('GivenNoConnection_WhenAllowed_ThenNetworkIsReturned', () async {
+      // Given
+      final repository = repositoryAnswering(noConnection);
+
+      // When
+      final result = await allowIn(repository);
 
       // Then
       expect(result.failureOrNull?.kind, FailureKind.network);
