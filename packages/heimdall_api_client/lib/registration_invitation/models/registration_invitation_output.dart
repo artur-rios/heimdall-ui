@@ -26,6 +26,8 @@ class RegistrationInvitationOutput {
     this.revokedAt,
     this.invitedById,
     this.invitedByName,
+    this.invitedByApplicationId,
+    this.invitedByApplicationName,
   });
 
   factory RegistrationInvitationOutput.fromJson(Map<String, Object?> json) =>
@@ -98,6 +100,12 @@ class RegistrationInvitationOutput {
 
   @JsonKey(includeIfNull: false)
   final String? invitedByName;
+
+  @JsonKey(includeIfNull: false)
+  final String? invitedByApplicationId;
+
+  @JsonKey(includeIfNull: false)
+  final String? invitedByApplicationName;
 
   static RegistrationInvitationKinds? _read_kind(Object? value) =>
       value == null ? null : RegistrationInvitationKinds.fromJson(value);

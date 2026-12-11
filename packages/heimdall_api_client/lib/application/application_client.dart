@@ -30,6 +30,10 @@ import 'models/delete_application_command_output_data_output_response.dart'
     show DeleteApplicationCommandOutputDataOutput$Response;
 import 'models/hard_delete_application_command_output_data_output_response.dart'
     show HardDeleteApplicationCommandOutputDataOutput$Response;
+import 'models/set_application_invitation_permission_command.dart'
+    show SetApplicationInvitationPermissionCommand;
+import 'models/set_application_invitation_permission_command_output_data_output_response.dart'
+    show SetApplicationInvitationPermissionCommandOutputDataOutput$Response;
 import 'models/update_application_command.dart' show UpdateApplicationCommand;
 import 'models/update_application_command_output_data_output_response.dart'
     show UpdateApplicationCommandOutputDataOutput$Response;
@@ -420,6 +424,86 @@ abstract class ApplicationClient {
     @Path('scopeId') required String scopeId,
     @Path('id') required String id,
   });
+  Future<SetApplicationInvitationPermissionCommandOutputDataOutput$Response>
+  _applicationSetRegistrationInvitationsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String scopeId,
+    required String id,
+    required SetApplicationInvitationPermissionCommand body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/scopes/" +
+          _pathSegment(scopeId) +
+          "/applications/" +
+          _pathSegment(id) +
+          "/registration-invitations",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return SetApplicationInvitationPermissionCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Allows or stops the application sending, listing and revoking its scope's registration invitations with
+  /// its own token (UC-83, FR-AP-17), with `{ "enabled": true }` or `false`. Off by default. Any
+  /// owner of the scope may set it, or a System Admin. Turning it off leaves the invitations the application
+  /// already sent working; owners revoke any of them from the scope's list.
+  ///
+  /// **Requires role:** System Admin or Scope Admin.
+  @PUT('/api/scopes/{scopeId}/applications/{id}/registration-invitations')
+  @Headers({'Content-Type': 'application/json'})
+  Future<SetApplicationInvitationPermissionCommandOutputDataOutput$Response>
+  applicationSetRegistrationInvitations({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('scopeId') required String scopeId,
+    @Path('id') required String id,
+    @Body() required SetApplicationInvitationPermissionCommand body,
+  });
   Future<HardDeleteApplicationCommandOutputDataOutput$Response>
   _applicationHardDeleteWithOptions({
     Map<String, Object?> extra = const {
@@ -703,6 +787,48 @@ class _ApplicationClientWithOptions extends _ApplicationClient {
             options: options,
             scopeId: scopeId,
             id: id,
+          );
+  }
+
+  @override
+  Future<SetApplicationInvitationPermissionCommandOutputDataOutput$Response>
+  applicationSetRegistrationInvitations({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String scopeId,
+    required String id,
+    required SetApplicationInvitationPermissionCommand body,
+  }) {
+    return options == null
+        ? super.applicationSetRegistrationInvitations(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
+            id: id,
+            body: body,
+          )
+        : _applicationSetRegistrationInvitationsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            scopeId: scopeId,
+            id: id,
+            body: body,
           );
   }
 
