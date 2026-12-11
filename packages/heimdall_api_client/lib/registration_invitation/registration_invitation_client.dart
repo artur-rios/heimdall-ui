@@ -43,7 +43,8 @@ abstract class RegistrationInvitationClient {
   /// Lists the scope's registration invitations (UC-65, FR-RI-16), newest first and optionally of one
   /// `status` — `Pending`, `Used`, `Exhausted`, `Expired` or `Revoked`: each one's
   /// id, address, status, when it was created and expires, when it was used or revoked, and who sent it. Never
-  /// the code or its digest. A System Admin or an owner of the scope may call it.
+  /// the code or its digest. A System Admin or an owner of the scope may call it. An application allowed to
+  /// send the scope's invitations (UC-83) may call it with its own token, and is listed only those it sent.
   ///
   /// **Requires role:** System Admin or Scope Admin.
   Future<models.RegistrationInvitationOutputPaginatedOutput$Response>
@@ -142,7 +143,10 @@ abstract class RegistrationInvitationClient {
   /// code of its own, valid for `lifetimeInSeconds` (3600 to 2592000; seven days when omitted). Answers
   /// each address's result in the order given — `Sent` with the invitation's id and expiry,
   /// `AlreadyRegistered`, `CoolingDown` or `Invalid`. The code is never in the answer. A
-  /// System Admin or an owner of the scope may call it; the scope's mode must accept invitations.
+  /// System Admin or an owner of the scope may call it; the scope's mode must accept invitations. An application
+  /// of the scope may call it too, with its own token (UC-56), once an owner has allowed it (UC-83): its
+  /// invitations name it as their sender, and a token no longer honoured answers 401, one honoured but not here
+  /// 403.
   ///
   /// Under the account-creation rate limit (Threat Model TH-51): thirty requests a minute per acting person, and
   /// as many per address, shared with the person-creation endpoints. It counts requests, not addresses, so
@@ -334,7 +338,8 @@ abstract class RegistrationInvitationClient {
 
   /// Revokes an open invitation of the scope (UC-66, FR-RI-17): its code stops working at once. An unknown
   /// invitation, or one of another target, answers 404; one already used, revoked or expired (or exhausted)
-  /// answers 409 saying which. A System Admin or an owner of the scope may call it.
+  /// answers 409 saying which. A System Admin or an owner of the scope may call it. An application allowed to
+  /// send the scope's invitations (UC-83) may call it with its own token for those it sent; any other answers 404.
   ///
   /// **Requires role:** System Admin or Scope Admin.
   @DELETE('/api/scopes/{id}/registration-invitations/{invitationId}')

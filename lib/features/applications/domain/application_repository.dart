@@ -48,6 +48,14 @@ abstract interface class ApplicationRepository {
   /// Logically deletes an application. The record is hidden, not erased.
   /// The API has no restore: only an operator can undo it, in the
   /// database, within the retention window.
+  /// UC-83 — allows or stops the application sending its scope's registration
+  /// invitations with its own token; answers the value the API now holds.
+  Future<Result<bool>> setInvitationPermission({
+    required String scopeId,
+    required String id,
+    required bool enabled,
+  });
+
   Future<Result<void>> delete({required String scopeId, required String id});
 
   /// Permanently deletes an application. Only a System Admin may, which is why

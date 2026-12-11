@@ -15,6 +15,7 @@ class AuditLogEntryOutput {
     this.recordedAt,
     this.actorId,
     this.actorRole,
+    this.actorApplicationId,
     this.action,
     this.targetId,
     this.succeeded,
@@ -44,6 +45,9 @@ class AuditLogEntryOutput {
     toJson: AuditLogEntryOutput._write_actorRole,
   )
   final int? actorRole;
+
+  @JsonKey(includeIfNull: false)
+  final String? actorApplicationId;
 
   @JsonKey(includeIfNull: false)
   final String? action;

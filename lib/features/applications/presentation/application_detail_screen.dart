@@ -332,6 +332,14 @@ class _ApplicationDetailScreenState
               // API answers 404 for it, so the card is not offered.
               if (!state.isReadOnly) ...<Widget>[
                 const SizedBox(height: 24),
+                _InvitationPermissionCard(
+                  state: state,
+                  mayChange: mayChange,
+                  onChanged: (enabled) => ref
+                      .read(applicationDetailControllerProvider(_ref).notifier)
+                      .setInvitationPermission(enabled: enabled),
+                ),
+                const SizedBox(height: 24),
                 CredentialsCard(
                   scopeId: widget.scopeId,
                   applicationId: widget.applicationId,
@@ -486,4 +494,63 @@ class _Fact extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// UC-83 — whether the application may send its scope's registration
+/// invitations with its own token (FR-AP-17, FR-AP-18).
+class _InvitationPermissionCard extends StatelessWidget {
+  const _InvitationPermissionCard({
+    required this.state,
+    required this.mayChange,
+    required this.onChanged,
+  });
+
+  final ApplicationDetailLoaded state;
+  final bool mayChange;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final allowed = state.application.canSendRegistrationInvitations;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'Registration invitations',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Can send registration invitations'),
+              subtitle: Text(
+                allowed
+                    ? 'The application may invite people to this scope, and '
+                          'list and revoke the invitations it sent, with its '
+                          'own token. It works only while the scope accepts '
+                          'invitations.'
+                    : 'Turn on to let the application invite people to this '
+                          'scope with its own token. It works only while the '
+                          'scope accepts invitations.',
+              ),
+              value: allowed,
+              // Disabled while any request of this screen is on its way, and
+              // for a caller who may not change the scope.
+              onChanged: state.busy || !mayChange ? null : onChanged,
+            ),
+            // AF-83b to AF-83d: the API's own strings, as returned.
+            if (state.permissionFailure case final refusal?) ...<Widget>[
+              const SizedBox(height: 8),
+              ErrorBanner(failure: refusal),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

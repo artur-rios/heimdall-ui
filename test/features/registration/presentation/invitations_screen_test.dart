@@ -601,6 +601,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // FR-RI-26 — an application, not a person, sent it.
+  testWidgets(
+    'GivenAnApplicationsInvitation_WhenListed_ThenTheAppIsTheSender',
+    (tester) async {
+      // Given
+      answerListWith(
+        Success<envelope.Page<RegistrationInvitation>>(
+          _page(
+            items: <RegistrationInvitation>[
+              RegistrationInvitation(
+                id: 'i4',
+                email: 'seller@example.com',
+                status: InvitationStatus.pending,
+                createdAt: DateTime.utc(2026, 12, 1, 9),
+                expiresAt: DateTime.utc(2026, 12, 8, 9),
+                invitedByApplicationName: 'Moneta',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Moneta'), findsOneWidget);
+      expect(find.byIcon(Icons.apps), findsOneWidget);
+      expect(find.bySemanticsLabel('Application Moneta'), findsOneWidget);
+    },
+  );
+
   testWidgets('GivenTheDarkTheme_WhenListed_ThenTheInvitationsShow', (
     tester,
   ) async {

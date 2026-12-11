@@ -228,6 +228,7 @@ RegistrationInvitation _invitationFrom(
   usedAt: output.usedAt,
   revokedAt: output.revokedAt,
   invitedByName: output.invitedByName,
+  invitedByApplicationName: output.invitedByApplicationName,
   kind: _kindFrom(output.kind),
   complimentaryPlan: output.complimentaryPlan,
   complimentaryUntil: output.complimentaryUntil,

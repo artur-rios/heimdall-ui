@@ -290,7 +290,8 @@ abstract class CustomerAccountClient {
   }
 
   /// Puts an account on a plan for free (UC-80), until `until` or with no end, whatever it had before.
-  /// System Admin only.
+  /// 409 while the account has a subscription with the configured payment provider: the customer cancels it
+  /// first. System Admin only.
   ///
   /// **Requires role:** System Admin.
   @PUT('/api/customer-accounts/{accountId}/complimentary')
@@ -353,8 +354,8 @@ abstract class CustomerAccountClient {
     );
   }
 
-  /// Ends an account's free plan now (UC-80), which leaves it without a plan. 409 for an account with no free
-  /// plan. System Admin only.
+  /// Ends an account's free plan now (UC-80): the account becomes `PastDue` on the plan it had, and its grace
+  /// period starts (FR-BI-24). 409 for an account with no free plan. System Admin only.
   ///
   /// **Requires role:** System Admin.
   @DELETE('/api/customer-accounts/{accountId}/complimentary')

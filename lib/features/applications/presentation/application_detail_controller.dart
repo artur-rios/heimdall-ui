@@ -61,6 +61,8 @@ final class ApplicationDetailLoaded extends ApplicationDetailState {
     this.saved = false,
     this.deleting = false,
     this.deleteFailure,
+    this.settingPermission = false,
+    this.permissionFailure,
   });
 
   final Application application;
@@ -76,6 +78,15 @@ final class ApplicationDetailLoaded extends ApplicationDetailState {
 
   /// AF-22d — a logically deleted application is shown, but nothing about it
   /// may be changed from here.
+  /// UC-83 — a change of the invitation permission is on its way.
+  final bool settingPermission;
+
+  /// UC-83 — the API refused the last change of the invitation permission.
+  final Failure? permissionFailure;
+
+  /// Any request this screen sends is on its way.
+  bool get busy => saving || deleting || settingPermission;
+
   bool get isReadOnly => application.isDeleted;
 
   ApplicationDetailLoaded copyWith({
@@ -87,6 +98,9 @@ final class ApplicationDetailLoaded extends ApplicationDetailState {
     bool? deleting,
     Failure? deleteFailure,
     bool clearDeleteFailure = false,
+    bool? settingPermission,
+    Failure? permissionFailure,
+    bool clearPermissionFailure = false,
   }) => ApplicationDetailLoaded(
     application ?? this.application,
     saving: saving ?? this.saving,
@@ -96,6 +110,10 @@ final class ApplicationDetailLoaded extends ApplicationDetailState {
     deleteFailure: clearDeleteFailure
         ? null
         : (deleteFailure ?? this.deleteFailure),
+    settingPermission: settingPermission ?? this.settingPermission,
+    permissionFailure: clearPermissionFailure
+        ? null
+        : (permissionFailure ?? this.permissionFailure),
   );
 }
 
@@ -131,8 +149,7 @@ class ApplicationDetailController extends Notifier<ApplicationDetailState>
     // its `saving`/`deleting` guard and let its answer overwrite the reread.
     final current = state;
 
-    if (current is ApplicationDetailLoaded &&
-        (current.saving || current.deleting)) {
+    if (current is ApplicationDetailLoaded && current.busy) {
       return;
     }
 
@@ -163,8 +180,7 @@ class ApplicationDetailController extends Notifier<ApplicationDetailState>
     final current = state;
 
     if (current is! ApplicationDetailLoaded ||
-        current.saving ||
-        current.deleting ||
+        current.busy ||
         current.isReadOnly) {
       return;
     }
@@ -196,8 +212,14 @@ class ApplicationDetailController extends Notifier<ApplicationDetailState>
     }
 
     state = result.fold(
-      onSuccess: (application) =>
-          ApplicationDetailLoaded(application, saved: true),
+      // The update's answer carries no invitation permission (UC-18's output),
+      // and a rename does not change it, so the one on screen is kept.
+      onSuccess: (application) => ApplicationDetailLoaded(
+        application.withInvitationPermission(
+          current.application.canSendRegistrationInvitations,
+        ),
+        saved: true,
+      ),
       // AF-22c: the refusal is kept as it came back, and the record on screen
       // is still the one the API last confirmed.
       onFailure: (failure) =>
@@ -217,6 +239,50 @@ class ApplicationDetailController extends Notifier<ApplicationDetailState>
   /// The API has no restore: only an operator can undo it, in the
   /// database, within the retention window. The confirmation says so
   /// before this is called.
+  /// UC-83 — allows or stops the application sending its scope's
+  /// registration invitations with its own token.
+  Future<void> setInvitationPermission({required bool enabled}) async {
+    final current = state;
+
+    if (current is! ApplicationDetailLoaded ||
+        current.busy ||
+        current.isReadOnly ||
+        current.application.canSendRegistrationInvitations == enabled) {
+      return;
+    }
+
+    state = current.copyWith(
+      settingPermission: true,
+      clearPermissionFailure: true,
+    );
+
+    final epoch = this.epoch;
+    final result = await ref
+        .read(applicationRepositoryProvider)
+        .setInvitationPermission(
+          scopeId: arg.scopeId,
+          id: arg.applicationId,
+          enabled: enabled,
+        );
+
+    // Reset since it was asked: the answer is an earlier build's.
+    if (!isCurrent(epoch)) {
+      return;
+    }
+
+    state = result.fold(
+      onSuccess: (allowed) => current.copyWith(
+        application: current.application.withInvitationPermission(allowed),
+        settingPermission: false,
+      ),
+      // AF-83b to AF-83d: the switch stays where the API last confirmed it.
+      onFailure: (failure) => current.copyWith(
+        settingPermission: false,
+        permissionFailure: failure,
+      ),
+    );
+  }
+
   Future<void> delete() => _delete(
     (repository) =>
         repository.delete(scopeId: arg.scopeId, id: arg.applicationId),
@@ -234,9 +300,7 @@ class ApplicationDetailController extends Notifier<ApplicationDetailState>
     final current = state;
 
     // One request at a time: each settles on the state it started from.
-    if (current is! ApplicationDetailLoaded ||
-        current.deleting ||
-        current.saving) {
+    if (current is! ApplicationDetailLoaded || current.busy) {
       return;
     }
 
