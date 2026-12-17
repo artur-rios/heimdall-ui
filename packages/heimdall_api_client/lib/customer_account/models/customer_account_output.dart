@@ -26,6 +26,7 @@ class CustomerAccountOutput {
     this.complimentaryUntil,
     this.billingCycle,
     this.currentPeriodEndsAt,
+    this.cancelsAtPeriodEnd,
     this.graceEndsAt,
     this.subscribed,
     this.suspendedAt,
@@ -107,6 +108,9 @@ class CustomerAccountOutput {
     toJson: CustomerAccountOutput._write_currentPeriodEndsAt,
   )
   final DateTime? currentPeriodEndsAt;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? cancelsAtPeriodEnd;
 
   @JsonKey(
     includeIfNull: false,

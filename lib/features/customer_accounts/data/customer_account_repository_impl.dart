@@ -268,6 +268,7 @@ CustomerAccount _fromOutput(api.CustomerAccountOutput output) =>
       deletionDueAt: output.deletionDueAt,
       lapseCause: LapseCause.fromWire(output.lapseCause),
       subscribed: output.subscribed ?? false,
+      cancelsAtPeriodEnd: output.cancelsAtPeriodEnd ?? false,
       createdAt:
           output.createdAt ??
           (throw const FormatException('Customer account without createdAt')),

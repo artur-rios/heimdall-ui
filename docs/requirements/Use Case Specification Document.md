@@ -2323,11 +2323,13 @@ Billing Portal)
    as the API gives them (FR-CA-18), and **Subscribe** on each plan that has a price. **Subscribe** calls
    `POST /api/customer-account/checkout` with the plan and cycle and opens the address it answers (UC-76),
    Moneta's hosted checkout, in the same window.
-3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>", and:
+3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>" ("Ends on <date>"
+   when they canceled it in Moneta's customer area: the API's `cancelsAtPeriodEnd`), and:
    - **Change plan** shows the plans, the current one marked **Current plan**; **Choose** asks "Change your
      plan?" ("A change that costs more is charged now and shows once the payment is confirmed; one that costs
      less starts at your next renewal."), and **Confirm** calls
-     `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again;
+     `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again. The
+     current plan's **Choose** stays enabled (AF-48k);
    - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers, Moneta's
      customer area, in the same window (UC-78), because a window opened after the call is blocked by some
      browsers. There the customer changes the card, pays an open bill, reads the bills and cancels.
@@ -2372,6 +2374,10 @@ answers, and the API holds the provider's settings, so turning billing on needs 
 - **AF-48j — Plans without prices.** If `GET /api/plans` lists the plans with no price for the chosen cycle
   (billing is off, or Moneta's prices could not be read), the picker shows their names and limits with no button,
   and under them "Plans can't be bought here right now. Write to <contact email> for help." (FR-CA-11).
+- **AF-48k — Keep the current plan.** **Choose** on the plan and cycle in force asks "Keep your current plan?"
+  ("A change waiting for your next renewal, if any, is canceled."); **Confirm** sends them to
+  `PUT /api/customer-account/plan` as any change, since Moneta drops a cheaper plan chosen for the renewal when
+  the current terms are asked for again, and the API's message is shown.
 - **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
   `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address
   cannot be opened, "Couldn't open the page. Try again."

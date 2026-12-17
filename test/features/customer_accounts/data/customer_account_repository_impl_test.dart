@@ -646,11 +646,15 @@ void main() {
     });
 
     test(
-      'GivenThePlanInForce_WhenThePlanChanges_ThenTheConflictIsKept',
+      'GivenASuspendedAccount_WhenThePlanChanges_ThenTheConflictIsKept',
       () async {
         // Given
         final repository = repositoryAnswering(
-          refused(409, 'The account is already on that plan.'),
+          refused(
+            409,
+            'Your account is suspended: pay the open bill in Manage payment '
+            'before changing your plan.',
+          ),
         );
 
         // When
@@ -659,7 +663,10 @@ void main() {
         // Then
         final failure = result.failureOrNull!;
         expect(failure.kind, FailureKind.conflict);
-        expect(failure.errors, ['The account is already on that plan.']);
+        expect(failure.errors, [
+          'Your account is suspended: pay the open bill in Manage payment '
+              'before changing your plan.',
+        ]);
       },
     );
 

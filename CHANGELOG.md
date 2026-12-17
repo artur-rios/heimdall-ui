@@ -19,6 +19,8 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
   <date>. Pay the open bill to restore your account, or write to <contact email> for help." on **Billing**, with
   **Manage payment** (Moneta's customer area) and no plan choice; its banner says "Pay the open bill to restore
   everything, or write to <contact email>." (AF-48h, AF-48i): after a lost dispute there may be no bill to pay.
+- A subscription canceled in Moneta's customer area reads "Ends on <date>" in place of "Renews on <date>" (the
+  API's `cancelsAtPeriodEnd`).
 
 ### Changed
 
@@ -26,6 +28,8 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
   of the UI.
 - The plan-change dialog says "A change that costs more is charged now and shows once the payment is confirmed; one
   that costs less starts at your next renewal." A bigger plan, or yearly in place of monthly, costs more.
+- The current plan's **Choose** is enabled again: it asks "Keep your current plan?" ("A change waiting for your
+  next renewal, if any, is canceled.") and takes back a cheaper plan chosen for the renewal (AF-48k).
 - A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**,
   and under the plans "Plans can't be bought here right now. Write to <contact email> for help." (AF-48j).
 - The terms of service and refund policy are at version 1.1: we sell the subscription and bill it

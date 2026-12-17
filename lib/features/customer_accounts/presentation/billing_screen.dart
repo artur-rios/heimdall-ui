@@ -189,15 +189,23 @@ class _ActionsState extends ConsumerState<_Actions> {
   BillingController get _controller =>
       ref.read(billingControllerProvider.notifier);
 
-  Future<void> _confirmChange(String plan, String cycle) async {
+  /// [keeping] is the account's own plan and cycle chosen again: Moneta then
+  /// drops a cheaper plan chosen for the next renewal (AF-48k).
+  Future<void> _confirmChange(
+    String plan,
+    String cycle, {
+    required bool keeping,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Change your plan?'),
-        content: const Text(
-          'A change that costs more is charged now and shows once the '
-          'payment is confirmed; one that costs less starts at your next '
-          'renewal.',
+        title: Text(keeping ? 'Keep your current plan?' : 'Change your plan?'),
+        content: Text(
+          keeping
+              ? 'A change waiting for your next renewal, if any, is canceled.'
+              : 'A change that costs more is charged now and shows once the '
+                    'payment is confirmed; one that costs less starts at your '
+                    'next renewal.',
         ),
         actions: <Widget>[
           TextButton(
@@ -324,7 +332,10 @@ class _ActionsState extends ConsumerState<_Actions> {
               ),
           ],
           if (periodEndsAt != null)
-            Text('Renews on ${formatDate(context, periodEndsAt)}'),
+            Text(
+              '${account.cancelsAtPeriodEnd ? 'Ends' : 'Renews'} on '
+              '${formatDate(context, periodEndsAt)}',
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -348,7 +359,11 @@ class _ActionsState extends ConsumerState<_Actions> {
               currentPlan: account.plan,
               currentCycle: cycle,
               busy: state.busy,
-              onChosen: _confirmChange,
+              onChosen: (plan, chosenCycle) => _confirmChange(
+                plan,
+                chosenCycle,
+                keeping: plan == account.plan && chosenCycle == cycle,
+              ),
             ),
           ],
         ] else ...<Widget>[

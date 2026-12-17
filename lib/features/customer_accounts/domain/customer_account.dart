@@ -77,6 +77,7 @@ class CustomerAccount {
     this.deletionDueAt,
     this.lapseCause,
     this.subscribed = false,
+    this.cancelsAtPeriodEnd = false,
   });
 
   final String id;
@@ -112,6 +113,10 @@ class CustomerAccount {
   /// ends (`null` when not in grace).
   final DateTime? currentPeriodEndsAt;
   final DateTime? graceEndsAt;
+
+  /// Whether the subscription ends, rather than renews, at
+  /// [currentPeriodEndsAt]: the customer canceled it in Moneta's customer area.
+  final bool cancelsAtPeriodEnd;
 
   /// When the account was suspended, when its scopes are deleted if still
   /// unpaid, and why it lapsed (all `null` while it hasn't).

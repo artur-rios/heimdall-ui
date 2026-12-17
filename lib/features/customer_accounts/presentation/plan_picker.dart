@@ -29,7 +29,8 @@ class PlanPicker extends StatefulWidget {
   /// Called with the plan's code and `monthly` or `yearly`.
   final void Function(String plan, String cycle) onChosen;
 
-  /// The plan and cycle in force, marked and not offered again.
+  /// The plan and cycle in force, marked "Current plan". It stays choosable:
+  /// choosing it again drops a change waiting for the renewal (AF-48k).
   final String? currentPlan;
   final String? currentCycle;
 
@@ -82,9 +83,6 @@ class _PlanPickerState extends State<PlanPicker> {
             cycle: _cycle,
             actionLabel: widget.actionLabel,
             current: plan.code == widget.currentPlan,
-            inForce:
-                plan.code == widget.currentPlan &&
-                _cycle == widget.currentCycle,
             busy: widget.busy,
             standIn: _standIn,
             onChosen: () => widget.onChosen(plan.code, _cycle),
@@ -117,7 +115,6 @@ class _PlanCard extends StatelessWidget {
     required this.cycle,
     required this.actionLabel,
     required this.current,
-    required this.inForce,
     required this.busy,
     required this.standIn,
     required this.onChosen,
@@ -128,7 +125,6 @@ class _PlanCard extends StatelessWidget {
   final String cycle;
   final String actionLabel;
   final bool current;
-  final bool inForce;
   final bool busy;
 
   /// The page's own plan, standing in for the API's: its price is unknown
@@ -174,7 +170,7 @@ class _PlanCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: FilledButton(
-                  onPressed: busy || inForce ? null : onChosen,
+                  onPressed: busy ? null : onChosen,
                   child: Text(actionLabel),
                 ),
               ),

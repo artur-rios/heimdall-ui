@@ -368,6 +368,115 @@ void main() {
     },
   );
 
+  testWidgets(
+    'GivenTheCurrentPlanChosen_WhenConfirmed_ThenItIsKeptAndTheApiIsCalled',
+    (tester) async {
+      // Given — a cheaper plan may be waiting for the renewal: choosing the
+      // current one again is how it is taken back
+      answerMineWith(Success<CustomerAccount>(_subscribed));
+      when(() => repository.changePlan('growth', 'monthly')).thenAnswer(
+        (_) async => const Success<String?>('Your plan stays as it is.'),
+      );
+      await pump(tester);
+      await tester.tap(find.text('Change plan'));
+      await tester.pumpAndSettle();
+
+      // When — Growth, monthly, is the account's own
+      await tester.tap(find.text('Choose').at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep your current plan?'), findsOneWidget);
+      expect(
+        find.text(
+          'A change waiting for your next renewal, if any, is canceled.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      // Then
+      verify(() => repository.changePlan('growth', 'monthly')).called(1);
+      expect(find.text('Your plan stays as it is.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('GivenACancelAtPeriodEnd_WhenShown_ThenItSaysEndsOnNotRenewsOn', (
+    tester,
+  ) async {
+    // Given — canceled in Moneta's customer area: active until the period ends
+    answerMineWith(
+      Success<CustomerAccount>(
+        CustomerAccount(
+          id: 'a1',
+          status: CustomerAccountStatus.active,
+          plan: 'growth',
+          planName: 'Growth',
+          maxScopes: 5,
+          maxUsers: 10000,
+          scopes: 2,
+          users: 1400,
+          complimentary: false,
+          subscribed: true,
+          billingCycle: 'monthly',
+          currentPeriodEndsAt: DateTime.utc(2027, 1, 5, 12),
+          cancelsAtPeriodEnd: true,
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      ),
+    );
+
+    // When
+    await pump(tester);
+
+    // Then
+    final context = tester.element(find.byType(BillingScreen));
+    final date = formatDate(context, DateTime.utc(2027, 1, 5, 12));
+    expect(find.text('Ends on $date'), findsOneWidget);
+    expect(find.textContaining('Renews on'), findsNothing);
+  });
+
+  testWidgets(
+    'GivenPastDueByFailedPaymentWithNoGraceEnd_WhenShown_ThenNoDateAndManagePaymentFirst',
+    (tester) async {
+      // Given — Moneta retries a failed renewal: no grace period runs
+      answerMineWith(
+        Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.pastDue,
+            plan: 'growth',
+            planName: 'Growth',
+            maxScopes: 5,
+            maxUsers: 10000,
+            scopes: 2,
+            users: 1,
+            complimentary: false,
+            subscribed: true,
+            billingCycle: 'monthly',
+            currentPeriodEndsAt: DateTime.utc(2027, 1, 5, 12),
+            lapseCause: LapseCause.paymentFailed,
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Payment overdue'), findsOneWidget);
+      expect(find.textContaining('Update your payment by'), findsNothing);
+      final manage = tester.getTopLeft(find.text('Manage payment'));
+      final change = tester.getTopLeft(find.text('Change plan'));
+      // First in reading order: a row above, or before it on the same row.
+      expect(
+        manage.dy < change.dy ||
+            (manage.dy == change.dy && manage.dx < change.dx),
+        isTrue,
+      );
+    },
+  );
+
   testWidgets('GivenPastDue_WhenShown_ThenTheGraceDateIsShown', (tester) async {
     // Given
     answerMineWith(
