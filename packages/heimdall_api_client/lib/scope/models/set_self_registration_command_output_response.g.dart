@@ -20,6 +20,8 @@ _$SetSelfRegistrationCommandOutput$ResponseFromJson(Map<String, dynamic> json) {
       'emailVerificationUrl',
       'passwordResetUrl',
       'registrationInvitationUrl',
+      'senderAddress',
+      'senderName',
       'ownerIds',
       'createdAt',
       'updatedAt',
@@ -46,6 +48,8 @@ _$SetSelfRegistrationCommandOutput$ResponseFromJson(Map<String, dynamic> json) {
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
     registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    senderAddress: json['senderAddress'] as String?,
+    senderName: json['senderName'] as String?,
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
@@ -73,6 +77,8 @@ Map<String, dynamic> _$SetSelfRegistrationCommandOutput$ResponseToJson(
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'senderAddress': ?instance.senderAddress,
+  'senderName': ?instance.senderName,
   'ownerIds': ?instance.ownerIds,
   'createdAt': ?SetSelfRegistrationCommandOutput$Response._write_createdAt(
     instance.createdAt,

@@ -50,6 +50,14 @@ const _linked = Scope(
   passwordResetUrl: 'https://acme.example/password-reset',
 );
 
+const _sending = Scope(
+  id: 'scope-1',
+  name: 'Acme',
+  description: 'The first tenant',
+  emailSenderAddress: 'moneta@acme.example',
+  emailSenderName: 'Moneta',
+);
+
 const _open = Scope(
   id: 'scope-1',
   name: 'Acme',
@@ -199,6 +207,8 @@ void main() {
         emailVerificationUrl: any(named: 'emailVerificationUrl'),
         passwordResetUrl: any(named: 'passwordResetUrl'),
         registrationInvitationUrl: any(named: 'registrationInvitationUrl'),
+        senderAddress: any(named: 'senderAddress'),
+        senderName: any(named: 'senderName'),
       ),
     ).thenAnswer((_) async => result);
   }
@@ -1197,8 +1207,10 @@ void main() {
       '  https://acme.example/join  ',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     verify(
@@ -1226,8 +1238,10 @@ void main() {
       '/verify-email',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     expect(
@@ -1260,8 +1274,10 @@ void main() {
       '/join',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     expect(
@@ -1350,8 +1366,10 @@ void main() {
       overlong,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     expect(find.text('Use at most 2048 characters.'), findsOneWidget);
@@ -1389,8 +1407,10 @@ void main() {
       'https://acme.example/verify-email',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     expect(
@@ -1421,13 +1441,221 @@ void main() {
       'https://acme.example/verify-email',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save changes'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
 
     // Then
     expect(find.byType(RetryBanner), findsOneWidget);
     expect(find.byType(ErrorBanner), findsNothing);
     expect(find.text('https://acme.example/verify-email'), findsOneWidget);
+  });
+
+  testWidgets(
+    'GivenAScopeWithASender_WhenTheSettingsOpen_ThenBothFieldsShowIt',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_sending));
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, 'Sender address'),
+          matching: find.text('moneta@acme.example'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, 'Sender name'),
+          matching: find.text('Moneta'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GivenAnEditedSender_WhenSaved_ThenTheSenderIsSent', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(const Success<Scope>(_acme));
+    answerLinksWith(const Success<Scope>(_sending));
+    await pump(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Sender address'),
+      ' moneta@acme.example ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Sender name'),
+      'Moneta',
+    );
+    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
+
+    // Then
+    verify(
+      () => repository.setEmailLinks(
+        id: 'scope-1',
+        emailVerificationUrl: null,
+        passwordResetUrl: null,
+        registrationInvitationUrl: null,
+        senderAddress: 'moneta@acme.example',
+        senderName: 'Moneta',
+      ),
+    ).called(1);
+  });
+
+  // The API keeps a sender it is not sent, so an unchanged one is left out.
+  testWidgets('GivenAnUnchangedSender_WhenLinksAreSaved_ThenNoSenderIsSent', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(const Success<Scope>(_sending));
+    answerLinksWith(const Success<Scope>(_sending));
+    await pump(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Verification link'),
+      'https://acme.example/verify-email',
+    );
+    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
+
+    // Then
+    verify(
+      () => repository.setEmailLinks(
+        id: 'scope-1',
+        emailVerificationUrl: 'https://acme.example/verify-email',
+        passwordResetUrl: null,
+        registrationInvitationUrl: null,
+        senderAddress: null,
+        senderName: null,
+      ),
+    ).called(1);
+  });
+
+  testWidgets('GivenAClearedSender_WhenSaved_ThenItIsSentEmpty', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(const Success<Scope>(_sending));
+    answerLinksWith(const Success<Scope>(_closed));
+    await pump(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Sender address'),
+      '',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Sender name'),
+      '',
+    );
+    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(FilledButton, 'Save changes'),
+    );
+
+    // Then
+    verify(
+      () => repository.setEmailLinks(
+        id: 'scope-1',
+        emailVerificationUrl: null,
+        passwordResetUrl: null,
+        registrationInvitationUrl: null,
+        senderAddress: '',
+        senderName: '',
+      ),
+    ).called(1);
+  });
+
+  testWidgets(
+    'GivenTheApiRefusesTheSender_WhenSaved_ThenTheMessageShowsUnderTheAddressField',
+    (tester) async {
+      // Given
+      answerGetWith(const Success<Scope>(_acme));
+      answerLinksWith(
+        const FailureResult<Scope>(
+          Failure(
+            kind: FailureKind.validation,
+            errors: <String>['Heimdall may not send from this address.'],
+          ),
+        ),
+      );
+      await pump(tester);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      // When
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Sender address'),
+        'someone@elsewhere.example',
+      );
+      await tester.pumpAndSettle();
+      await tapAfterScrolling(
+        tester,
+        find.widgetWithText(FilledButton, 'Save changes'),
+      );
+
+      // Then
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, 'Sender address'),
+          matching: find.text('Heimdall may not send from this address.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ErrorBanner), findsNothing);
+    },
+  );
+
+  // TH-71: only a System Admin may change a scope's sender.
+  testWidgets('GivenAScopeAdmin_WhenEditing_ThenTheSenderFieldsAreReadOnly', (
+    tester,
+  ) async {
+    // Given
+    answerGetWith(const Success<Scope>(_sending));
+    await pump(tester, role: 2);
+
+    // When
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // Then
+    TextField field(String label) => tester.widget<TextField>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, label),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(field('Sender address').readOnly, isTrue);
+    expect(field('Sender name').readOnly, isTrue);
+    expect(field('Verification link').readOnly, isFalse);
+    expect(
+      find.textContaining('Only a System Admin can change it.'),
+      findsNWidgets(2),
+    );
   });
 
   testWidgets('GivenEditedLinks_WhenCancelled_ThenTheSavedOnesReturn', (
@@ -1444,8 +1672,10 @@ void main() {
     );
 
     // When
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
-    await tester.pumpAndSettle();
+    await tapAfterScrolling(
+      tester,
+      find.widgetWithText(OutlinedButton, 'Cancel'),
+    );
 
     // Then
     expect(find.text('https://acme.example/verify-email'), findsOneWidget);

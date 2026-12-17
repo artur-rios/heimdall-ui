@@ -16,6 +16,7 @@ class SendRegistrationInvitationsCommand {
     this.complimentaryUntil,
     this.emails,
     this.lifetimeInSeconds,
+    this.delivery,
   });
 
   factory SendRegistrationInvitationsCommand.fromJson(
@@ -44,6 +45,9 @@ class SendRegistrationInvitationsCommand {
     toJson: SendRegistrationInvitationsCommand._write_lifetimeInSeconds,
   )
   final int? lifetimeInSeconds;
+
+  @JsonKey(includeIfNull: false)
+  final String? delivery;
 
   static DateTime? _read_complimentaryUntil(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

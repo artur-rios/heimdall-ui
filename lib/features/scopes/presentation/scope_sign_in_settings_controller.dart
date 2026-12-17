@@ -141,21 +141,36 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
 
   /// Saves the three links, trimmed, with an empty one as `null` (a clear).
   /// The API treats the body as the whole state, so all three go every time.
-  /// Nothing is sent when none differs from what the API holds.
+  ///
+  /// The sender (FR-SR-16) goes only when it changed: the API keeps one it is
+  /// not sent, and checks a new address with the email service, which need
+  /// not be asked when only a link changed. A cleared one goes empty.
+  /// Nothing is sent when nothing differs from what the API holds.
   Future<void> saveEmailLinks({
     required String? emailVerificationUrl,
     required String? passwordResetUrl,
     required String? registrationInvitationUrl,
+    String? senderAddress,
+    String? senderName,
   }) async {
     final current = state;
     final verification = normalizeEmailLink(emailVerificationUrl);
     final reset = normalizeEmailLink(passwordResetUrl);
     final invitation = normalizeEmailLink(registrationInvitationUrl);
+    final address = normalizeEmailLink(senderAddress);
+    final name = normalizeEmailLink(senderName);
+    final known = current is SignInSettingsLoaded ? current.scope : null;
+    // A sender not given at all is left as it is.
+    final addressChanged =
+        senderAddress != null && address != known?.emailSenderAddress;
+    final nameChanged = senderName != null && name != known?.emailSenderName;
 
-    if (current is SignInSettingsLoaded &&
-        verification == current.scope.emailVerificationUrl &&
-        reset == current.scope.passwordResetUrl &&
-        invitation == current.scope.registrationInvitationUrl) {
+    if (known != null &&
+        verification == known.emailVerificationUrl &&
+        reset == known.passwordResetUrl &&
+        invitation == known.registrationInvitationUrl &&
+        !addressChanged &&
+        !nameChanged) {
       acknowledgeLinks();
 
       return;
@@ -168,6 +183,8 @@ class ScopeSignInSettingsController extends Notifier<SignInSettingsState>
         emailVerificationUrl: verification,
         passwordResetUrl: reset,
         registrationInvitationUrl: invitation,
+        senderAddress: addressChanged ? address ?? '' : null,
+        senderName: nameChanged ? name ?? '' : null,
       ),
       merge: (answer, known) => answer.withPrivacySettingsOf(known),
     );

@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-17
+
+### Added
+
+- The scope's **Sign-in & sign-up** screen has a **Sender address** and a **Sender name** in its **Email links**
+  card (heimdall-api FR-SR-16): with them set, every email Heimdall sends the scope's users and invitees comes from
+  that address and name instead of Heimdall's. Only a System Admin can change them; a scope's owners see them
+  read-only. They are sent only when changed, and an address the email service doesn't allow shows "Heimdall may not
+  send from this address." under the address field.
+
+### Changed
+
+- The API client is regenerated from heimdall-api 8.5.0 (scope sender, invitation `delivery` and `code`). It reads
+  heimdall-api 8.4.0 as well, so **deploy this release before heimdall-api 8.5.0**: this release's predecessor rejects
+  the new keys.
+
 ## [4.6.0] - 2026-12-11
 
 ### Added
@@ -885,7 +901,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.6.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.1...v4.5.0
 [4.4.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.0...v4.4.1

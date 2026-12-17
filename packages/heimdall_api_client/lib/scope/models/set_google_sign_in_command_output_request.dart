@@ -21,6 +21,8 @@ class SetGoogleSignInCommandOutput$Request {
     this.emailVerificationUrl,
     this.passwordResetUrl,
     this.registrationInvitationUrl,
+    this.senderAddress,
+    this.senderName,
     this.ownerIds,
     this.createdAt,
     this.updatedAt,
@@ -62,6 +64,12 @@ class SetGoogleSignInCommandOutput$Request {
 
   @JsonKey(includeIfNull: false)
   final String? registrationInvitationUrl;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderAddress;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderName;
 
   @JsonKey(includeIfNull: false)
   final List<String>? ownerIds;

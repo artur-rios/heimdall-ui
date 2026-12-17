@@ -17,6 +17,7 @@ class InvitationSendResult {
     this.outcome,
     this.invitationId,
     this.expiresAt,
+    this.code,
   });
 
   factory InvitationSendResult.fromJson(Map<String, Object?> json) =>
@@ -42,6 +43,9 @@ class InvitationSendResult {
     toJson: InvitationSendResult._write_expiresAt,
   )
   final DateTime? expiresAt;
+
+  @JsonKey(includeIfNull: false)
+  final String? code;
 
   static InvitationSendOutcomes? _read_outcome(Object? value) =>
       value == null ? null : InvitationSendOutcomes.fromJson(value);

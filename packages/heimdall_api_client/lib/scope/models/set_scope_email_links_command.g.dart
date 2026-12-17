@@ -15,12 +15,16 @@ SetScopeEmailLinksCommand _$SetScopeEmailLinksCommandFromJson(
       'emailVerificationUrl',
       'passwordResetUrl',
       'registrationInvitationUrl',
+      'senderAddress',
+      'senderName',
     ],
   );
   return SetScopeEmailLinksCommand(
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
     registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    senderAddress: json['senderAddress'] as String?,
+    senderName: json['senderName'] as String?,
   );
 }
 
@@ -30,4 +34,6 @@ Map<String, dynamic> _$SetScopeEmailLinksCommandToJson(
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'senderAddress': ?instance.senderAddress,
+  'senderName': ?instance.senderName,
 };
