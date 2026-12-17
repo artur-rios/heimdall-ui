@@ -80,7 +80,7 @@ const _Page _terms = (
   title: 'Terms of service',
   description:
       'The terms of service of Heimdall, an identity service for '
-      'applications offered by Artur Rios, with Paddle as merchant of record.',
+      'applications offered and billed by Artur Rios.',
 );
 
 const _Page _privacy = (
@@ -98,7 +98,7 @@ const _Page _refunds = (
   title: 'Refund policy',
   description:
       "Heimdall's refund policy: a full refund asked for within 14 days, "
-      'paid back by Paddle, our merchant of record.',
+      'made by us through Moneta, our billing system.',
 );
 
 /// The About page: what Heimdall is, who makes and sells it, and how to reach
@@ -124,7 +124,7 @@ const _Page _about = (
 /// (`material_icons.dart`) and the mark drawn as inline SVG. Its waiting-list
 /// form is sent by [waitingListScriptPath] to `POST /api/waiting-list` on
 /// [apiBaseUrl]; without JavaScript the form stays hidden, and a note says
-/// so. It names the seller and the merchant of record as the terms do, and
+/// so. It names the seller and the billing system as the terms do, and
 /// gives the legal texts' contact address. Its plans' prices are the pricing
 /// page's. Its first script
 /// ([homeScriptPath]) sends a tab that holds the app's session to `/login`,
@@ -463,9 +463,8 @@ ${_mark('card', 56)}
 <div class="wrap seller">
 <h2 id="seller-heading">Who sells Heimdall</h2>
 <p>Heimdall is an identity service for applications, offered by Artur Rios.
-Orders are placed with Paddle.com, our merchant of record, which sells you the
-subscription, takes the payment, charges any sales tax or VAT, and issues the
-invoice. See the ${_link(_terms.path, 'terms of service')} and the
+We sell you the subscription and bill it through Moneta, our own billing
+system; Stripe processes your card payment for us. See the ${_link(_terms.path, 'terms of service')} and the
 ${_link(_refunds.path, 'refund policy')}.</p>
 <p>Questions, or anything about your data or a refund:
 ${_link('mailto:$contactEmail', contactEmail)}</p>
@@ -535,8 +534,8 @@ String _legalBody() {
   return '''
 <h1>${_legal.title}</h1>
 <p class="lead">The terms Heimdall is offered on, how it handles personal data,
-and how a payment is refunded. Heimdall is offered by Artur Rios; Paddle.com is
-the merchant of record for every order.</p>
+and how a payment is refunded. Heimdall is offered and billed by Artur Rios,
+through Moneta, our own billing system.</p>
 <ul class="links">
 ${item(_terms, 'what you agree to as a customer: plans and payment, limits, your data, and ending.')}
 ${item(_privacy, 'what is held about you, why, for how long, and what you can make it do.')}
@@ -546,7 +545,7 @@ ${item(_pricing, 'the plans, their limits and their prices.')}
 }
 
 /// The About page's text: the product in the home page's words, the seller and
-/// the merchant of record as the home page names them, the contact address,
+/// the billing system as the home page names them, the contact address,
 /// and the links the app's About screen gives.
 String _aboutBody() =>
     '''
@@ -554,9 +553,9 @@ String _aboutBody() =>
 <p class="lead">${_text.convert(productHeadline)} ${_text.convert(productSummary)}</p>
 <h2>Who makes and sells it</h2>
 <p>Heimdall is an identity service for applications, offered by Artur Rios
-(${_link(authorAddress, _withoutScheme(authorAddress))}). Orders are placed
-with Paddle.com, our merchant of record, which sells you the subscription,
-takes the payment, charges any sales tax or VAT, and issues the invoice.</p>
+(${_link(authorAddress, _withoutScheme(authorAddress))}). We sell you the
+subscription and bill it through Moneta, our own billing system; Stripe
+processes your card payment for us.</p>
 <h2>Contact</h2>
 <p>Questions, or anything about your data or a refund:
 ${_link('mailto:$contactEmail', contactEmail)}</p>
@@ -585,7 +584,7 @@ $cards
 </div>
 <p>Need more than ${largest.scopes} scopes or ${groupThousands(largest.users)} users?
 <a href="$contact">Contact us</a></p>
-<p class="note">Orders are placed with Paddle.com, our merchant of record, which adds any sales tax or VAT at checkout. See the
+<p class="note">We sell the subscription and bill it through Moneta, our own billing system; Stripe processes your card payment. See the
 <a href="${_terms.path}">terms of service</a> and the
 <a href="${_refunds.path}">refund policy</a>.</p>''';
 }
@@ -707,7 +706,7 @@ $columns
 </div>
 <hr>
 <p class="footer-small">© $year Heimdall</p>
-<p class="footer-small">Heimdall is offered by Artur Rios. Paddle.com is the merchant of record for every order.</p>
+<p class="footer-small">Heimdall is offered and billed by Artur Rios, through Moneta.</p>
 </div>
 </footer>
 </body>

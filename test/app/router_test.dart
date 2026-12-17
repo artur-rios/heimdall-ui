@@ -48,6 +48,11 @@ void main() {
       expect(publicRoutes, isNot(contains('/welcome')));
     });
 
+    test('GivenTheRoutes_WhenRead_ThenTheCheckoutPageIsGone', () {
+      // Then — FR-CA-12, withdrawn: Moneta hosts the checkout
+      expect(publicRoutes, isNot(contains('/checkout')));
+    });
+
     for (final link in <String>[
       '/waiting-list/confirm?token=t',
       '/waiting-list/leave?token=t',

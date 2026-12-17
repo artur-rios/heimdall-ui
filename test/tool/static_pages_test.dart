@@ -19,7 +19,7 @@ void main() {
 
 ## 1. Who
 
-Offered by **Artur Rios** & co: <https://www.paddle.com/legal/x>.
+Offered by **Artur Rios** & co: <https://www.example.com/legal/x>.
 
 - one
 - two
@@ -236,7 +236,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           );
         }
         expect(footer, contains('Artur Rios'));
-        expect(footer, contains('Paddle'));
+        expect(footer, contains('Moneta'));
       });
 
       test('Given${paths[file]}_WhenBuilt_ThenItLoadsNothingFromElsewhere', () {
@@ -337,8 +337,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(
         page,
         contains(
-          '<a href="https://www.paddle.com/legal/x">'
-          'https://www.paddle.com/legal/x</a>',
+          '<a href="https://www.example.com/legal/x">'
+          'https://www.example.com/legal/x</a>',
         ),
       );
       expect(page, contains('<li>one</li>'));
@@ -448,30 +448,31 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       for (final claim in <String>[
         'Heimdall is an identity service for applications, offered by '
             'Artur Rios',
-        'which sells you the subscription, takes the payment, charges any '
-            'sales tax or VAT, and issues the invoice',
-        'Paddle is our merchant of record',
+        'We sell you the subscription and bill it through Moneta, our own '
+            'billing system',
+        'Stripe processes your card payment for us',
       ]) {
         expect(terms, contains(claim), reason: 'the terms: $claim');
       }
       for (final claim in <String>[
         'Heimdall is an identity service for applications, offered by '
             'Artur Rios',
-        'which sells you the subscription, takes the payment, charges any '
-            'sales tax or VAT, and issues the invoice',
-        'Paddle.com, our merchant of record',
+        'We sell you the subscription and bill it through Moneta, our own '
+            'billing system',
+        'Stripe processes your card payment for us',
       ]) {
         expect(home, contains(claim), reason: 'the home page: $claim');
       }
     });
 
-    test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndPaddle', () {
+    test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndMoneta', () {
       // Then
       expect(pages['terms.html'], contains('offered by Artur Rios'));
       expect(
         pages['terms.html'],
-        contains('<strong>Paddle is our merchant of record.</strong>'),
+        contains('<strong>You buy your plan from us.</strong>'),
       );
+      expect(pages['terms.html'], contains('Moneta, our own billing system'));
     });
 
     test('GivenTheRefundPolicy_WhenBuilt_ThenItGivesFourteenDays', () {
@@ -497,13 +498,13 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(page, contains(escaped(productSummary)));
     });
 
-    test('GivenTheSeller_WhenBuilt_ThenItNamesThemAndTheMerchantOfRecord', () {
+    test('GivenTheSeller_WhenBuilt_ThenItNamesThemAndTheBillingSystem', () {
       // When
       final page = main(build()['about.html']!);
 
       // Then — who sells Heimdall, as the home page says, and how to reach them
       expect(page, contains('offered by Artur Rios'));
-      expect(page, contains('Paddle.com, our merchant of record'));
+      expect(page, contains('Moneta, our own billing system'));
       expect(page, contains('href="mailto:$contactEmail"'));
     });
 
@@ -1175,14 +1176,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       }
     });
 
-    test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndPaddle', () {
+    test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndMoneta', () {
       // When
       final page = main(build()['home.html']!);
 
       // Then — as the terms of service name them
       expect(page, contains('offered by Artur Rios'));
-      expect(page, contains('Paddle.com'));
-      expect(page, contains('merchant of record'));
+      expect(page, contains('Moneta, our own billing'));
+      expect(page, contains('Stripe'));
       expect(page, contains('<a href="/terms">'));
       expect(page, contains('<a href="/refunds">'));
     });
