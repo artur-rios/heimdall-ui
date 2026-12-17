@@ -1,6 +1,6 @@
 # Heimdall Terms of Service
 
-*Version 1.0 — 3 December 2026*
+*Version 1.1 — 17 December 2026*
 
 ## 1. Who we are
 
@@ -15,22 +15,31 @@ You keep your sign-in details to yourself and are responsible for what is done w
 ## 3. Plans and payment
 
 Each plan sets how many scopes you may own and how many users those scopes may hold in total. Prices are shown
-on the public page, monthly or yearly.
+when you choose a plan, monthly or yearly, in Brazilian reais or US dollars depending on your billing country.
 
-**Paddle is our merchant of record.** Your order is placed with Paddle.com, which sells you the subscription,
-takes the payment, charges any sales tax or VAT, and issues the invoice. Paddle's buyer terms govern the
-payment: <https://www.paddle.com/legal/checkout-buyer-terms>.
+**You buy your plan from us.** We sell you the subscription and bill it through Moneta, our own billing system.
+Stripe processes your card payment for us: you type your card into Stripe's own form, and your card number never
+reaches us. Your bills and receipts are in Moneta's customer area, which Billing in Heimdall opens; if you pay
+for more than one of our apps with the same email address, it shows all of them.
 
 A subscription renews at the end of each period until you cancel it. Cancelling stops the next renewal; the
-period already paid runs to its end.
+period already paid runs to its end. A bigger plan takes effect once its payment is confirmed, a smaller one from
+your next renewal.
 
 ## 4. Limits and late payment
 
 When your scopes reach the plan's user limit, or a payment is overdue, new sign-ups to your scopes are refused
-while existing users keep working. A missed payment starts a grace period, with reminders by email, in which you
-can pay, renew or change your plan. If it ends unpaid, your account is suspended: your applications can no
-longer use Heimdall, and you keep access to read, export and delete your data. Ninety days after suspension your
-data is deleted, and you are told beforehand.
+while existing users keep working.
+
+If a renewal payment fails, we retry it over the following week and email you; you can pay the open bill at any
+time. If it is still unpaid 14 days after it was due, or if a charge you disputed with your bank is decided
+against us, your account is suspended: your applications can no longer use Heimdall, and you keep access to
+read, export and delete your data. Paying the bill restores the account. If it stays unpaid, the subscription is
+canceled 30 days after the suspension, and your data is deleted 90 days after that; you are told beforehand.
+
+If you cancel your subscription, or a free plan ends, a grace period of 14 days begins once the period ends, with
+reminders by email, in which you can choose a plan. If it ends without one, your account is suspended in the same
+way, and your data is deleted 90 days after the suspension unless you choose a plan first.
 
 ## 5. Your data
 

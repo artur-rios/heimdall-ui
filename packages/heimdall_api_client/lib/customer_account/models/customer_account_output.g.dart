@@ -27,6 +27,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'complimentaryUntil',
       'billingCycle',
       'currentPeriodEndsAt',
+      'cancelsAtPeriodEnd',
       'graceEndsAt',
       'subscribed',
       'suspendedAt',
@@ -39,6 +40,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'scopes',
       'users',
       'complimentary',
+      'cancelsAtPeriodEnd',
       'subscribed',
       'createdAt',
     ],
@@ -63,6 +65,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
     currentPeriodEndsAt: CustomerAccountOutput._read_currentPeriodEndsAt(
       json['currentPeriodEndsAt'],
     ),
+    cancelsAtPeriodEnd: json['cancelsAtPeriodEnd'] as bool?,
     graceEndsAt: CustomerAccountOutput._read_graceEndsAt(json['graceEndsAt']),
     subscribed: json['subscribed'] as bool?,
     suspendedAt: CustomerAccountOutput._read_suspendedAt(json['suspendedAt']),
@@ -96,6 +99,7 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
   'currentPeriodEndsAt': ?CustomerAccountOutput._write_currentPeriodEndsAt(
     instance.currentPeriodEndsAt,
   ),
+  'cancelsAtPeriodEnd': ?instance.cancelsAtPeriodEnd,
   'graceEndsAt': ?CustomerAccountOutput._write_graceEndsAt(
     instance.graceEndsAt,
   ),

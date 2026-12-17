@@ -5,6 +5,7 @@ import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../welcome/domain/plans.dart';
+import '../../welcome/domain/product.dart' show contactEmail;
 import '../domain/customer_account.dart';
 import 'billing_controller.dart';
 import 'plan_picker.dart';
@@ -188,12 +189,24 @@ class _ActionsState extends ConsumerState<_Actions> {
   BillingController get _controller =>
       ref.read(billingControllerProvider.notifier);
 
-  Future<void> _confirmChange(String plan, String cycle) async {
+  /// [keeping] is the account's own plan and cycle chosen again: Moneta then
+  /// drops a cheaper plan chosen for the next renewal (AF-48k).
+  Future<void> _confirmChange(
+    String plan,
+    String cycle, {
+    required bool keeping,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Change your plan?'),
-        content: const Text("You're charged or credited the difference now."),
+        title: Text(keeping ? 'Keep your current plan?' : 'Change your plan?'),
+        content: Text(
+          keeping
+              ? 'A change waiting for your next renewal, if any, is canceled.'
+              : 'A change that costs more is charged now and shows once the '
+                    'payment is confirmed; one that costs less starts at your '
+                    'next renewal.',
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -237,6 +250,10 @@ class _ActionsState extends ConsumerState<_Actions> {
     final theme = Theme.of(context);
     final pastDue = account.status == CustomerAccountStatus.pastDue;
     final suspended = account.status == CustomerAccountStatus.suspended;
+    // Moneta suspended it for an unpaid bill and keeps the subscription:
+    // paying that bill restores it, and the API refuses a new checkout
+    // (AF-48h).
+    final billOpen = suspended && account.subscribed;
     final suspendedAt = account.suspendedAt;
     final deletionDueAt = account.deletionDueAt;
     final graceEndsAt = account.graceEndsAt;
@@ -279,7 +296,12 @@ class _ActionsState extends ConsumerState<_Actions> {
                 'Suspended since ${formatDate(context, suspendedAt)}.'
               else
                 'Your account is suspended.',
-              if (deletionDueAt != null)
+              if (billOpen)
+                // After a lost dispute there may be no bill to pay: the
+                // operator settles it.
+                'Pay the open bill to restore your account, or write to '
+                    '$contactEmail for help.'
+              else if (deletionDueAt != null)
                 'Your scopes will be deleted on '
                     '${formatDate(context, deletionDueAt)}.',
             ].join(' '),
@@ -287,7 +309,9 @@ class _ActionsState extends ConsumerState<_Actions> {
           ),
           const SizedBox(height: 12),
         ],
-        if (noEnd)
+        if (billOpen)
+          Align(alignment: Alignment.centerLeft, child: manage)
+        else if (noEnd)
           const Text('Your free plan has no end date.')
         else if (account.subscribed && !suspended) ...<Widget>[
           Text(
@@ -308,7 +332,10 @@ class _ActionsState extends ConsumerState<_Actions> {
               ),
           ],
           if (periodEndsAt != null)
-            Text('Renews on ${formatDate(context, periodEndsAt)}'),
+            Text(
+              '${account.cancelsAtPeriodEnd ? 'Ends' : 'Renews'} on '
+              '${formatDate(context, periodEndsAt)}',
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
@@ -332,7 +359,11 @@ class _ActionsState extends ConsumerState<_Actions> {
               currentPlan: account.plan,
               currentCycle: cycle,
               busy: state.busy,
-              onChosen: _confirmChange,
+              onChosen: (plan, chosenCycle) => _confirmChange(
+                plan,
+                chosenCycle,
+                keeping: plan == account.plan && chosenCycle == cycle,
+              ),
             ),
           ],
         ] else ...<Widget>[

@@ -41,15 +41,17 @@ Plan _plan(api.PlanOutput output) => Plan(
   name: output.name ?? '',
   maxScopes: output.maxScopes ?? 0,
   maxUsers: output.maxUsers ?? 0,
-  monthly: _price(output.monthlyPrice),
-  yearly: _price(output.yearlyPrice),
+  monthly: _prices(output.monthlyPrices),
+  yearly: _prices(output.yearlyPrices),
 );
 
-Price? _price(api.PriceOutput? output) {
-  final amount = output?.amount;
-  final currency = output?.currencyCode;
-
-  return amount == null || currency == null
-      ? null
-      : Price(amount: amount, currencyCode: currency);
-}
+/// The prices the API gives, leaving out any it gives without an amount or a
+/// currency.
+List<Price> _prices(List<api.PriceOutput>? outputs) => <Price>[
+  for (final output in outputs ?? const <api.PriceOutput>[])
+    if ((output.amount, output.currencyCode) case (
+      final int amount,
+      final String currency,
+    ))
+      Price(amount: amount, currencyCode: currency),
+];

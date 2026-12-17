@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// nginx does not inherit `add_header` into a location that declares its own,
 /// so every location that serves a page repeats the whole set: the app's
 /// fallback (`location /`), the static home page at `/`, the static pricing,
-/// About and legal pages, the build's files, and the checkout. A header added to, or changed in, one of
+/// About and legal pages, and the build's files. A header added to, or changed in, one of
 /// them and not the others would leave those pages without it.
 void main() {
   final configuration = File('docker/nginx.conf').readAsStringSync();
@@ -19,14 +19,13 @@ void main() {
       'location ~ ^/(?<heimdall_static_page>pricing|about|legal|terms|'
       'privacy|refunds)/?\$';
   const files = r'location ~ \.[^/]*$';
-  const checkout = 'location = /checkout';
   const welcome = r'location ~ ^/welcome/?$';
 
-  test('GivenTheConfiguration_WhenRead_ThenTheFivePageLocationsExist', () {
+  test('GivenTheConfiguration_WhenRead_ThenTheFourPageLocationsExist', () {
     // Then
     expect(
       locations.keys,
-      containsAll(<String>[fallback, home, staticPages, files, checkout]),
+      containsAll(<String>[fallback, home, staticPages, files]),
     );
   });
 
@@ -40,7 +39,7 @@ void main() {
     }
   });
 
-  for (final location in <String>[home, staticPages, files, checkout]) {
+  for (final location in <String>[home, staticPages, files]) {
     test('Given"$location"_WhenRead_ThenItSendsTheFallbacksHeaders', () {
       // Then — the same headers, and the same values but for the policy
       final ours = locations[location]!;
@@ -120,34 +119,23 @@ void main() {
     }
   });
 
-  for (final location in <String>[fallback, checkout]) {
-    test('Given"$location"_WhenRead_ThenItServesTheShellAsAFile', () {
-      // Then — a last parameter of /index.html would be an internal redirect,
-      // which `location = /index.html` would answer with a redirect home
-      final tryFiles = _directives(blocks[location]!)
-          .singleWhere((directive) => directive.startsWith('try_files '));
-      expect(tryFiles, endsWith(' /index.html =404'));
-    });
-  }
+  test('Given"$fallback"_WhenRead_ThenItServesTheShellAsAFile', () {
+    // Then — a last parameter of /index.html would be an internal redirect,
+    // which `location = /index.html` would answer with a redirect home
+    final tryFiles = _directives(blocks[fallback]!)
+        .singleWhere((directive) => directive.startsWith('try_files '));
+    expect(tryFiles, endsWith(' /index.html =404'));
+  });
 
-  test('GivenTheCheckout_WhenRead_ThenItsPolicyOnlyAddsToTheFallbacks', () {
-    // Given
-    final fallbackPolicy = _policy(
-      locations[fallback]!['Content-Security-Policy']!,
-    );
-    final checkoutPolicy = _policy(
-      locations[checkout]!['Content-Security-Policy']!,
-    );
-
-    // Then — every directive, with every source of the fallback's
-    expect(checkoutPolicy.keys.toSet(), fallbackPolicy.keys.toSet());
-    for (final MapEntry(key: directive, value: sources)
-        in fallbackPolicy.entries) {
-      expect(
-        checkoutPolicy[directive],
-        containsAll(sources),
-        reason: directive,
-      );
+  test('GivenTheConfiguration_WhenRead_ThenNoPageHasAPolicyOfItsOwn', () {
+    // Then — the checkout is Moneta's hosted page (FR-CA-12, withdrawn), so
+    // no location widens the fallback's policy for a provider's script
+    expect(locations.keys, isNot(contains('location = /checkout')));
+    final theirs = locations[fallback]!['Content-Security-Policy'];
+    for (final MapEntry(key: location, value: headers) in locations.entries) {
+      if (headers.containsKey('Content-Security-Policy')) {
+        expect(headers['Content-Security-Policy'], theirs, reason: location);
+      }
     }
   });
 }
@@ -204,18 +192,4 @@ Map<String, Map<String, String>> _locations(
     configuration,
   ).entries)
     location: <String, String>{for (final (name, value) in lines) name: value},
-};
-
-/// A Content-Security-Policy value (quoted) as its directives' sources.
-Map<String, Set<String>> _policy(String value) => <String, Set<String>>{
-  for (final directive
-      in value
-          .replaceAll('"', '')
-          .split(';')
-          .map((part) => part.trim())
-          .where((part) => part.isNotEmpty))
-    directive.split(RegExp(r'\s+')).first: directive
-        .split(RegExp(r'\s+'))
-        .skip(1)
-        .toSet(),
 };

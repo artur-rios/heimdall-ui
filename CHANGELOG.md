@@ -7,6 +7,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Billing moves from Paddle to Moneta, our own billing system, with Stripe processing the card payment.
+**This release needs heimdall-api 9.0**, whose plans list every price: deploy heimdall-api 9.0 first.
+
+### Added
+
+- A plan's prices show in every currency Moneta sells it in, BRL first, then USD, as in
+  `R$ 49,00 / US$ 9.90 per month`, with "You pay in BRL or USD, depending on your billing country." under them
+  (FR-CA-18), on **Billing**, `/pricing` and the home page.
+- An account Moneta suspended for an unpaid bill, which still holds its subscription, shows "Suspended since
+  <date>. Pay the open bill to restore your account, or write to <contact email> for help." on **Billing**, with
+  **Manage payment** (Moneta's customer area) and no plan choice; its banner says "Pay the open bill to restore
+  everything, or write to <contact email>." (AF-48h, AF-48i): after a lost dispute there may be no bill to pay.
+- A subscription canceled in Moneta's customer area reads "Ends on <date>" in place of "Renews on <date>" (the
+  API's `cancelsAtPeriodEnd`).
+
+### Changed
+
+- **Subscribe** opens Moneta's hosted checkout at the address the API answers. Turning billing on needs no rebuild
+  of the UI.
+- The plan-change dialog says "A change that costs more is charged now and shows once the payment is confirmed; one
+  that costs less starts at your next renewal." A bigger plan, or yearly in place of monthly, costs more.
+- The current plan's **Choose** is enabled again: it asks "Keep your current plan?" ("A change waiting for your
+  next renewal, if any, is canceled.") and takes back a cheaper plan chosen for the renewal (AF-48k).
+- A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**,
+  and under the plans "Plans can't be bought here right now. Write to <contact email> for help." (AF-48j).
+- The terms of service and refund policy are at version 1.1: we sell the subscription and bill it
+  through Moneta, Stripe processes the card payment, and the payment-failure timeline is Moneta's. The bundled
+  privacy notice is heimdall-api's 1.8. The public pages say the same.
+
+### Removed
+
+- **Breaking:** the `/checkout` page and Paddle's checkout script.
+- **Breaking:** the build settings `HEIMDALL_BILLING_PROVIDER`, `HEIMDALL_PADDLE_CLIENT_TOKEN` and
+  `HEIMDALL_PADDLE_ENVIRONMENT` (Docker build arguments and `config/local.json` keys): remove them from the build.
+- The fixed USD prices of `/pricing` and the home page: without the API's prices a plan shows its limits alone.
+- nginx's own content-security policy for `/checkout`.
+
 ## [4.7.1] - 2026-12-17
 
 ### Changed

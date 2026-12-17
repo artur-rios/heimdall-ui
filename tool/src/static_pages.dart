@@ -1,9 +1,10 @@
 import 'dart:convert';
 
+import 'package:heimdall_ui/features/plans/domain/plan.dart'
+    show priceCurrencyNote;
 import 'package:heimdall_ui/features/privacy/domain/privacy_notice.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
-import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import 'material_icons.dart';
@@ -80,7 +81,7 @@ const _Page _terms = (
   title: 'Terms of service',
   description:
       'The terms of service of Heimdall, an identity service for '
-      'applications offered by Artur Rios, with Paddle as merchant of record.',
+      'applications offered and billed by Artur Rios.',
 );
 
 const _Page _privacy = (
@@ -98,7 +99,7 @@ const _Page _refunds = (
   title: 'Refund policy',
   description:
       "Heimdall's refund policy: a full refund asked for within 14 days, "
-      'paid back by Paddle, our merchant of record.',
+      'made by us through Moneta, our billing system.',
 );
 
 /// The About page: what Heimdall is, who makes and sells it, and how to reach
@@ -124,7 +125,7 @@ const _Page _about = (
 /// (`material_icons.dart`) and the mark drawn as inline SVG. Its waiting-list
 /// form is sent by [waitingListScriptPath] to `POST /api/waiting-list` on
 /// [apiBaseUrl]; without JavaScript the form stays hidden, and a note says
-/// so. It names the seller and the merchant of record as the terms do, and
+/// so. It names the seller and the billing system as the terms do, and
 /// gives the legal texts' contact address. Its plans' prices are the pricing
 /// page's. Its first script
 /// ([homeScriptPath]) sends a tab that holds the app's session to `/login`,
@@ -136,10 +137,10 @@ const _Page _about = (
 /// The legal pages are the Markdown the app bundles ([termsOfService],
 /// [refundPolicy], [privacyNotice]), so they cannot say anything the app's
 /// screens do not. The pricing page lists [plans] with the public page's
-/// wording and each plan's listed prices, so that they read without
-/// JavaScript; its script ([pricingScriptPath]) replaces a price with the one
-/// `GET /api/plans` on [apiBaseUrl] gives, and leaves it when the API gives
-/// none or does not answer.
+/// wording and limits, and an empty slot for each price; its script
+/// ([pricingScriptPath]) fills the slots with the prices `GET /api/plans` on
+/// [apiBaseUrl] gives, and leaves them empty when it gives none or does not
+/// answer.
 ///
 /// Every page's footer gives [year], the year the pages are built in by
 /// default: the image is built for each release, so the year is that of the
@@ -439,6 +440,7 @@ ${_sectionHeading('plans', plansHeading, pricingSummary)}
 <ul class="plan-cards">
 $cards
 </ul>
+<p class="larger" data-price-note hidden>${text(priceCurrencyNote)}</p>
 <p class="larger">${text(largerNeedsQuestion(scopes: largest.scopes, users: largest.users))} ${_link(largerNeedsContact.toString(), contactUsLabel)}</p>
 </div>
 </section>
@@ -463,9 +465,8 @@ ${_mark('card', 56)}
 <div class="wrap seller">
 <h2 id="seller-heading">Who sells Heimdall</h2>
 <p>Heimdall is an identity service for applications, offered by Artur Rios.
-Orders are placed with Paddle.com, our merchant of record, which sells you the
-subscription, takes the payment, charges any sales tax or VAT, and issues the
-invoice. See the ${_link(_terms.path, 'terms of service')} and the
+We sell you the subscription and bill it through Moneta, our own billing
+system; Stripe processes your card payment for us. See the ${_link(_terms.path, 'terms of service')} and the
 ${_link(_refunds.path, 'refund policy')}.</p>
 <p>Questions, or anything about your data or a refund:
 ${_link('mailto:$contactEmail', contactEmail)}</p>
@@ -482,7 +483,7 @@ String _homePlanCard(PricingPlan plan) {
 
   String price(String cycle) =>
       '<p class="plan-price" data-cycle="$cycle">'
-      '${_listedPrice(plan, cycle)}</p>';
+      '${_priceSlot(plan, cycle)}</p>';
 
   final features = planFeatures(scopes: plan.scopes, users: plan.users)
       .map(
@@ -513,20 +514,13 @@ $join
 </li>''';
 }
 
-/// [plan]'s listed price for [cycle] (`monthly` or `yearly`) in its slot,
-/// written as [pricingScriptPath] writes the API's: the amount and the period
-/// in spans of their own.
-String _listedPrice(PricingPlan plan, String cycle) {
-  final yearly = cycle == 'yearly';
-  final amount = formatMoney(
-    yearly ? plan.listedYearlyPrice : plan.listedMonthlyPrice,
-    listedPricesCurrency,
-  );
-
-  return '<span data-price="${_attribute.convert(plan.code)}.$cycle">'
-      '<span class="amount">${_text.convert(amount)}</span> '
-      '<span class="per">/ ${yearly ? 'year' : 'month'}</span></span>';
-}
+/// [plan]'s price slot for [cycle] (`monthly` or `yearly`), empty:
+/// [pricingScriptPath] fills it with the API's prices, which are Moneta's.
+/// The pages hold no price of their own, so none can differ from what the
+/// customer is charged (FR-CA-18); without the script or an answer the card
+/// shows its limits alone.
+String _priceSlot(PricingPlan plan, String cycle) =>
+    '<span data-price="${_attribute.convert(plan.code)}.$cycle"></span>';
 
 String _legalBody() {
   String item(_Page page, String about) =>
@@ -535,8 +529,8 @@ String _legalBody() {
   return '''
 <h1>${_legal.title}</h1>
 <p class="lead">The terms Heimdall is offered on, how it handles personal data,
-and how a payment is refunded. Heimdall is offered by Artur Rios; Paddle.com is
-the merchant of record for every order.</p>
+and how a payment is refunded. Heimdall is offered and billed by Artur Rios,
+through Moneta, our own billing system.</p>
 <ul class="links">
 ${item(_terms, 'what you agree to as a customer: plans and payment, limits, your data, and ending.')}
 ${item(_privacy, 'what is held about you, why, for how long, and what you can make it do.')}
@@ -546,7 +540,7 @@ ${item(_pricing, 'the plans, their limits and their prices.')}
 }
 
 /// The About page's text: the product in the home page's words, the seller and
-/// the merchant of record as the home page names them, the contact address,
+/// the billing system as the home page names them, the contact address,
 /// and the links the app's About screen gives.
 String _aboutBody() =>
     '''
@@ -554,9 +548,9 @@ String _aboutBody() =>
 <p class="lead">${_text.convert(productHeadline)} ${_text.convert(productSummary)}</p>
 <h2>Who makes and sells it</h2>
 <p>Heimdall is an identity service for applications, offered by Artur Rios
-(${_link(authorAddress, _withoutScheme(authorAddress))}). Orders are placed
-with Paddle.com, our merchant of record, which sells you the subscription,
-takes the payment, charges any sales tax or VAT, and issues the invoice.</p>
+(${_link(authorAddress, _withoutScheme(authorAddress))}). We sell you the
+subscription and bill it through Moneta, our own billing system; Stripe
+processes your card payment for us.</p>
 <h2>Contact</h2>
 <p>Questions, or anything about your data or a refund:
 ${_link('mailto:$contactEmail', contactEmail)}</p>
@@ -583,9 +577,10 @@ String _pricingBody(List<PricingPlan> plans) {
 <div class="plans">
 $cards
 </div>
+<p data-price-note hidden>${_text.convert(priceCurrencyNote)}</p>
 <p>Need more than ${largest.scopes} scopes or ${groupThousands(largest.users)} users?
 <a href="$contact">Contact us</a></p>
-<p class="note">Orders are placed with Paddle.com, our merchant of record, which adds any sales tax or VAT at checkout. See the
+<p class="note">We sell the subscription and bill it through Moneta, our own billing system; Stripe processes your card payment. See the
 <a href="${_terms.path}">terms of service</a> and the
 <a href="${_refunds.path}">refund policy</a>.</p>''';
 }
@@ -594,7 +589,7 @@ String _planCard(PricingPlan plan) {
   final code = _attribute.convert(plan.code);
 
   String price(String cycle, String label) =>
-      '<div><dt>$label</dt><dd>${_listedPrice(plan, cycle)}</dd></div>';
+      '<div><dt>$label</dt><dd>${_priceSlot(plan, cycle)}</dd></div>';
 
   final features = planFeatures(
     scopes: plan.scopes,
@@ -707,7 +702,7 @@ $columns
 </div>
 <hr>
 <p class="footer-small">© $year Heimdall</p>
-<p class="footer-small">Heimdall is offered by Artur Rios. Paddle.com is the merchant of record for every order.</p>
+<p class="footer-small">Heimdall is offered and billed by Artur Rios, through Moneta.</p>
 </div>
 </footer>
 </body>
@@ -849,6 +844,7 @@ const String _homeStyle = '''
 #plans:has(#cycle-yearly:checked) .plan-price[data-cycle=monthly]{display:none}
 .plan-price [data-price]{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:6px}
 .plan-price .amount{font-size:45px;line-height:1;font-weight:800;color:var(--on-surface)}
+.plan-price .amount.multi{font-size:28px}
 .plan-price .per{padding-bottom:4px}
 .plan-card hr{width:100%;margin:24px 0;border:0;border-top:1px solid var(--outline-variant)}
 .plan-features{margin-bottom:16px}

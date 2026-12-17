@@ -14,8 +14,8 @@ PlanOutput _$PlanOutputFromJson(Map<String, dynamic> json) {
       'name',
       'maxScopes',
       'maxUsers',
-      'monthlyPrice',
-      'yearlyPrice',
+      'monthlyPrices',
+      'yearlyPrices',
     ],
     disallowNullValues: const ['maxScopes', 'maxUsers'],
   );
@@ -24,12 +24,12 @@ PlanOutput _$PlanOutputFromJson(Map<String, dynamic> json) {
     name: json['name'] as String?,
     maxScopes: PlanOutput._read_maxScopes(json['maxScopes']),
     maxUsers: PlanOutput._read_maxUsers(json['maxUsers']),
-    monthlyPrice: json['monthlyPrice'] == null
-        ? null
-        : PriceOutput.fromJson(json['monthlyPrice'] as Map<String, dynamic>),
-    yearlyPrice: json['yearlyPrice'] == null
-        ? null
-        : PriceOutput.fromJson(json['yearlyPrice'] as Map<String, dynamic>),
+    monthlyPrices: (json['monthlyPrices'] as List<dynamic>?)
+        ?.map((e) => PriceOutput.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    yearlyPrices: (json['yearlyPrices'] as List<dynamic>?)
+        ?.map((e) => PriceOutput.fromJson(e as Map<String, dynamic>))
+        .toList(),
   );
 }
 
@@ -39,6 +39,6 @@ Map<String, dynamic> _$PlanOutputToJson(PlanOutput instance) =>
       'name': ?instance.name,
       'maxScopes': ?PlanOutput._write_maxScopes(instance.maxScopes),
       'maxUsers': ?PlanOutput._write_maxUsers(instance.maxUsers),
-      'monthlyPrice': ?instance.monthlyPrice?.toJson(),
-      'yearlyPrice': ?instance.yearlyPrice?.toJson(),
+      'monthlyPrices': ?instance.monthlyPrices?.map((e) => e.toJson()).toList(),
+      'yearlyPrices': ?instance.yearlyPrices?.map((e) => e.toJson()).toList(),
     };
