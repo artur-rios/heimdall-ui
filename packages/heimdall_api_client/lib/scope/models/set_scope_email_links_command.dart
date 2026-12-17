@@ -14,6 +14,8 @@ class SetScopeEmailLinksCommand {
     this.emailVerificationUrl,
     this.passwordResetUrl,
     this.registrationInvitationUrl,
+    this.senderAddress,
+    this.senderName,
   });
 
   factory SetScopeEmailLinksCommand.fromJson(Map<String, Object?> json) =>
@@ -27,6 +29,12 @@ class SetScopeEmailLinksCommand {
 
   @JsonKey(includeIfNull: false)
   final String? registrationInvitationUrl;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderAddress;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderName;
 
   Map<String, Object?> toJson() => _$SetScopeEmailLinksCommandToJson(this);
 }

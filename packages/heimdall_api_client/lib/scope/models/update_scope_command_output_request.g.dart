@@ -20,6 +20,8 @@ UpdateScopeCommandOutput$Request _$UpdateScopeCommandOutput$RequestFromJson(
       'emailVerificationUrl',
       'passwordResetUrl',
       'registrationInvitationUrl',
+      'senderAddress',
+      'senderName',
       'ownerIds',
       'createdAt',
       'updatedAt',
@@ -43,6 +45,8 @@ UpdateScopeCommandOutput$Request _$UpdateScopeCommandOutput$RequestFromJson(
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
     registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    senderAddress: json['senderAddress'] as String?,
+    senderName: json['senderName'] as String?,
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
@@ -68,6 +72,8 @@ Map<String, dynamic> _$UpdateScopeCommandOutput$RequestToJson(
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'senderAddress': ?instance.senderAddress,
+  'senderName': ?instance.senderName,
   'ownerIds': ?instance.ownerIds,
   'createdAt': ?UpdateScopeCommandOutput$Request._write_createdAt(
     instance.createdAt,

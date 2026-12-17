@@ -17,6 +17,7 @@ SendRegistrationInvitationsCommand _$SendRegistrationInvitationsCommandFromJson(
       'complimentaryUntil',
       'emails',
       'lifetimeInSeconds',
+      'delivery',
     ],
   );
   return SendRegistrationInvitationsCommand(
@@ -33,6 +34,7 @@ SendRegistrationInvitationsCommand _$SendRegistrationInvitationsCommandFromJson(
         SendRegistrationInvitationsCommand._read_lifetimeInSeconds(
           json['lifetimeInSeconds'],
         ),
+    delivery: json['delivery'] as String?,
   );
 }
 
@@ -50,4 +52,5 @@ Map<String, dynamic> _$SendRegistrationInvitationsCommandToJson(
       ?SendRegistrationInvitationsCommand._write_lifetimeInSeconds(
         instance.lifetimeInSeconds,
       ),
+  'delivery': ?instance.delivery,
 };

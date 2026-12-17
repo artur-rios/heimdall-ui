@@ -20,6 +20,8 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
       'emailVerificationUrl',
       'passwordResetUrl',
       'registrationInvitationUrl',
+      'senderAddress',
+      'senderName',
       'isDeleted',
       'ownerIds',
       'customerAccountId',
@@ -54,6 +56,8 @@ ScopeOutput$Request _$ScopeOutput$RequestFromJson(Map<String, dynamic> json) {
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
     registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    senderAddress: json['senderAddress'] as String?,
+    senderName: json['senderName'] as String?,
     isDeleted: json['isDeleted'] as bool?,
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
@@ -83,6 +87,8 @@ Map<String, dynamic> _$ScopeOutput$RequestToJson(
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'senderAddress': ?instance.senderAddress,
+  'senderName': ?instance.senderName,
   'isDeleted': ?instance.isDeleted,
   'ownerIds': ?instance.ownerIds,
   'customerAccountId': ?instance.customerAccountId,

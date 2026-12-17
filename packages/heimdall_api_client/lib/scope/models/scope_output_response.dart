@@ -24,6 +24,8 @@ class ScopeOutput$Response {
     this.emailVerificationUrl,
     this.passwordResetUrl,
     this.registrationInvitationUrl,
+    this.senderAddress,
+    this.senderName,
     this.isDeleted,
     this.ownerIds,
     this.customerAccountId,
@@ -77,6 +79,12 @@ class ScopeOutput$Response {
 
   @JsonKey(includeIfNull: false)
   final String? registrationInvitationUrl;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderAddress;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderName;
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final bool? isDeleted;

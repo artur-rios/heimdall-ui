@@ -71,6 +71,11 @@ bool scopeOffersChanges(WidgetRef ref, String scopeId) =>
 bool scopeOffersChangesTo(WidgetRef ref, Scope scope) =>
     scope.acceptsChanges || _isSystemAdmin(ref);
 
+/// Whether the person may change a scope's email sender: a System Admin only
+/// (FR-SR-16, TH-71), since the addresses Heimdall may send from include every
+/// first-party application's.
+bool maySetScopeSender(WidgetRef ref) => _isSystemAdmin(ref);
+
 bool _isSystemAdmin(WidgetRef ref) {
   final session = ref.watch(sessionControllerProvider);
 

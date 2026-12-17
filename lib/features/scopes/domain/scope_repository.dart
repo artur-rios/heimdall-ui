@@ -83,11 +83,17 @@ abstract interface class ScopeRepository {
   /// emails point at. All three are sent every time: the API treats the body
   /// as the whole state, so a link left out — or `null` — is cleared and
   /// Heimdall's default applies again.
+  ///
+  /// The sender is the other way round (FR-SR-16): a [senderAddress] or
+  /// [senderName] left `null` is not sent and the API keeps it, and an empty
+  /// one clears it, so Heimdall's own sender applies again.
   Future<Result<Scope>> setEmailLinks({
     required String id,
     required String? emailVerificationUrl,
     required String? passwordResetUrl,
     required String? registrationInvitationUrl,
+    String? senderAddress,
+    String? senderName,
   });
 
   /// Logically deletes a scope. The record is hidden, not erased. The API
