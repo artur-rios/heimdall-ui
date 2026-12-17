@@ -2,6 +2,7 @@
 
 import 'package:json_annotation/json_annotation.dart';
 
+import 'registration_invitation_deliveries.dart';
 import 'registration_invitation_kinds.dart';
 import 'registration_invitation_statuses.dart';
 
@@ -28,6 +29,7 @@ class RegistrationInvitationOutput {
     this.invitedByName,
     this.invitedByApplicationId,
     this.invitedByApplicationName,
+    this.delivery,
   });
 
   factory RegistrationInvitationOutput.fromJson(Map<String, Object?> json) =>
@@ -107,6 +109,14 @@ class RegistrationInvitationOutput {
   @JsonKey(includeIfNull: false)
   final String? invitedByApplicationName;
 
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: RegistrationInvitationOutput._read_delivery,
+    toJson: RegistrationInvitationOutput._write_delivery,
+  )
+  final RegistrationInvitationDeliveries? delivery;
+
   static RegistrationInvitationKinds? _read_kind(Object? value) =>
       value == null ? null : RegistrationInvitationKinds.fromJson(value);
 
@@ -148,6 +158,12 @@ class RegistrationInvitationOutput {
 
   static Object? _write_revokedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
+
+  static RegistrationInvitationDeliveries? _read_delivery(Object? value) =>
+      value == null ? null : RegistrationInvitationDeliveries.fromJson(value);
+
+  static Object? _write_delivery(RegistrationInvitationDeliveries? value) =>
+      value?.toJson();
 
   Map<String, Object?> toJson() => _$RegistrationInvitationOutputToJson(this);
 }

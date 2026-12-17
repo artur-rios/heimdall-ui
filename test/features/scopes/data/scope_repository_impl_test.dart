@@ -1733,6 +1733,76 @@ void main() {
       },
     );
 
+    test('GivenASender_WhenSettingEmailLinks_ThenTheBodyCarriesSenderAddressAndSenderName', () async {
+      // Given
+      final repository = repositoryAnswering(changed);
+
+      // When
+      await repository.setEmailLinks(
+        id: 'scope-1',
+        emailVerificationUrl: null,
+        passwordResetUrl: null,
+        registrationInvitationUrl: null,
+        senderAddress: 'moneta@acme.example',
+        senderName: 'Moneta',
+      );
+
+      // Then
+      expect(adapter.requests.single, <String, dynamic>{
+        'senderAddress': 'moneta@acme.example',
+        'senderName': 'Moneta',
+      });
+    });
+
+    // The API keeps a sender left out and clears one sent empty.
+    test(
+      'GivenAClearedSender_WhenSettingEmailLinks_ThenItIsSentEmpty',
+      () async {
+        // Given
+        final repository = repositoryAnswering(changed);
+
+        // When
+        await repository.setEmailLinks(
+          id: 'scope-1',
+          emailVerificationUrl: null,
+          passwordResetUrl: null,
+          registrationInvitationUrl: null,
+          senderAddress: '',
+          senderName: '',
+        );
+
+        // Then
+        expect(adapter.requests.single, <String, dynamic>{
+          'senderAddress': '',
+          'senderName': '',
+        });
+      },
+    );
+
+    test('GivenAnAnswerWithASender_WhenEmailLinksSet_ThenItIsMapped', () async {
+      // Given
+      final repository = repositoryAnswering(
+        const StubAnswer(
+          status: 200,
+          body: <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              'id': 'scope-1',
+              'senderAddress': 'moneta@acme.example',
+              'senderName': 'Moneta',
+            },
+          },
+        ),
+      );
+
+      // When
+      final result = await setLinksIn(repository);
+
+      // Then
+      expect(result.valueOrNull!.emailSenderAddress, 'moneta@acme.example');
+      expect(result.valueOrNull!.emailSenderName, 'Moneta');
+    });
+
     // The API clears a link sent empty, so a blank one is no override.
     test('GivenClearedLinks_WhenEmailLinksSet_ThenThereAreNoLinks', () async {
       // Given

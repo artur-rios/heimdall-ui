@@ -16,6 +16,8 @@ class Scope {
     this.emailVerificationUrl,
     this.passwordResetUrl,
     this.registrationInvitationUrl,
+    this.emailSenderAddress,
+    this.emailSenderName,
     this.defaultLegalBasis,
     this.privacyNoticeUri,
     this.isDeleted = false,
@@ -53,6 +55,14 @@ class Scope {
   /// Where this scope's invitation emails link to, or `null` for Heimdall's
   /// sign-up page (FR-RG-06).
   final String? registrationInvitationUrl;
+
+  /// The address this scope's users' email comes from, or `null` for
+  /// Heimdall's (FR-SR-16). UI-31 sets it.
+  final String? emailSenderAddress;
+
+  /// The name this scope's users see as the sender of its email, or `null`
+  /// for Heimdall's (FR-SR-16). UI-31 sets it.
+  final String? emailSenderName;
 
   /// The lawful basis the scope processes its users' data on, as the API's
   /// `LegalBases` value, or `null` for the deployment default (NFR-23).
@@ -118,6 +128,8 @@ class Scope {
     emailVerificationUrl: emailVerificationUrl,
     passwordResetUrl: passwordResetUrl,
     registrationInvitationUrl: registrationInvitationUrl,
+    emailSenderAddress: emailSenderAddress,
+    emailSenderName: emailSenderName,
     defaultLegalBasis: other.defaultLegalBasis,
     privacyNoticeUri: other.privacyNoticeUri,
     isDeleted: isDeleted,
@@ -146,6 +158,8 @@ class Scope {
     emailVerificationUrl: emailVerificationUrl,
     passwordResetUrl: passwordResetUrl,
     registrationInvitationUrl: registrationInvitationUrl,
+    emailSenderAddress: emailSenderAddress,
+    emailSenderName: emailSenderName,
     defaultLegalBasis: defaultLegalBasis,
     privacyNoticeUri: privacyNoticeUri,
     isDeleted: isDeleted,

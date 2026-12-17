@@ -15,6 +15,7 @@ import '../../../shared/widgets/notice.dart';
 import '../../google_users/domain/google_user_repository.dart';
 import '../../registration/domain/registration_mode.dart';
 import '../domain/email_link.dart';
+import '../domain/email_sender.dart';
 import '../domain/scope.dart';
 import 'scope_changes.dart';
 import 'scope_sign_in_settings_controller.dart';
@@ -53,6 +54,8 @@ class _ScopeSignInSettingsScreenState
   final _verification = TextEditingController();
   final _reset = TextEditingController();
   final _invitation = TextEditingController();
+  final _senderAddress = TextEditingController();
+  final _senderName = TextEditingController();
 
   /// The record the fields were last seeded from.
   Scope? _seeded;
@@ -74,6 +77,8 @@ class _ScopeSignInSettingsScreenState
     _verification.dispose();
     _reset.dispose();
     _invitation.dispose();
+    _senderAddress.dispose();
+    _senderName.dispose();
     super.dispose();
   }
 
@@ -94,7 +99,9 @@ class _ScopeSignInSettingsScreenState
         previous == null ||
         previous.emailVerificationUrl != scope.emailVerificationUrl ||
         previous.passwordResetUrl != scope.passwordResetUrl ||
-        previous.registrationInvitationUrl != scope.registrationInvitationUrl;
+        previous.registrationInvitationUrl != scope.registrationInvitationUrl ||
+        previous.emailSenderAddress != scope.emailSenderAddress ||
+        previous.emailSenderName != scope.emailSenderName;
 
     if (!_editing || linksChanged) {
       _restore(scope);
@@ -105,6 +112,8 @@ class _ScopeSignInSettingsScreenState
     _verification.text = scope.emailVerificationUrl ?? '';
     _reset.text = scope.passwordResetUrl ?? '';
     _invitation.text = scope.registrationInvitationUrl ?? '';
+    _senderAddress.text = scope.emailSenderAddress ?? '';
+    _senderName.text = scope.emailSenderName ?? '';
   }
 
   void _startEditing() {
@@ -139,7 +148,9 @@ class _ScopeSignInSettingsScreenState
   bool _differsFrom(Scope scope) =>
       normalizeEmailLink(_verification.text) != scope.emailVerificationUrl ||
       normalizeEmailLink(_reset.text) != scope.passwordResetUrl ||
-      normalizeEmailLink(_invitation.text) != scope.registrationInvitationUrl;
+      normalizeEmailLink(_invitation.text) != scope.registrationInvitationUrl ||
+      normalizeEmailLink(_senderAddress.text) != scope.emailSenderAddress ||
+      normalizeEmailLink(_senderName.text) != scope.emailSenderName;
 
   Future<void> _save() async {
     if (!validateAndReveal(_formKey)) {
@@ -150,6 +161,8 @@ class _ScopeSignInSettingsScreenState
       emailVerificationUrl: _verification.text,
       passwordResetUrl: _reset.text,
       registrationInvitationUrl: _invitation.text,
+      senderAddress: _senderAddress.text,
+      senderName: _senderName.text,
     );
   }
 
@@ -326,6 +339,11 @@ class _ScopeSignInSettingsScreenState
     // deleted scope's do.
     final locked = state.isBusy || state.isReadOnly || !mayChange;
     final editing = _editing && !state.isReadOnly && mayChange;
+    final editingSender = editing && maySetScopeSender(ref);
+    // While the person edits the links, say why the sender stays locked.
+    final senderLocked = editing && !editingSender
+        ? 'Only a System Admin can change it.'
+        : null;
     // FR-RG-05: Google Sign-In and a Closed scope exclude each other. Only the
     // change into the conflict is held back, so neither control can trap a
     // scope in it.
@@ -423,7 +441,7 @@ class _ScopeSignInSettingsScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    if (state.linksFailure
+                    if (_bannerFailure(state.linksFailure)
                         case final Failure failure) ...<Widget>[
                       // AF-31i: a transport failure can be tried again;
                       // AF-31d: a refusal carries the API's own strings.
@@ -505,6 +523,48 @@ class _ScopeSignInSettingsScreenState
                                   'default.',
                             ).copyWith(helperMaxLines: 3),
                             validator: validateEmailLink,
+                          ),
+                          const SizedBox(height: 16),
+                          // FR-SR-16
+                          TextFormField(
+                            controller: _senderAddress,
+                            readOnly: !editingSender,
+                            maxLength: senderAddressMaxLength,
+                            maxLengthEnforcement: MaxLengthEnforcement.none,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration:
+                                recordFieldDecoration(
+                                  context,
+                                  label: 'Sender address',
+                                  editing: editingSender,
+                                  helperText: _senderHelp,
+                                ).copyWith(
+                                  helperText: senderLocked,
+                                  helperMaxLines: 3,
+                                  // The API's refusal of the address belongs to
+                                  // the field it is about.
+                                  errorText: _senderRefusal(state.linksFailure),
+                                  errorMaxLines: 3,
+                                ),
+                            validator: validateSenderAddress,
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _senderName,
+                            readOnly: !editingSender,
+                            maxLength: senderNameMaxLength,
+                            maxLengthEnforcement: MaxLengthEnforcement.none,
+                            decoration:
+                                recordFieldDecoration(
+                                  context,
+                                  label: 'Sender name',
+                                  editing: editingSender,
+                                  helperText: _senderHelp,
+                                ).copyWith(
+                                  helperText: senderLocked,
+                                  helperMaxLines: 3,
+                                ),
+                            validator: validateSenderName,
                           ),
                         ],
                       ),
@@ -597,4 +657,30 @@ class _RegistrationModeChoice extends StatelessWidget {
       ],
     );
   }
+}
+
+const _senderHelp =
+    "Who your users see as the sender of these emails. Empty: Heimdall's.";
+
+/// The API's answer when Hermes does not list the address for Heimdall.
+const _senderNotListed = 'Heimdall may not send from this address.';
+
+/// The refusal shown under the sender address field, if the save was refused
+/// for it.
+String? _senderRefusal(Failure? failure) =>
+    failure != null &&
+        failure.kind != FailureKind.network &&
+        failure.errors.contains(_senderNotListed)
+    ? _senderNotListed
+    : null;
+
+/// The refusal for the banner: everything but what the address field shows.
+Failure? _bannerFailure(Failure? failure) {
+  if (failure == null || _senderRefusal(failure) == null) {
+    return failure;
+  }
+
+  final rest = failure.errors.where((e) => e != _senderNotListed).toList();
+
+  return rest.isEmpty ? null : Failure(kind: failure.kind, errors: rest);
 }

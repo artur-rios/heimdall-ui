@@ -21,6 +21,8 @@ _$SetScopeRegistrationModeCommandOutput$RequestFromJson(
       'emailVerificationUrl',
       'passwordResetUrl',
       'registrationInvitationUrl',
+      'senderAddress',
+      'senderName',
       'ownerIds',
       'createdAt',
       'updatedAt',
@@ -45,6 +47,8 @@ _$SetScopeRegistrationModeCommandOutput$RequestFromJson(
     emailVerificationUrl: json['emailVerificationUrl'] as String?,
     passwordResetUrl: json['passwordResetUrl'] as String?,
     registrationInvitationUrl: json['registrationInvitationUrl'] as String?,
+    senderAddress: json['senderAddress'] as String?,
+    senderName: json['senderName'] as String?,
     ownerIds: (json['ownerIds'] as List<dynamic>?)
         ?.map((e) => e as String)
         .toList(),
@@ -71,6 +75,8 @@ Map<String, dynamic> _$SetScopeRegistrationModeCommandOutput$RequestToJson(
   'emailVerificationUrl': ?instance.emailVerificationUrl,
   'passwordResetUrl': ?instance.passwordResetUrl,
   'registrationInvitationUrl': ?instance.registrationInvitationUrl,
+  'senderAddress': ?instance.senderAddress,
+  'senderName': ?instance.senderName,
   'ownerIds': ?instance.ownerIds,
   'createdAt': ?SetScopeRegistrationModeCommandOutput$Request._write_createdAt(
     instance.createdAt,

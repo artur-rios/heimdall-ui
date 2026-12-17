@@ -21,6 +21,8 @@ class CreateScopeCommandOutput$Request {
     this.emailVerificationUrl,
     this.passwordResetUrl,
     this.registrationInvitationUrl,
+    this.senderAddress,
+    this.senderName,
     this.ownerIds,
     this.createdAt,
   });
@@ -61,6 +63,12 @@ class CreateScopeCommandOutput$Request {
 
   @JsonKey(includeIfNull: false)
   final String? registrationInvitationUrl;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderAddress;
+
+  @JsonKey(includeIfNull: false)
+  final String? senderName;
 
   @JsonKey(includeIfNull: false)
   final List<String>? ownerIds;

@@ -26,6 +26,7 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
       'invitedByName',
       'invitedByApplicationId',
       'invitedByApplicationName',
+      'delivery',
     ],
     disallowNullValues: const [
       'id',
@@ -33,6 +34,7 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
       'status',
       'createdAt',
       'expiresAt',
+      'delivery',
     ],
   );
   return RegistrationInvitationOutput(
@@ -52,6 +54,7 @@ RegistrationInvitationOutput _$RegistrationInvitationOutputFromJson(
     invitedByName: json['invitedByName'] as String?,
     invitedByApplicationId: json['invitedByApplicationId'] as String?,
     invitedByApplicationName: json['invitedByApplicationName'] as String?,
+    delivery: RegistrationInvitationOutput._read_delivery(json['delivery']),
   );
 }
 
@@ -80,4 +83,5 @@ Map<String, dynamic> _$RegistrationInvitationOutputToJson(
   'invitedByName': ?instance.invitedByName,
   'invitedByApplicationId': ?instance.invitedByApplicationId,
   'invitedByApplicationName': ?instance.invitedByApplicationName,
+  'delivery': ?RegistrationInvitationOutput._write_delivery(instance.delivery),
 };

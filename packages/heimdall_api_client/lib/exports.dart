@@ -249,6 +249,7 @@ export 'plan/models/price_output.dart';
 export 'plan/plan_client.dart';
 export 'registration_invitation/models/invitation_send_outcomes.dart';
 export 'registration_invitation/models/invitation_send_result.dart';
+export 'registration_invitation/models/registration_invitation_deliveries.dart';
 export 'registration_invitation/models/registration_invitation_kinds.dart';
 export 'registration_invitation/models/registration_invitation_output.dart';
 export 'registration_invitation/models/registration_invitation_output_paginated_output_request.dart';
