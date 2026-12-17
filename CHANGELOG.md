@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.7.1] - 2026-12-17
+
+### Changed
+
+- The scope's **Sender name** is checked as the email service checks it: besides line breaks and `" < > @ \`, it
+  refuses invisible characters, such as a bidirectional override or a zero-width space, with "Use no line breaks or
+  invisible characters and none of " < > @ \.".
+
 ## [4.7.0] - 2026-12-17
 
 ### Added
@@ -901,7 +909,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.1...HEAD
+[4.7.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.0...v4.7.1
 [4.7.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.4.1...v4.5.0

@@ -39,11 +39,25 @@ void main() {
       expect(validateSenderName(''), isNull);
     });
 
-    for (final name in <String>['A "B"', 'A <B>', 'a@b', r'A\B', 'A\nB']) {
+    for (final name in <String>[
+      'A "B"',
+      'A <B>',
+      'a@b',
+      r'A\B',
+      'A\nB',
+      'Moneta\u202E',
+      'Mon\u200Beta',
+      'Mon\u2028eta',
+      'Mon\u2029eta',
+      '\uFEFFMoneta',
+      'Mon\u0085eta',
+      'Mon\u00ADeta',
+      'Mon\u2066eta',
+    ]) {
       test('GivenTheName ${name}_WhenValidated_ThenItIsRefused', () {
         expect(
           validateSenderName(name),
-          'Use no line breaks and none of " < > @ \\.',
+          'Use no line breaks or invisible characters and none of " < > @ \\.',
         );
       });
     }
