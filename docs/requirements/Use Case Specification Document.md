@@ -2325,8 +2325,8 @@ Billing Portal)
    Moneta's hosted checkout, in the same window.
 3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>", and:
    - **Change plan** shows the plans, the current one marked **Current plan**; **Choose** asks "Change your
-     plan?" ("A bigger plan is charged now and shows once the payment is confirmed; a smaller one starts at your
-     next renewal."), and **Confirm** calls
+     plan?" ("A change that costs more is charged now and shows once the payment is confirmed; one that costs
+     less starts at your next renewal."), and **Confirm** calls
      `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again;
    - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers, Moneta's
      customer area, in the same window (UC-78), because a window opened after the call is blocked by some

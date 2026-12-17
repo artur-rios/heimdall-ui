@@ -24,8 +24,8 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
 
 - **Subscribe** opens Moneta's hosted checkout at the address the API answers. Turning billing on needs no rebuild
   of the UI.
-- The plan-change dialog says "A bigger plan is charged now and shows once the payment is confirmed; a smaller one
-  starts at your next renewal."
+- The plan-change dialog says "A change that costs more is charged now and shows once the payment is confirmed; one
+  that costs less starts at your next renewal." A bigger plan, or yearly in place of monthly, costs more.
 - A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**,
   and under the plans "Plans can't be bought here right now. Write to <contact email> for help." (AF-48j).
 - The terms of service and refund policy are at version 1.1: we sell the subscription and bill it

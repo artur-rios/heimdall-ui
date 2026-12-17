@@ -352,8 +352,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'A bigger plan is charged now and shows once the payment is '
-          'confirmed; a smaller one starts at your next renewal.',
+          'A change that costs more is charged now and shows once the '
+          'payment is confirmed; one that costs less starts at your next '
+          'renewal.',
         ),
         findsOneWidget,
       );

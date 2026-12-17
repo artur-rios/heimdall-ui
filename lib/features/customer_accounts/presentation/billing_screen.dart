@@ -195,8 +195,9 @@ class _ActionsState extends ConsumerState<_Actions> {
       builder: (context) => AlertDialog(
         title: const Text('Change your plan?'),
         content: const Text(
-          'A bigger plan is charged now and shows once the payment is '
-          'confirmed; a smaller one starts at your next renewal.',
+          'A change that costs more is charged now and shows once the '
+          'payment is confirmed; one that costs less starts at your next '
+          'renewal.',
         ),
         actions: <Widget>[
           TextButton(
