@@ -15,7 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   card (heimdall-api FR-SR-16): with them set, every email Heimdall sends the scope's users and invitees comes from
   that address and name instead of Heimdall's. Only a System Admin can change them; a scope's owners see them
   read-only. They are sent only when changed, and an address the email service doesn't allow shows "Heimdall may not
-  send from this address." under the address field.
+  send from this address." under the address field. The name is checked as the email service checks it: no line
+  breaks, no invisible characters (such as a bidirectional override or a zero-width space) and none of `" < > @ \`.
 
 ### Changed
 
