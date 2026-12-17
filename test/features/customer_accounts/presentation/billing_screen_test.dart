@@ -28,16 +28,19 @@ const _plans = <Plan>[
     name: 'Starter',
     maxScopes: 1,
     maxUsers: 1000,
-    monthly: Price(amount: 900, currencyCode: 'USD'),
-    yearly: Price(amount: 9000, currencyCode: 'USD'),
+    monthly: <Price>[
+      Price(amount: 900, currencyCode: 'USD'),
+      Price(amount: 4900, currencyCode: 'BRL'),
+    ],
+    yearly: <Price>[Price(amount: 9000, currencyCode: 'USD')],
   ),
   Plan(
     code: 'growth',
     name: 'Growth',
     maxScopes: 5,
     maxUsers: 10000,
-    monthly: Price(amount: 2900, currencyCode: 'USD'),
-    yearly: Price(amount: 29000, currencyCode: 'USD'),
+    monthly: <Price>[Price(amount: 2900, currencyCode: 'USD')],
+    yearly: <Price>[Price(amount: 29000, currencyCode: 'USD')],
   ),
 ];
 
@@ -278,11 +281,15 @@ void main() {
 
     // Then
     expect(find.text('Subscribe'), findsNWidgets(2));
-    expect(find.text(r'$9 / month'), findsOneWidget);
-    expect(find.text(r'$29 / month'), findsOneWidget);
+    expect(find.text(r'R$ 49,00 / US$ 9.00 per month'), findsOneWidget);
+    expect(find.text(r'US$ 29.00 per month'), findsOneWidget);
+    expect(
+      find.text('You pay in BRL or USD, depending on your billing country.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Yearly'));
     await tester.pump();
-    expect(find.text(r'$90 / year'), findsOneWidget);
+    expect(find.text(r'US$ 90.00 per year'), findsOneWidget);
   });
 
   testWidgets(
@@ -342,7 +349,10 @@ void main() {
       await tester.tap(find.text('Choose').first);
       await tester.pumpAndSettle();
       expect(
-        find.text("You're charged or credited the difference now."),
+        find.text(
+          'A bigger plan is charged now and shows once the payment is '
+          'confirmed; a smaller one starts at your next renewal.',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Confirm'));
@@ -514,7 +524,7 @@ void main() {
   });
 
   testWidgets(
-    'GivenASuspendedSubscribedAccount_WhenBillingOpens_ThenOnlyThePlanChoice',
+    'GivenASuspendedAccountHoldingItsSubscription_WhenBillingOpens_ThenPayTheOpenBill',
     (tester) async {
       // Given
       answerMineWith(
@@ -540,9 +550,19 @@ void main() {
       // When
       await pump(tester);
 
-      // Then
-      expect(find.text('Subscribe'), findsNWidgets(2));
-      expect(find.text('Manage payment'), findsNothing);
+      // Then — Moneta suspended it for an unpaid bill and keeps the
+      // subscription: paying the bill in its customer area restores it, and
+      // the API refuses a new checkout
+      final context = tester.element(find.byType(BillingScreen));
+      final since = formatDate(context, DateTime.utc(2027, 1, 20, 12));
+      expect(
+        find.text(
+          'Suspended since $since. Pay the open bill to restore your account.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Manage payment'), findsOneWidget);
+      expect(find.text('Subscribe'), findsNothing);
       expect(find.text('Change plan'), findsNothing);
     },
   );
@@ -576,24 +596,50 @@ void main() {
     expect(find.text('Subscribe'), findsNothing);
   });
 
-  testWidgets('GivenNullPrices_WhenShown_ThenPriceShownAtCheckout', (
-    tester,
-  ) async {
-    // Given
-    answerMineWith(Success<CustomerAccount>(_noPlan));
-    when(() => planRepository.list()).thenAnswer(
-      (_) async => const Success<List<Plan>>(<Plan>[
-        Plan(code: 'starter', name: 'Starter', maxScopes: 1, maxUsers: 1000),
-      ]),
-    );
+  // Review Focus 5: billing off, the API lists the plans without prices.
+  testWidgets(
+    'GivenPlansWithoutPrices_WhenPickerShown_ThenLimitsAndNoPricesAndNoSubscribeButton',
+    (tester) async {
+      // Given
+      answerMineWith(Success<CustomerAccount>(_noPlan));
+      when(() => planRepository.list()).thenAnswer(
+        (_) async => const Success<List<Plan>>(<Plan>[
+          Plan(code: 'starter', name: 'Starter', maxScopes: 1, maxUsers: 1000),
+        ]),
+      );
 
-    // When
-    await pump(tester);
+      // When
+      await pump(tester);
 
-    // Then
-    expect(find.text('Price shown at checkout'), findsOneWidget);
-    expect(find.text('Subscribe'), findsOneWidget);
-  });
+      // Then
+      expect(find.text('1 scopes, 1,000 users'), findsOneWidget);
+      expect(find.text('Price shown at checkout'), findsNothing);
+      expect(find.textContaining('per month'), findsNothing);
+      expect(find.textContaining('You pay in'), findsNothing);
+      expect(find.text('Subscribe'), findsNothing);
+    },
+  );
+
+  // AF-48e: the plans could not be read, so the page's own stand in.
+  testWidgets(
+    'GivenThePlansCallFails_WhenShown_ThenThePagesPlansWithPriceShownAtCheckout',
+    (tester) async {
+      // Given
+      answerMineWith(Success<CustomerAccount>(_noPlan));
+      when(() => planRepository.list()).thenAnswer(
+        (_) async => const FailureResult<List<Plan>>(
+          Failure(kind: FailureKind.network, errors: <String>['offline']),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Price shown at checkout'), findsNWidgets(3));
+      expect(find.text('Subscribe'), findsNWidgets(3));
+    },
+  );
 
   testWidgets('GivenA503_WhenSubscribing_ThenTheMessageIsShown', (
     tester,

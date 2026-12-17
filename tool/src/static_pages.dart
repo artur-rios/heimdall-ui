@@ -1,9 +1,10 @@
 import 'dart:convert';
 
+import 'package:heimdall_ui/features/plans/domain/plan.dart'
+    show priceCurrencyNote;
 import 'package:heimdall_ui/features/privacy/domain/privacy_notice.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
-import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import 'material_icons.dart';
@@ -136,10 +137,10 @@ const _Page _about = (
 /// The legal pages are the Markdown the app bundles ([termsOfService],
 /// [refundPolicy], [privacyNotice]), so they cannot say anything the app's
 /// screens do not. The pricing page lists [plans] with the public page's
-/// wording and each plan's listed prices, so that they read without
-/// JavaScript; its script ([pricingScriptPath]) replaces a price with the one
-/// `GET /api/plans` on [apiBaseUrl] gives, and leaves it when the API gives
-/// none or does not answer.
+/// wording and limits, and an empty slot for each price; its script
+/// ([pricingScriptPath]) fills the slots with the prices `GET /api/plans` on
+/// [apiBaseUrl] gives, and leaves them empty when it gives none or does not
+/// answer.
 ///
 /// Every page's footer gives [year], the year the pages are built in by
 /// default: the image is built for each release, so the year is that of the
@@ -439,6 +440,7 @@ ${_sectionHeading('plans', plansHeading, pricingSummary)}
 <ul class="plan-cards">
 $cards
 </ul>
+<p class="larger">${text(priceCurrencyNote)}</p>
 <p class="larger">${text(largerNeedsQuestion(scopes: largest.scopes, users: largest.users))} ${_link(largerNeedsContact.toString(), contactUsLabel)}</p>
 </div>
 </section>
@@ -481,7 +483,7 @@ String _homePlanCard(PricingPlan plan) {
 
   String price(String cycle) =>
       '<p class="plan-price" data-cycle="$cycle">'
-      '${_listedPrice(plan, cycle)}</p>';
+      '${_priceSlot(plan, cycle)}</p>';
 
   final features = planFeatures(scopes: plan.scopes, users: plan.users)
       .map(
@@ -512,20 +514,13 @@ $join
 </li>''';
 }
 
-/// [plan]'s listed price for [cycle] (`monthly` or `yearly`) in its slot,
-/// written as [pricingScriptPath] writes the API's: the amount and the period
-/// in spans of their own.
-String _listedPrice(PricingPlan plan, String cycle) {
-  final yearly = cycle == 'yearly';
-  final amount = formatMoney(
-    yearly ? plan.listedYearlyPrice : plan.listedMonthlyPrice,
-    listedPricesCurrency,
-  );
-
-  return '<span data-price="${_attribute.convert(plan.code)}.$cycle">'
-      '<span class="amount">${_text.convert(amount)}</span> '
-      '<span class="per">/ ${yearly ? 'year' : 'month'}</span></span>';
-}
+/// [plan]'s price slot for [cycle] (`monthly` or `yearly`), empty:
+/// [pricingScriptPath] fills it with the API's prices, which are Moneta's.
+/// The pages hold no price of their own, so none can differ from what the
+/// customer is charged (FR-CA-18); without the script or an answer the card
+/// shows its limits alone.
+String _priceSlot(PricingPlan plan, String cycle) =>
+    '<span data-price="${_attribute.convert(plan.code)}.$cycle"></span>';
 
 String _legalBody() {
   String item(_Page page, String about) =>
@@ -582,6 +577,7 @@ String _pricingBody(List<PricingPlan> plans) {
 <div class="plans">
 $cards
 </div>
+<p>${_text.convert(priceCurrencyNote)}</p>
 <p>Need more than ${largest.scopes} scopes or ${groupThousands(largest.users)} users?
 <a href="$contact">Contact us</a></p>
 <p class="note">We sell the subscription and bill it through Moneta, our own billing system; Stripe processes your card payment. See the
@@ -593,7 +589,7 @@ String _planCard(PricingPlan plan) {
   final code = _attribute.convert(plan.code);
 
   String price(String cycle, String label) =>
-      '<div><dt>$label</dt><dd>${_listedPrice(plan, cycle)}</dd></div>';
+      '<div><dt>$label</dt><dd>${_priceSlot(plan, cycle)}</dd></div>';
 
   final features = planFeatures(
     scopes: plan.scopes,

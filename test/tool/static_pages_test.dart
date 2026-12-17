@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
-import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import '../../tool/src/material_icons.dart';
@@ -60,11 +59,9 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     year: year,
   );
 
-  // A price as the pages write it, and as the price script writes the API's:
-  // the amount and the period in spans of their own.
-  String listedPrice(String slot, String amount, String period) =>
-      '<span data-price="$slot"><span class="amount">$amount</span> '
-      '<span class="per">/ $period</span></span>';
+  // A price's slot as the pages write it: empty, for the price script to fill
+  // with the API's prices; the pages hold no price of their own (FR-CA-18).
+  String priceSlot(String slot) => '<span data-price="$slot"></span>';
 
   const titles = <String, String>{
     'home.html': 'Heimdall — Identity and sign-in for your apps',
@@ -554,19 +551,36 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect('Most popular'.allMatches(page), hasLength(1));
     });
 
-    test('GivenThePlans_WhenBuilt_ThenEveryPriceIsTheListedOne', () {
-      // When
-      final page = main(build()['pricing.html']!);
+    test('GivenStaticPricingPage_WhenRendered_ThenNoFixedPriceInHtml', () {
+      for (final file in <String>['pricing.html', 'home.html']) {
+        // When
+        final page = main(build()[file]!);
 
-      // Then — a monthly and a yearly price per plan, readable without the
-      // script, which replaces them with the API's when it has them
-      expect(page, contains(listedPrice('starter.monthly', r'$9', 'month')));
-      expect(page, contains(listedPrice('starter.yearly', r'$90', 'year')));
-      expect(page, contains(listedPrice('growth.monthly', r'$29', 'month')));
-      expect(page, contains(listedPrice('growth.yearly', r'$290', 'year')));
-      expect(page, contains(listedPrice('scale.monthly', r'$79', 'month')));
-      expect(page, contains(listedPrice('scale.yearly', r'$790', 'year')));
-      expect(page, isNot(contains(priceShownAtCheckout)));
+        // Then — an empty slot per plan and cycle, which the script fills
+        // from the API; no price of the page's own, so none can drift from
+        // what Moneta charges
+        for (final plan in pricingPlans) {
+          expect(
+            page,
+            contains(priceSlot('${plan.code}.monthly')),
+            reason: file,
+          );
+          expect(
+            page,
+            contains(priceSlot('${plan.code}.yearly')),
+            reason: file,
+          );
+        }
+        for (final fixed in <String>[r'$9', r'$29', r'$79', r'US$', r'R$']) {
+          expect(page, isNot(contains(fixed)), reason: '$file: $fixed');
+        }
+        expect(page, isNot(contains(priceShownAtCheckout)), reason: file);
+        expect(
+          page,
+          contains('You pay in BRL or USD, depending on your billing country.'),
+          reason: file,
+        );
+      }
     });
 
     test('GivenTheLargestPlan_WhenBuilt_ThenLargerNeedsHaveAContact', () {
@@ -626,8 +640,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
-            listedMonthlyPrice: 100,
-            listedYearlyPrice: 1000,
           ),
         ],
       )['pricing.html']!;
@@ -790,26 +802,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(plans, contains('data-plan="${plan.code}"'));
         expect(plans, contains('<h3>${escaped(plan.name)}</h3>'));
         expect(plans, contains(escaped(plan.tagline)));
-        expect(
-          plans,
-          contains(
-            listedPrice(
-              '${plan.code}.monthly',
-              formatMoney(plan.listedMonthlyPrice, listedPricesCurrency),
-              'month',
-            ),
-          ),
-        );
-        expect(
-          plans,
-          contains(
-            listedPrice(
-              '${plan.code}.yearly',
-              formatMoney(plan.listedYearlyPrice, listedPricesCurrency),
-              'year',
-            ),
-          ),
-        );
+        expect(plans, contains(priceSlot('${plan.code}.monthly')));
+        expect(plans, contains(priceSlot('${plan.code}.yearly')));
         for (final feature in planFeatures(
           scopes: plan.scopes,
           users: plan.users,
@@ -1253,8 +1247,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
-            listedMonthlyPrice: 100,
-            listedYearlyPrice: 1000,
           ),
         ],
       )['home.html']!;

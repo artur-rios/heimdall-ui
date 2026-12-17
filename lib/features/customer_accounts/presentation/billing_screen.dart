@@ -193,7 +193,10 @@ class _ActionsState extends ConsumerState<_Actions> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Change your plan?'),
-        content: const Text("You're charged or credited the difference now."),
+        content: const Text(
+          'A bigger plan is charged now and shows once the payment is '
+          'confirmed; a smaller one starts at your next renewal.',
+        ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -237,6 +240,10 @@ class _ActionsState extends ConsumerState<_Actions> {
     final theme = Theme.of(context);
     final pastDue = account.status == CustomerAccountStatus.pastDue;
     final suspended = account.status == CustomerAccountStatus.suspended;
+    // Moneta suspended it for an unpaid bill and keeps the subscription:
+    // paying that bill restores it, and the API refuses a new checkout
+    // (AF-48h).
+    final billOpen = suspended && account.subscribed;
     final suspendedAt = account.suspendedAt;
     final deletionDueAt = account.deletionDueAt;
     final graceEndsAt = account.graceEndsAt;
@@ -279,7 +286,9 @@ class _ActionsState extends ConsumerState<_Actions> {
                 'Suspended since ${formatDate(context, suspendedAt)}.'
               else
                 'Your account is suspended.',
-              if (deletionDueAt != null)
+              if (billOpen)
+                'Pay the open bill to restore your account.'
+              else if (deletionDueAt != null)
                 'Your scopes will be deleted on '
                     '${formatDate(context, deletionDueAt)}.',
             ].join(' '),
@@ -287,7 +296,9 @@ class _ActionsState extends ConsumerState<_Actions> {
           ),
           const SizedBox(height: 12),
         ],
-        if (noEnd)
+        if (billOpen)
+          Align(alignment: Alignment.centerLeft, child: manage)
+        else if (noEnd)
           const Text('Your free plan has no end date.')
         else if (account.subscribed && !suspended) ...<Widget>[
           Text(

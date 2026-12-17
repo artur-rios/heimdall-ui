@@ -29,6 +29,7 @@ CustomerAccount _account({
   bool complimentary = false,
   bool atUserLimit = false,
   bool overScopeLimit = false,
+  bool subscribed = false,
 }) => CustomerAccount(
   id: 'a1',
   status: status,
@@ -42,6 +43,7 @@ CustomerAccount _account({
   suspendedAt: suspendedAt,
   deletionDueAt: deletionDueAt,
   lapseCause: lapseCause,
+  subscribed: subscribed,
 );
 
 void main() {
@@ -141,6 +143,30 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // AF-48i: Moneta suspended it for an unpaid bill and keeps the
+  // subscription, so paying the bill is what restores it.
+  testWidgets(
+    'GivenSuspendedHoldingItsSubscription_WhenShown_ThenItAsksToPayTheOpenBill',
+    (tester) async {
+      await pumpAccount(
+        tester,
+        _account(
+          status: CustomerAccountStatus.suspended,
+          suspendedAt: _suspendedAt,
+          subscribed: true,
+        ),
+      );
+
+      expect(
+        find.text(
+          "Your account is suspended: your apps can't sign anyone in. Pay "
+          'the open bill to restore everything.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('GivenPastDueByPayment_WhenShown_ThenItAsksToUpdatePayment', (
     tester,

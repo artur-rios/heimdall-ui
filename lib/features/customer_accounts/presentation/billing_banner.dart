@@ -85,7 +85,11 @@ class BillingBanner extends ConsumerWidget {
         ? ''
         : ' by ${formatDate(context, graceEndsAt)}';
 
-    final deletion = deletionDueAt == null
+    // A subscription Moneta suspended for an unpaid bill is restored by
+    // paying that bill (AF-48i); otherwise by choosing a plan.
+    final deletion = account.subscribed
+        ? 'Pay the open bill to restore everything.'
+        : deletionDueAt == null
         ? 'Choose a plan to restore everything.'
         : 'Your scopes will be deleted on ${formatDate(context, deletionDueAt)}; '
               'choose a plan before then to restore everything.';

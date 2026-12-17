@@ -17,8 +17,8 @@ class PlanOutput {
     this.name,
     this.maxScopes,
     this.maxUsers,
-    this.monthlyPrice,
-    this.yearlyPrice,
+    this.monthlyPrices,
+    this.yearlyPrices,
   });
 
   factory PlanOutput.fromJson(Map<String, Object?> json) =>
@@ -47,10 +47,10 @@ class PlanOutput {
   final int? maxUsers;
 
   @JsonKey(includeIfNull: false)
-  final PriceOutput? monthlyPrice;
+  final List<PriceOutput>? monthlyPrices;
 
   @JsonKey(includeIfNull: false)
-  final PriceOutput? yearlyPrice;
+  final List<PriceOutput>? yearlyPrices;
 
   static int? _read_maxScopes(Object? value) =>
       value == null ? null : value as int;
