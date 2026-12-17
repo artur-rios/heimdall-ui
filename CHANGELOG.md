@@ -25,7 +25,8 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
   of the UI.
 - The plan-change dialog says "A bigger plan is charged now and shows once the payment is confirmed; a smaller one
   starts at your next renewal."
-- A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**.
+- A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**,
+  and under the plans "Plans can't be bought here right now. Write to <contact email> for help." (AF-48j).
 - The terms of service and refund policy are at version 1.1: we sell the subscription and bill it
   through Moneta, Stripe processes the card payment, and the payment-failure timeline is Moneta's. The bundled
   privacy notice is heimdall-api's 1.8. The public pages say the same.

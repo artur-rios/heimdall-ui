@@ -9,6 +9,8 @@ import 'package:heimdall_ui/features/customer_accounts/presentation/billing_cont
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_screen.dart';
 import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
+import 'package:heimdall_ui/features/welcome/domain/product.dart'
+    show contactEmail;
 import 'package:heimdall_ui/shared/formatting/date_time_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -617,8 +619,29 @@ void main() {
       expect(find.textContaining('per month'), findsNothing);
       expect(find.textContaining('You pay in'), findsNothing);
       expect(find.text('Subscribe'), findsNothing);
+      // AF-48j: the customer is told why, and whom to ask
+      expect(
+        find.text(
+          "Plans can't be bought here right now. Write to $contactEmail "
+          'for help.',
+        ),
+        findsOneWidget,
+      );
     },
   );
+
+  testWidgets('GivenPlansWithPrices_WhenPickerShown_ThenNoCantBeBoughtLine', (
+    tester,
+  ) async {
+    // Given
+    answerMineWith(Success<CustomerAccount>(_noPlan));
+
+    // When
+    await pump(tester);
+
+    // Then
+    expect(find.textContaining("can't be bought"), findsNothing);
+  });
 
   // AF-48e: the plans could not be read, so the page's own stand in.
   testWidgets(

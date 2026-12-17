@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../plans/domain/plan.dart';
 import '../../welcome/domain/plans.dart';
+import '../../welcome/domain/product.dart' show contactEmail;
 
 /// The plans to choose from, each with a Monthly/Yearly switch's price and a
 /// button that carries [actionLabel].
@@ -95,6 +96,15 @@ class _PlanPickerState extends State<PlanPicker> {
         )) ...<Widget>[
           const SizedBox(height: 12),
           const Text(priceCurrencyNote),
+        ]
+        // AF-48j: the API listed the plans with no price (billing is off, or
+        // Moneta's prices could not be read), so none can be bought here.
+        else if (!_standIn) ...<Widget>[
+          const SizedBox(height: 12),
+          const Text(
+            "Plans can't be bought here right now. Write to $contactEmail "
+            'for help.',
+          ),
         ],
       ],
     );

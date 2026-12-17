@@ -2368,6 +2368,9 @@ answers, and the API holds the provider's settings, so turning billing on needs 
   Choose a larger plan or delete a scope."); at the user limit ("Your plan is full: your apps take no new
   users. Choose a larger plan."). On Billing itself the button is left out. It is read again after Billing
   loads, after the checkout poll, after a plan change and after a scope is created or deleted.
+- **AF-48j — Plans without prices.** If `GET /api/plans` lists the plans with no price for the chosen cycle
+  (billing is off, or Moneta's prices could not be read), the picker shows their names and limits with no button,
+  and under them "Plans can't be bought here right now. Write to <contact email> for help." (FR-CA-11).
 - **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
   `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address
   cannot be opened, "Couldn't open the page. Try again."
