@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Billing moves from Paddle to Moneta, Techcraftsmen's own billing system, with Stripe processing the card payment.
+Billing moves from Paddle to Moneta, our own billing system, with Stripe processing the card payment.
 **This release needs heimdall-api 9.0**, whose plans list every price: deploy heimdall-api 9.0 first.
 
 ### Added
@@ -26,7 +26,7 @@ Billing moves from Paddle to Moneta, Techcraftsmen's own billing system, with St
 - The plan-change dialog says "A bigger plan is charged now and shows once the payment is confirmed; a smaller one
   starts at your next renewal."
 - A plan the API lists without a price (billing off) shows its limits only, with no **Subscribe** or **Choose**.
-- The terms of service and refund policy are at version 1.1: Techcraftsmen sells the subscription and bills it
+- The terms of service and refund policy are at version 1.1: we sell the subscription and bill it
   through Moneta, Stripe processes the card payment, and the payment-failure timeline is Moneta's. The bundled
   privacy notice is heimdall-api's 1.8. The public pages say the same.
 
