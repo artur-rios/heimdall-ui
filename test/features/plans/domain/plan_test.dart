@@ -34,6 +34,24 @@ void main() {
       expect(text, r'R$ 49,00 per month');
     });
 
+    test('GivenAMalformedPrice_WhenFormatted_ThenItIsLeftOut', () {
+      // When — as the pages' script leaves them out
+      final text = formatPrices(const <Price>[
+        Price(amount: -5, currencyCode: 'BRL'),
+        Price(amount: 900, currencyCode: ''),
+        Price(amount: 990, currencyCode: 'USD'),
+      ], 'month');
+
+      // Then
+      expect(text, r'US$ 9.90 per month');
+      expect(
+        formatPrices(const <Price>[
+          Price(amount: 900, currencyCode: 'US'),
+        ], 'month'),
+        '',
+      );
+    });
+
     test('GivenNoPrice_WhenFormatted_ThenEmpty', () {
       // Then
       expect(formatPrices(const <Price>[], 'month'), '');

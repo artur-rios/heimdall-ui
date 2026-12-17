@@ -16,8 +16,9 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
   `R$ 49,00 / US$ 9.90 per month`, with "You pay in BRL or USD, depending on your billing country." under them
   (FR-CA-18), on **Billing**, `/pricing` and the home page.
 - An account Moneta suspended for an unpaid bill, which still holds its subscription, shows "Suspended since
-  <date>. Pay the open bill to restore your account." on **Billing**, with **Manage payment** (Moneta's customer
-  area) and no plan choice; its banner says "Pay the open bill to restore everything." (AF-48h, AF-48i).
+  <date>. Pay the open bill to restore your account, or write to <contact email> for help." on **Billing**, with
+  **Manage payment** (Moneta's customer area) and no plan choice; its banner says "Pay the open bill to restore
+  everything, or write to <contact email>." (AF-48h, AF-48i): after a lost dispute there may be no bill to pay.
 
 ### Changed
 

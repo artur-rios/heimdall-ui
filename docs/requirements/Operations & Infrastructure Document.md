@@ -362,7 +362,7 @@ runs in this client and no page's policy names a provider. `/checkout` is no lon
 any unknown path. `test/docker/nginx_conf_test.dart` fails when the fallback, the home page and the static pages
 of §5 stop sending the same headers, when the home page's or the static pages' policy is not the fallback's, or
 when the fallback would reach the shell by an internal redirect instead of as a file.
-The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in both.
+The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in the policy.
 
 ### 5.3 Changing the payment provider
 

@@ -6,6 +6,8 @@ import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_banner.dart';
+import 'package:heimdall_ui/features/welcome/domain/product.dart'
+    show contactEmail;
 import 'package:heimdall_ui/shared/formatting/date_time_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -161,7 +163,7 @@ void main() {
       expect(
         find.text(
           "Your account is suspended: your apps can't sign anyone in. Pay "
-          'the open bill to restore everything.',
+          'the open bill to restore everything, or write to $contactEmail.',
         ),
         findsOneWidget,
       );

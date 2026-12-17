@@ -66,6 +66,10 @@
       var period = document.createElement('span');
 
       amount.className = 'amount';
+      // Several currencies take a smaller size, so they fit a plan card.
+      if (valid.length > 1) {
+        amount.classList.add('multi');
+      }
       amount.textContent = valid.map(formatPrice).join(' / ');
       period.className = 'per';
       period.textContent = 'per ' + per;
@@ -73,6 +77,13 @@
       slots[i].appendChild(amount);
       slots[i].appendChild(document.createTextNode(' '));
       slots[i].appendChild(period);
+    }
+
+    // The currency note says nothing until a price shows.
+    var notes = document.querySelectorAll('[data-price-note]');
+
+    for (var j = 0; j < notes.length; j++) {
+      notes[j].hidden = false;
     }
   }
 

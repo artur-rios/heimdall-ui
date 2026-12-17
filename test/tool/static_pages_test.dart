@@ -575,12 +575,21 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           expect(page, isNot(contains(fixed)), reason: '$file: $fixed');
         }
         expect(page, isNot(contains(priceShownAtCheckout)), reason: file);
+        // the currency note waits, hidden, for the script's first price
         expect(
           page,
-          contains('You pay in BRL or USD, depending on your billing country.'),
+          contains(
+            'data-price-note hidden>'
+            'You pay in BRL or USD, depending on your billing country.</p>',
+          ),
           reason: file,
         );
       }
+      // several currencies take a smaller size than one on the home page
+      expect(
+        build()['home.html']!,
+        contains('.plan-price .amount.multi{font-size:'),
+      );
     });
 
     test('GivenTheLargestPlan_WhenBuilt_ThenLargerNeedsHaveAContact', () {
@@ -658,6 +667,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(script, contains('dataset.apiBaseUrl'));
       expect(script, contains("'/api/plans'"));
       expect(script, contains('[data-price="'));
+      // the API's field names, the note it reveals, the class for several
+      // currencies, and text written only as text
+      expect(script, contains('plan.monthlyPrices'));
+      expect(script, contains('plan.yearlyPrices'));
+      expect(script, contains('[data-price-note]'));
+      expect(script, contains("classList.add('multi')"));
+      expect(script, contains('textContent'));
+      expect(script, isNot(contains('innerHTML')));
     });
   });
 

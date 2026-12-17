@@ -5,6 +5,7 @@ import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../welcome/domain/plans.dart';
+import '../../welcome/domain/product.dart' show contactEmail;
 import '../domain/customer_account.dart';
 import 'billing_controller.dart';
 import 'plan_picker.dart';
@@ -287,7 +288,10 @@ class _ActionsState extends ConsumerState<_Actions> {
               else
                 'Your account is suspended.',
               if (billOpen)
-                'Pay the open bill to restore your account.'
+                // After a lost dispute there may be no bill to pay: the
+                // operator settles it.
+                'Pay the open bill to restore your account, or write to '
+                    '$contactEmail for help.'
               else if (deletionDueAt != null)
                 'Your scopes will be deleted on '
                     '${formatDate(context, deletionDueAt)}.',

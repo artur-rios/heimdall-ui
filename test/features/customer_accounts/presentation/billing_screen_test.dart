@@ -559,7 +559,8 @@ void main() {
       final since = formatDate(context, DateTime.utc(2027, 1, 20, 12));
       expect(
         find.text(
-          'Suspended since $since. Pay the open bill to restore your account.',
+          'Suspended since $since. Pay the open bill to restore your account, '
+          'or write to $contactEmail for help.',
         ),
         findsOneWidget,
       );

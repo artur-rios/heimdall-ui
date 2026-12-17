@@ -35,12 +35,20 @@ const String priceCurrencyNote =
 /// [prices] for one cycle as the plan picker and the public pages show them
 /// (FR-CA-18): BRL first, then USD, then any other currency by its code,
 /// joined by " / ", and the [period] after them, as in
-/// `R$ 49,00 / US$ 9.90 per month`. No price reads as the empty string.
+/// `R$ 49,00 / US$ 9.90 per month`. A price with a negative amount or a
+/// currency code other than three letters is left out, as the script leaves
+/// it out; no price left reads as the empty string.
 ///
 /// The public pages' script, `tool/static_pages/pricing.js`, formats them the
 /// same way: keep the two in step.
 String formatPrices(List<Price> prices, String period) {
-  if (prices.isEmpty) {
+  final valid = <Price>[
+    for (final price in prices)
+      if (price.amount >= 0 && _currencyCode.hasMatch(price.currencyCode))
+        price,
+  ];
+
+  if (valid.isEmpty) {
     return '';
   }
 
@@ -50,7 +58,7 @@ String formatPrices(List<Price> prices, String period) {
     _ => 2,
   };
 
-  final ordered = <Price>[...prices]
+  final ordered = <Price>[...valid]
     ..sort((a, b) {
       final byRank = rank(a).compareTo(rank(b));
 
@@ -63,6 +71,8 @@ String formatPrices(List<Price> prices, String period) {
 
   return '${ordered.map(_formatPrice).join(' / ')} per $period';
 }
+
+final RegExp _currencyCode = RegExp(r'^[A-Za-z]{3}$');
 
 /// One price with two decimal places: `R$ 1.234,56` in reais, `US$ 1,234.56`
 /// in dollars, and any other currency as its code before the dollars' form.

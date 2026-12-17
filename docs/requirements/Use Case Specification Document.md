@@ -2354,13 +2354,14 @@ answers, and the API holds the provider's settings, so turning billing on needs 
 - **AF-48h — Suspended.** A suspended account shows "Suspended since <date>. Your scopes will be deleted on
   <date>." (a date the API does not give is left out) and the plans with **Subscribe**, never **Manage payment**.
   One that still holds its subscription (Moneta suspended it for an unpaid bill; the API gives no deletion date)
-  shows "Suspended since <date>. Pay the open bill to restore your account." with **Manage payment** and no plans:
+  shows "Suspended since <date>. Pay the open bill to restore your account, or write to <contact email> for
+  help." with **Manage payment** and no plans (after a lost dispute there may be no bill to pay):
   the API refuses a checkout while a subscription is held.
 - **AF-48i — Billing banner.** Under the verification banner, for the account holder only, one message by
   priority, with **Open Billing**: suspended ("Your account is suspended: your apps can't sign anyone in. Your
   scopes will be deleted on <date>; choose a plan before then to restore everything.", or, while it still holds
   its subscription, "Your account is suspended: your apps can't sign anyone in. Pay the open bill to restore
-  everything."); past due by cause
+  everything, or write to <contact email>."); past due by cause
   ("Your payment didn't go through. Update it by <date> to keep your scopes working.", "Your subscription has
   ended. Choose a plan by <date> to keep your scopes working.", "Your free plan has ended. Choose a plan by
   <date> to keep your scopes working."; an absent cause reads as the free plan ending for a free grant and as

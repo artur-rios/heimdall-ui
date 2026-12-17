@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/formatting/date_time_format.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../welcome/domain/product.dart' show contactEmail;
 import '../domain/customer_account.dart';
 import 'my_customer_account.dart';
 
@@ -88,7 +89,7 @@ class BillingBanner extends ConsumerWidget {
     // A subscription Moneta suspended for an unpaid bill is restored by
     // paying that bill (AF-48i); otherwise by choosing a plan.
     final deletion = account.subscribed
-        ? 'Pay the open bill to restore everything.'
+        ? 'Pay the open bill to restore everything, or write to $contactEmail.'
         : deletionDueAt == null
         ? 'Choose a plan to restore everything.'
         : 'Your scopes will be deleted on ${formatDate(context, deletionDueAt)}; '

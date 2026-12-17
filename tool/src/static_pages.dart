@@ -440,7 +440,7 @@ ${_sectionHeading('plans', plansHeading, pricingSummary)}
 <ul class="plan-cards">
 $cards
 </ul>
-<p class="larger">${text(priceCurrencyNote)}</p>
+<p class="larger" data-price-note hidden>${text(priceCurrencyNote)}</p>
 <p class="larger">${text(largerNeedsQuestion(scopes: largest.scopes, users: largest.users))} ${_link(largerNeedsContact.toString(), contactUsLabel)}</p>
 </div>
 </section>
@@ -577,7 +577,7 @@ String _pricingBody(List<PricingPlan> plans) {
 <div class="plans">
 $cards
 </div>
-<p>${_text.convert(priceCurrencyNote)}</p>
+<p data-price-note hidden>${_text.convert(priceCurrencyNote)}</p>
 <p>Need more than ${largest.scopes} scopes or ${groupThousands(largest.users)} users?
 <a href="$contact">Contact us</a></p>
 <p class="note">We sell the subscription and bill it through Moneta, our own billing system; Stripe processes your card payment. See the
@@ -844,6 +844,7 @@ const String _homeStyle = '''
 #plans:has(#cycle-yearly:checked) .plan-price[data-cycle=monthly]{display:none}
 .plan-price [data-price]{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:6px}
 .plan-price .amount{font-size:45px;line-height:1;font-weight:800;color:var(--on-surface)}
+.plan-price .amount.multi{font-size:28px}
 .plan-price .per{padding-bottom:4px}
 .plan-card hr{width:100%;margin:24px 0;border:0;border-top:1px solid var(--outline-variant)}
 .plan-features{margin-bottom:16px}
