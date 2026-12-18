@@ -205,7 +205,7 @@ graph LR
 | UI-47 | Sign up as a customer | UC-67 (customer kind), UC-74 |
 | UI-48 | Billing | UC-75, UC-76, UC-77, UC-78 |
 | UI-49 | Checkout (withdrawn) | — |
-| UI-50 | Customer accounts | UC-80, UC-81, UC-82 |
+| UI-50 | Customer accounts | UC-80, UC-81, UC-82, UC-84 |
 | UI-51 | Let an application send registration invitations | UC-83 |
 
 ### 1.5 Platform items
@@ -2395,7 +2395,8 @@ payment provider's code.
 ### UI-50: Customer accounts
 
 **Actor:** System Admin
-**Traces to:** UC-80 (Grant a Complimentary Plan, and open an account), UC-81 (List Customer Accounts), UC-82
+**Traces to:** UC-80 (Grant a Complimentary Plan, and open an account), UC-81 (List Customer Accounts), UC-82,
+UC-84 (Forget a Pending Checkout)
 **Precondition:** The actor is signed in as a System Admin.
 
 **Placement**
@@ -2414,12 +2415,22 @@ payment provider's code.
    which asks first and calls `DELETE` on the same route. The page is read again and the outcome said.
 4. **Open an account** picks a Scope Admin with the picker the scope create screen uses, then asks for an
    optional free plan, and calls `POST /api/customer-accounts`.
+5. A row whose account the API lists with `pendingCheckout` says "Checkout pending since <date>" under its status
+   ("Checkout pending" when `pendingCheckoutAt` is `null`) and offers **Forget pending checkout** (FR-CA-19). It asks
+   first — "Heimdall stops waiting for this checkout, and the customer can check out again. Refund the payment and
+   cancel its subscription in Moneta first, or the customer pays twice." — then calls
+   `DELETE /api/customer-accounts/{accountId}/pending-checkout`. The page is read again and the outcome said. It is
+   the way out for a customer whose paid checkout never reached their account and whom **Subscribe** keeps telling
+   their payment is being confirmed (the API's UC-76 AF-76j, UC-79 AF-79j).
 
 **Alternative flows**
 
 - **AF-50a — Holderless account.** Its grant control is off: the API refuses a grant to it.
 - **AF-50b — Refused.** A `409` or `400` (the person already holds an account, is not a Scope Admin) shows the
   API's message above the list, which stays.
+- **AF-50d — Checkout not forgotten.** A `409` (the checkout is still open, or its payment is processing; no pending
+  checkout; a subscription; the account changed meanwhile) or a `503` (billing off, or Moneta couldn't say where the
+  checkout stands) shows the API's message above the list, which stays, with the checkout still pending.
 - **AF-50c — Nothing listed, forbidden or failed.** As UI-46's AF-46c and AF-46d.
 
 ---
@@ -2485,7 +2496,7 @@ own the application changes it through the API.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-18 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-10 |
-| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-18 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-19 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
