@@ -78,6 +78,8 @@ class CustomerAccount {
     this.lapseCause,
     this.subscribed = false,
     this.cancelsAtPeriodEnd = false,
+    this.pendingCheckout = false,
+    this.pendingCheckoutAt,
   });
 
   final String id;
@@ -126,6 +128,12 @@ class CustomerAccount {
 
   /// Whether the account has a subscription with the payment provider.
   final bool subscribed;
+
+  /// Whether the account has a checkout at the payment provider that no
+  /// subscription has settled yet, and when it was started (`null` when the
+  /// API doesn't know). A System Admin may forget it (UC-84).
+  final bool pendingCheckout;
+  final DateTime? pendingCheckoutAt;
 
   final DateTime createdAt;
 

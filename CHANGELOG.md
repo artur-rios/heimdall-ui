@@ -23,6 +23,13 @@ Billing moves from Paddle to Moneta, our own billing system, with Stripe process
   everything, or write to <contact email>." (AF-48h, AF-48i): after a lost dispute there may be no bill to pay.
 - A subscription canceled in Moneta's customer area reads "Ends on <date>" in place of "Renews on <date>" (the
   API's `cancelsAtPeriodEnd`).
+- **Forget pending checkout** on **System settings → Customer accounts** (UI-50, FR-CA-19), for a customer whose
+  paid checkout never reached their account and whom **Subscribe** keeps telling "Your payment is being confirmed…".
+  A row with a pending checkout says "Checkout pending since <date>" under its status; the action asks first, saying
+  that the payment must be refunded and its subscription canceled in Moneta before, or the customer pays twice, and
+  shows the API's message when it refuses (a checkout still open, or its payment processing). Needs the heimdall-api
+  9.0 that lists `pendingCheckout`: the client refuses an account field it doesn't know, so this release and that
+  API go out together. The actions column of the screen is now **Actions**.
 
 ### Changed
 

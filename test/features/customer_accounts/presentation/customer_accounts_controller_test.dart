@@ -40,6 +40,20 @@ final _adaOnGrowth = CustomerAccount(
   createdAt: DateTime.utc(2026, 12, 1),
 );
 
+final _adaPending = CustomerAccount(
+  id: 'a1',
+  personId: 'p1',
+  name: 'Ada',
+  email: 'ada@example.com',
+  status: CustomerAccountStatus.noPlan,
+  scopes: 0,
+  users: 0,
+  complimentary: false,
+  pendingCheckout: true,
+  pendingCheckoutAt: DateTime.utc(2026, 12, 17, 9, 30),
+  createdAt: DateTime.utc(2026, 12, 1),
+);
+
 Page<CustomerAccount> _page(List<CustomerAccount> items) =>
     Page<CustomerAccount>(
       items: items,
@@ -179,5 +193,57 @@ void main() {
     expect(loaded.actionFailure, same(conflict));
     expect(loaded.notice, isNull);
     expect(loaded.busy, isFalse);
+  });
+
+  test(
+    'GivenAPendingCheckout_WhenForgotten_ThenTheRowRefreshesAndTheNoticeSaysSo',
+    () async {
+      // Given
+      listAnswers(<Page<CustomerAccount>>[
+        _page(<CustomerAccount>[_adaPending]),
+        _page(<CustomerAccount>[_adaNoPlan]),
+      ]);
+      when(() => repository.forgetPendingCheckout('a1'))
+          .thenAnswer((_) async => Success<CustomerAccount>(_adaNoPlan));
+      await controller().load();
+
+      // When
+      await controller().forgetPendingCheckout(_adaPending);
+
+      // Then
+      verify(() => repository.forgetPendingCheckout('a1')).called(1);
+      final loaded = state() as CustomerAccountsLoaded;
+      expect(loaded.page.items.single.pendingCheckout, isFalse);
+      expect(
+        loaded.notice,
+        "Ada's pending checkout is forgotten: they can check out again.",
+      );
+      expect(loaded.actionFailure, isNull);
+    },
+  );
+
+  test('GivenAProcessingCheckout_WhenForgotten_ThenTheRefusalIsKept', () async {
+    // Given
+    const refusal = Failure(
+      kind: FailureKind.conflict,
+      errors: <String>[
+        "The checkout's payment is being processed. Try again later.",
+      ],
+    );
+    listAnswers(<Page<CustomerAccount>>[
+      _page(<CustomerAccount>[_adaPending]),
+    ]);
+    when(() => repository.forgetPendingCheckout('a1'))
+        .thenAnswer((_) async => const FailureResult<CustomerAccount>(refusal));
+    await controller().load();
+
+    // When
+    await controller().forgetPendingCheckout(_adaPending);
+
+    // Then
+    final loaded = state() as CustomerAccountsLoaded;
+    expect(loaded.actionFailure, same(refusal));
+    expect(loaded.page.items.single.pendingCheckout, isTrue);
+    expect(loaded.notice, isNull);
   });
 }
