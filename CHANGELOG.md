@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-18
+
 Billing moves from Paddle to Moneta, our own billing system, with Stripe processing the card payment.
 **This release needs heimdall-api 9.0**, whose plans list every price: deploy heimdall-api 9.0 first.
 
@@ -946,7 +948,8 @@ First release.
 - An API health and diagnostics screen.
 - A container image that serves the web build with nginx on port 8080, with a `/healthz` probe.
 
-[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.1...HEAD
+[Unreleased]: https://github.com/artur-rios/heimdall-ui/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.1...v5.0.0
 [4.7.1]: https://github.com/artur-rios/heimdall-ui/compare/v4.7.0...v4.7.1
 [4.7.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/artur-rios/heimdall-ui/compare/v4.5.0...v4.6.0
