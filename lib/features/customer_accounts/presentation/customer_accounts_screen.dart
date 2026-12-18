@@ -18,8 +18,8 @@ import 'customer_accounts_controller.dart';
 
 /// UI-50 — the customer accounts, for System Admins: each account's holder,
 /// effective status, plan and usage, filtered by status. A free plan is
-/// granted or ended from its row (UC-80, UC-81), and an account opened for an
-/// existing Scope Admin (UC-75).
+/// granted or ended from its row (UC-80, UC-81), a pending checkout forgotten
+/// (UC-84), and an account opened for an existing Scope Admin (UC-75).
 class CustomerAccountsScreen extends ConsumerStatefulWidget {
   const CustomerAccountsScreen({super.key});
 
@@ -31,6 +31,10 @@ class CustomerAccountsScreen extends ConsumerStatefulWidget {
 
   /// The button that ends the account [id]'s free plan.
   static Key endGrantKey(String id) => Key('customerAccounts.endGrant.$id');
+
+  /// The button that forgets the account [id]'s pending checkout.
+  static Key forgetCheckoutKey(String id) =>
+      Key('customerAccounts.forgetCheckout.$id');
 
   @override
   ConsumerState<CustomerAccountsScreen> createState() =>
@@ -77,6 +81,25 @@ class _CustomerAccountsScreenState
 
     if (confirmed && mounted) {
       await _controller.endGrant(account);
+    }
+  }
+
+  /// UC-84: Heimdall can't reach the subscription a stranded checkout
+  /// created, so the System Admin refunds and cancels it in Moneta first.
+  Future<void> _forgetCheckout(CustomerAccount account) async {
+    final confirmed = await showConfirm(
+      context: context,
+      title: "Forget ${_holderOf(account)}'s pending checkout?",
+      message:
+          'Heimdall stops waiting for this checkout, and the customer can '
+          'check out again. Refund the payment and cancel its subscription in '
+          'Moneta first, or the customer pays twice.',
+      confirmLabel: 'Forget pending checkout',
+      destructive: true,
+    );
+
+    if (confirmed && mounted) {
+      await _controller.forgetPendingCheckout(account);
     }
   }
 
@@ -206,7 +229,12 @@ class _CustomerAccountsScreenState
   }) => <CollectionColumn<CustomerAccount>>[
     CollectionColumn<CustomerAccount>(
       label: 'Status',
-      cell: (account) => Text(account.status.label),
+      cell: (account) => _TwoLines(account.status.label, switch (account) {
+        CustomerAccount(pendingCheckout: false) => null,
+        CustomerAccount(pendingCheckoutAt: final since?) =>
+          'Checkout pending since ${formatDate(context, since)}',
+        _ => 'Checkout pending',
+      }),
     ),
     // The plan and its free end share a cell, and so do the two usages, so
     // a row fits an expanded window, its actions included.
@@ -231,7 +259,7 @@ class _CustomerAccountsScreenState
       ),
     ),
     CollectionColumn<CustomerAccount>(
-      label: 'Free plan',
+      label: 'Actions',
       cell: (account) => Wrap(
         children: <Widget>[
           // AF-80c: an account without a holder is granted nothing.
@@ -251,6 +279,14 @@ class _CustomerAccountsScreenState
               onPressed: busy || account.holderless
                   ? null
                   : () => _endGrant(account),
+            ),
+          // UC-84: only a checkout the API says is pending can be forgotten.
+          if (account.pendingCheckout)
+            IconButton(
+              key: CustomerAccountsScreen.forgetCheckoutKey(account.id),
+              icon: const Icon(Icons.remove_shopping_cart_outlined),
+              tooltip: "Forget ${_holderOf(account)}'s pending checkout",
+              onPressed: busy ? null : () => _forgetCheckout(account),
             ),
         ],
       ),

@@ -33,6 +33,8 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'suspendedAt',
       'deletionDueAt',
       'lapseCause',
+      'pendingCheckout',
+      'pendingCheckoutAt',
       'createdAt',
     ],
     disallowNullValues: const [
@@ -42,6 +44,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'complimentary',
       'cancelsAtPeriodEnd',
       'subscribed',
+      'pendingCheckout',
       'createdAt',
     ],
   );
@@ -73,6 +76,10 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       json['deletionDueAt'],
     ),
     lapseCause: json['lapseCause'] as String?,
+    pendingCheckout: json['pendingCheckout'] as bool?,
+    pendingCheckoutAt: CustomerAccountOutput._read_pendingCheckoutAt(
+      json['pendingCheckoutAt'],
+    ),
     createdAt: CustomerAccountOutput._read_createdAt(json['createdAt']),
   );
 }
@@ -111,5 +118,9 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
     instance.deletionDueAt,
   ),
   'lapseCause': ?instance.lapseCause,
+  'pendingCheckout': ?instance.pendingCheckout,
+  'pendingCheckoutAt': ?CustomerAccountOutput._write_pendingCheckoutAt(
+    instance.pendingCheckoutAt,
+  ),
   'createdAt': ?CustomerAccountOutput._write_createdAt(instance.createdAt),
 };

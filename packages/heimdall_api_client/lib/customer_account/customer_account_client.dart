@@ -380,6 +380,71 @@ abstract class CustomerAccountClient {
     Options? options,
     @Path('accountId') required String accountId,
   });
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  _customerAccountForgetPendingCheckoutWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String accountId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/customer-accounts/" + _pathSegment(accountId) + "/pending-checkout",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return CustomerAccountCommandOutputDataOutput$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Forgets the account's pending checkout (UC-84), so its holder can check out again: the way out of a paid
+  /// checkout whose subscription never reached the account. Refund and cancel that subscription at the payment
+  /// provider first, or the customer pays twice. The provider is asked first: 409 while the checkout is still
+  /// open or its payment is processing, for an account with no pending checkout, or one with a subscription;
+  /// 503 when billing is off or the provider can't say. System Admin only.
+  ///
+  /// **Requires role:** System Admin.
+  @DELETE('/api/customer-accounts/{accountId}/pending-checkout')
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  customerAccountForgetPendingCheckout({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('accountId') required String accountId,
+  });
   Future<CheckoutCommandOutputDataOutput$Response>
   _customerAccountStartCheckoutWithOptions({
     Map<String, Object?> extra = const {
@@ -766,6 +831,42 @@ class _CustomerAccountClientWithOptions extends _CustomerAccountClient {
             accountId: accountId,
           )
         : _customerAccountEndComplimentaryWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            accountId: accountId,
+          );
+  }
+
+  @override
+  Future<CustomerAccountCommandOutputDataOutput$Response>
+  customerAccountForgetPendingCheckout({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"Bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "Bearer": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description":
+              "Paste the token returned by POST /api/auth/login. The 'Bearer ' prefix is added for you.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String accountId,
+  }) {
+    return options == null
+        ? super.customerAccountForgetPendingCheckout(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            accountId: accountId,
+          )
+        : _customerAccountForgetPendingCheckoutWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

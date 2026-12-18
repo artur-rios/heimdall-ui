@@ -190,8 +190,9 @@ abstract class AuthClient {
 
   /// Requests a password reset link (UC-12, FR-PR-01/02). A `User` also sends the
   /// `PublicId` of their scope; a `ScopeAdmin` or `SystemAdmin` sends the email
-  /// alone. Open to anonymous callers — someone who has lost their password cannot hold a
-  /// token.
+  /// alone, or, to be mailed from a scope they own, that scope's `PublicId` with
+  /// `scopeAdmin: true` (FR-PR-09). Open to anonymous callers — someone who has lost their
+  /// password cannot hold a token.
   ///
   /// Answers 200 with the same message whether or not the address belongs to anyone (AF-12a),
   /// so the endpoint cannot be used to enumerate accounts. The only rejection is a malformed

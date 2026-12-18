@@ -36,6 +36,11 @@ abstract interface class CustomerAccountRepository {
   /// Ends the account's free plan; it is left with no plan.
   Future<Result<CustomerAccount>> endGrant(String accountId);
 
+  /// Forgets the account's pending checkout, so its holder can check out
+  /// again (UC-84). The API asks Moneta first and refuses a checkout that can
+  /// still be paid.
+  Future<Result<CustomerAccount>> forgetPendingCheckout(String accountId);
+
   /// What deleting [personId] would take with them, or the caller when it is
   /// `null`; with [permanent], what UC-10's hard deletion takes, which also
   /// purges the logically deleted billed scopes they alone own.

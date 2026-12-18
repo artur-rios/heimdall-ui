@@ -32,6 +32,8 @@ class CustomerAccountOutput {
     this.suspendedAt,
     this.deletionDueAt,
     this.lapseCause,
+    this.pendingCheckout,
+    this.pendingCheckoutAt,
     this.createdAt,
   });
 
@@ -139,6 +141,16 @@ class CustomerAccountOutput {
   @JsonKey(includeIfNull: false)
   final String? lapseCause;
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? pendingCheckout;
+
+  @JsonKey(
+    includeIfNull: false,
+    fromJson: CustomerAccountOutput._read_pendingCheckoutAt,
+    toJson: CustomerAccountOutput._write_pendingCheckoutAt,
+  )
+  final DateTime? pendingCheckoutAt;
+
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
@@ -192,6 +204,12 @@ class CustomerAccountOutput {
       value == null ? null : DateTime.parse(value as String).toUtc();
 
   static Object? _write_deletionDueAt(DateTime? value) =>
+      value?.toUtc().toIso8601String();
+
+  static DateTime? _read_pendingCheckoutAt(Object? value) =>
+      value == null ? null : DateTime.parse(value as String).toUtc();
+
+  static Object? _write_pendingCheckoutAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
 
   static DateTime? _read_createdAt(Object? value) =>
