@@ -237,7 +237,8 @@ version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged:alpine` 
 non-root user on port **8080**, with a deep-link fallback to `index.html` and a `/healthz` probe.
 `/` (the home page), `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own,
 written from the product's words, the bundled legal texts and the plans at build time (see CONTRIBUTING.md), so
-they read without JavaScript; the pricing page fetches its prices from the API. The home page is Heimdall's public
+they read without JavaScript; the plans' prices, in BRL and USD, come from the API alone, which the pages' script
+fetches, so a page holds no price of its own. The home page is Heimdall's public
 page, in the app's design: it says what Heimdall is and does, shows the plans, takes the waiting list's form, which
 its script sends to the API, says who sells Heimdall and how to reach them, and links **Sign in** (`/login`). A tab
 that holds the app's session is sent on to `/login`, and so home, and the installed web app starts at `/login`.

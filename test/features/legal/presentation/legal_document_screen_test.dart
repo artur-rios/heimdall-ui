@@ -61,7 +61,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('Version 1.0', findRichText: true),
+          find.textContaining('Version 1.1', findRichText: true),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
@@ -85,15 +85,16 @@ void main() {
       final text = File(asset).readAsStringSync();
       expect(text.toLowerCase(), isNot(contains('draft')), reason: asset);
       expect(text, isNot(contains('not in force')), reason: asset);
-      expect(text, contains('*Version 1.0 — 3 December 2026*'), reason: asset);
+      expect(text, contains('*Version 1.1 — 17 December 2026*'), reason: asset);
     }
   });
 
-  test('GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord', () {
+  test('GivenTheTexts_WhenRead_ThenEachNamesMonetaAndStripeAndNotPaddle', () {
     for (final asset in <String>[termsOfServiceAsset, refundPolicyAsset]) {
       final text = File(asset).readAsStringSync();
-      expect(text, contains('Paddle is our merchant of record'), reason: asset);
-      expect(text, contains('buyer terms'), reason: asset);
+      expect(text, contains('Moneta, our own billing system'), reason: asset);
+      expect(text, contains('Stripe'), reason: asset);
+      expect(text.toLowerCase(), isNot(contains('paddle')), reason: asset);
     }
   });
 }

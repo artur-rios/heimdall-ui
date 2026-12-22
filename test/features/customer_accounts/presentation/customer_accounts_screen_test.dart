@@ -56,6 +56,8 @@ final _grace = CustomerAccount(
   scopes: 0,
   users: 0,
   complimentary: false,
+  pendingCheckout: true,
+  pendingCheckoutAt: DateTime.utc(2026, 12, 17, 9, 30),
   createdAt: DateTime.utc(2026, 11, 15),
 );
 
@@ -296,6 +298,200 @@ void main() {
       ),
     ).called(1);
   });
+
+  testWidgets(
+    'GivenAPendingCheckout_WhenShown_ThenItsRowSaysSinceWhenAndOffersToForgetIt',
+    (tester) async {
+      // When
+      await pump(tester);
+
+      // Then — only the account with a pending checkout offers it
+      final context = tester.element(find.byType(CustomerAccountsScreen));
+      expect(
+        find.text(
+          'Checkout pending since '
+          '${formatDate(context, _grace.pendingCheckoutAt!)}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a1')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a2')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAPendingCheckoutOfUnknownStart_WhenShown_ThenItIsStillOffered',
+    (tester) async {
+      // Given
+      when(
+        () => repository.list(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          status: any(named: 'status'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<CustomerAccount>>(
+          _page(<CustomerAccount>[
+            CustomerAccount(
+              id: 'a4',
+              personId: 'p4',
+              name: 'Linus',
+              status: CustomerAccountStatus.noPlan,
+              scopes: 0,
+              users: 0,
+              complimentary: false,
+              pendingCheckout: true,
+              createdAt: DateTime.utc(2026, 11, 20),
+            ),
+          ]),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      expect(find.text('Checkout pending'), findsOneWidget);
+      expect(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a4')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAPendingCheckout_WhenForgetIsTapped_ThenTheConfirmationSaysToRefundAndCancelInMonetaFirst',
+    (tester) async {
+      // Given
+      await pump(tester);
+
+      // When
+      await tester.ensureVisible(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        find.text("Forget Grace Hopper's pending checkout?"),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          'Refund the payment and cancel its subscription in Moneta first, '
+          'or the customer pays twice.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('the customer can check out again'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GivenTheConfirmationCanceled_WhenForgetting_ThenNothingIsSent', (
+    tester,
+  ) async {
+    // Given
+    await pump(tester);
+    await tester.ensureVisible(
+      find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+    );
+    await tester.pumpAndSettle();
+
+    // When
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+
+    // Then
+    verifyNever(() => repository.forgetPendingCheckout(any()));
+  });
+
+  testWidgets(
+    'GivenAPendingCheckout_WhenForgetIsConfirmed_ThenItIsForgottenAndTheOutcomeShown',
+    (tester) async {
+      // Given
+      when(() => repository.forgetPendingCheckout(any()))
+          .thenAnswer((_) async => Success<CustomerAccount>(_grace));
+      await pump(tester);
+
+      // When
+      await tester.ensureVisible(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Forget pending checkout'),
+      );
+      await tester.pumpAndSettle();
+
+      // Then
+      verify(() => repository.forgetPendingCheckout('a3')).called(1);
+      expect(
+        find.text(
+          "Grace Hopper's pending checkout is forgotten: they can check out "
+          'again.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAnOpenCheckout_WhenForgetIsConfirmed_ThenTheApiMessageIsShown',
+    (tester) async {
+      // Given
+      const message =
+          'The checkout is still open. The customer can check out again, '
+          'which cancels it.';
+      when(() => repository.forgetPendingCheckout(any())).thenAnswer(
+        (_) async => const FailureResult<CustomerAccount>(
+          Failure(kind: FailureKind.conflict, errors: <String>[message]),
+        ),
+      );
+      await pump(tester);
+
+      // When
+      await tester.ensureVisible(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(CustomerAccountsScreen.forgetCheckoutKey('a3')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Forget pending checkout'),
+      );
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(find.text(message), findsOneWidget);
+    },
+  );
 
   testWidgets('GivenThreeWindowSizesAndLargeText_ThenNothingOverflows', (
     tester,

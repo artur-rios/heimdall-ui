@@ -10,7 +10,7 @@ part 'password_recovery_command.g.dart';
   disallowUnrecognizedKeys: true,
 )
 class PasswordRecoveryCommand {
-  const PasswordRecoveryCommand({this.email, this.scopeId});
+  const PasswordRecoveryCommand({this.email, this.scopeId, this.scopeAdmin});
 
   factory PasswordRecoveryCommand.fromJson(Map<String, Object?> json) =>
       _$PasswordRecoveryCommandFromJson(json);
@@ -20,6 +20,9 @@ class PasswordRecoveryCommand {
 
   @JsonKey(includeIfNull: false)
   final String? scopeId;
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final bool? scopeAdmin;
 
   Map<String, Object?> toJson() => _$PasswordRecoveryCommandToJson(this);
 }

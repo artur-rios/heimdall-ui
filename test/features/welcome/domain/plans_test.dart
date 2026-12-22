@@ -3,27 +3,19 @@ import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 
 void main() {
   group('pricingPlans', () {
-    test('GivenThePlans_WhenListed_ThenTheyCostTheCataloguesPrices', () {
-      // When — each plan's code with its monthly and yearly price, in cents
-      final prices = <String, (int, int)>{
-        for (final plan in pricingPlans)
-          plan.code: (plan.listedMonthlyPrice, plan.listedYearlyPrice),
+    test('GivenThePlans_WhenListed_ThenTheyHaveTheApisCodesAndLimits', () {
+      // When — each plan's code with its scopes and users; the prices are
+      // the API's alone (FR-CA-18)
+      final limits = <String, (int, int)>{
+        for (final plan in pricingPlans) plan.code: (plan.scopes, plan.users),
       };
 
-      // Then — the prices of the Paddle catalogue, in US dollars
-      expect(listedPricesCurrency, 'USD');
-      expect(prices, <String, (int, int)>{
-        'starter': (900, 9000),
-        'growth': (2900, 29000),
-        'scale': (7900, 79000),
+      // Then
+      expect(limits, <String, (int, int)>{
+        'starter': (1, 1000),
+        'growth': (5, 10000),
+        'scale': (20, 50000),
       });
-    });
-
-    test('GivenThePlans_WhenListed_ThenAYearCostsTenMonths', () {
-      // Then — "Yearly · 2 months free"
-      for (final plan in pricingPlans) {
-        expect(plan.listedYearlyPrice, plan.listedMonthlyPrice * 10);
-      }
     });
   });
 }

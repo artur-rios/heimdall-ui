@@ -50,10 +50,11 @@ final class CustomerAccountsLoaded extends CustomerAccountsState
   @override
   final bool busy;
 
-  /// What the last grant, end or opening did, once it is done.
+  /// What the last grant, end, opening or forgetting did, once it is done.
   final String? notice;
 
-  /// What the API said to the last grant, end or opening it refused.
+  /// What the API said to the last grant, end, opening or forgetting it
+  /// refused.
   final Failure? actionFailure;
 }
 
@@ -74,7 +75,8 @@ customerAccountsControllerProvider =
 
 /// UI-50 — the customer accounts as a System Admin reads them: filtered by
 /// effective status, oldest first; a free plan granted or ended (UC-80,
-/// UC-81) and an account opened for an existing Scope Admin (UC-75).
+/// UC-81), an account opened for an existing Scope Admin (UC-75), and a
+/// pending checkout forgotten (UC-84).
 class CustomerAccountsController
     extends
         PagedListController<
@@ -124,6 +126,15 @@ class CustomerAccountsController
   Future<void> endGrant(CustomerAccount account) => _write(
     () => _repository.endGrant(account.id),
     done: "${_holder(account)}'s free plan has ended.",
+  );
+
+  /// UC-84: forgets [account]'s pending checkout, so its holder can check
+  /// out again.
+  Future<void> forgetPendingCheckout(CustomerAccount account) => _write(
+    () => _repository.forgetPendingCheckout(account.id),
+    done:
+        "${_holder(account)}'s pending checkout is forgotten: they can check "
+        'out again.',
   );
 
   /// UC-75: opens an account for the Scope Admin [personId], named [name],

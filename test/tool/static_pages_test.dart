@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
 import 'package:heimdall_ui/features/welcome/domain/product.dart';
-import 'package:heimdall_ui/shared/formatting/money_format.dart';
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 import '../../tool/src/material_icons.dart';
@@ -19,7 +18,7 @@ void main() {
 
 ## 1. Who
 
-Offered by **Artur Rios** & co: <https://www.paddle.com/legal/x>.
+Offered by **Artur Rios** & co: <https://www.example.com/legal/x>.
 
 - one
 - two
@@ -60,11 +59,9 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     year: year,
   );
 
-  // A price as the pages write it, and as the price script writes the API's:
-  // the amount and the period in spans of their own.
-  String listedPrice(String slot, String amount, String period) =>
-      '<span data-price="$slot"><span class="amount">$amount</span> '
-      '<span class="per">/ $period</span></span>';
+  // A price's slot as the pages write it: empty, for the price script to fill
+  // with the API's prices; the pages hold no price of their own (FR-CA-18).
+  String priceSlot(String slot) => '<span data-price="$slot"></span>';
 
   const titles = <String, String>{
     'home.html': 'Heimdall — Identity and sign-in for your apps',
@@ -236,7 +233,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
           );
         }
         expect(footer, contains('Artur Rios'));
-        expect(footer, contains('Paddle'));
+        expect(footer, contains('Moneta'));
       });
 
       test('Given${paths[file]}_WhenBuilt_ThenItLoadsNothingFromElsewhere', () {
@@ -337,8 +334,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(
         page,
         contains(
-          '<a href="https://www.paddle.com/legal/x">'
-          'https://www.paddle.com/legal/x</a>',
+          '<a href="https://www.example.com/legal/x">'
+          'https://www.example.com/legal/x</a>',
         ),
       );
       expect(page, contains('<li>one</li>'));
@@ -448,30 +445,31 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       for (final claim in <String>[
         'Heimdall is an identity service for applications, offered by '
             'Artur Rios',
-        'which sells you the subscription, takes the payment, charges any '
-            'sales tax or VAT, and issues the invoice',
-        'Paddle is our merchant of record',
+        'We sell you the subscription and bill it through Moneta, our own '
+            'billing system',
+        'Stripe processes your card payment for us',
       ]) {
         expect(terms, contains(claim), reason: 'the terms: $claim');
       }
       for (final claim in <String>[
         'Heimdall is an identity service for applications, offered by '
             'Artur Rios',
-        'which sells you the subscription, takes the payment, charges any '
-            'sales tax or VAT, and issues the invoice',
-        'Paddle.com, our merchant of record',
+        'We sell you the subscription and bill it through Moneta, our own '
+            'billing system',
+        'Stripe processes your card payment for us',
       ]) {
         expect(home, contains(claim), reason: 'the home page: $claim');
       }
     });
 
-    test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndPaddle', () {
+    test('GivenTheTerms_WhenBuilt_ThenTheyNameTheSellerAndMoneta', () {
       // Then
       expect(pages['terms.html'], contains('offered by Artur Rios'));
       expect(
         pages['terms.html'],
-        contains('<strong>Paddle is our merchant of record.</strong>'),
+        contains('<strong>You buy your plan from us.</strong>'),
       );
+      expect(pages['terms.html'], contains('Moneta, our own billing system'));
     });
 
     test('GivenTheRefundPolicy_WhenBuilt_ThenItGivesFourteenDays', () {
@@ -497,13 +495,13 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(page, contains(escaped(productSummary)));
     });
 
-    test('GivenTheSeller_WhenBuilt_ThenItNamesThemAndTheMerchantOfRecord', () {
+    test('GivenTheSeller_WhenBuilt_ThenItNamesThemAndTheBillingSystem', () {
       // When
       final page = main(build()['about.html']!);
 
       // Then — who sells Heimdall, as the home page says, and how to reach them
       expect(page, contains('offered by Artur Rios'));
-      expect(page, contains('Paddle.com, our merchant of record'));
+      expect(page, contains('Moneta, our own billing system'));
       expect(page, contains('href="mailto:$contactEmail"'));
     });
 
@@ -553,19 +551,45 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect('Most popular'.allMatches(page), hasLength(1));
     });
 
-    test('GivenThePlans_WhenBuilt_ThenEveryPriceIsTheListedOne', () {
-      // When
-      final page = main(build()['pricing.html']!);
+    test('GivenStaticPricingPage_WhenRendered_ThenNoFixedPriceInHtml', () {
+      for (final file in <String>['pricing.html', 'home.html']) {
+        // When
+        final page = main(build()[file]!);
 
-      // Then — a monthly and a yearly price per plan, readable without the
-      // script, which replaces them with the API's when it has them
-      expect(page, contains(listedPrice('starter.monthly', r'$9', 'month')));
-      expect(page, contains(listedPrice('starter.yearly', r'$90', 'year')));
-      expect(page, contains(listedPrice('growth.monthly', r'$29', 'month')));
-      expect(page, contains(listedPrice('growth.yearly', r'$290', 'year')));
-      expect(page, contains(listedPrice('scale.monthly', r'$79', 'month')));
-      expect(page, contains(listedPrice('scale.yearly', r'$790', 'year')));
-      expect(page, isNot(contains(priceShownAtCheckout)));
+        // Then — an empty slot per plan and cycle, which the script fills
+        // from the API; no price of the page's own, so none can drift from
+        // what Moneta charges
+        for (final plan in pricingPlans) {
+          expect(
+            page,
+            contains(priceSlot('${plan.code}.monthly')),
+            reason: file,
+          );
+          expect(
+            page,
+            contains(priceSlot('${plan.code}.yearly')),
+            reason: file,
+          );
+        }
+        for (final fixed in <String>[r'$9', r'$29', r'$79', r'US$', r'R$']) {
+          expect(page, isNot(contains(fixed)), reason: '$file: $fixed');
+        }
+        expect(page, isNot(contains(priceShownAtCheckout)), reason: file);
+        // the currency note waits, hidden, for the script's first price
+        expect(
+          page,
+          contains(
+            'data-price-note hidden>'
+            'You pay in BRL or USD, depending on your billing country.</p>',
+          ),
+          reason: file,
+        );
+      }
+      // several currencies take a smaller size than one on the home page
+      expect(
+        build()['home.html']!,
+        contains('.plan-price .amount.multi{font-size:'),
+      );
     });
 
     test('GivenTheLargestPlan_WhenBuilt_ThenLargerNeedsHaveAContact', () {
@@ -625,8 +649,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
-            listedMonthlyPrice: 100,
-            listedYearlyPrice: 1000,
           ),
         ],
       )['pricing.html']!;
@@ -645,6 +667,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(script, contains('dataset.apiBaseUrl'));
       expect(script, contains("'/api/plans'"));
       expect(script, contains('[data-price="'));
+      // the API's field names, the note it reveals, the class for several
+      // currencies, and text written only as text
+      expect(script, contains('plan.monthlyPrices'));
+      expect(script, contains('plan.yearlyPrices'));
+      expect(script, contains('[data-price-note]'));
+      expect(script, contains("classList.add('multi')"));
+      expect(script, contains('textContent'));
+      expect(script, isNot(contains('innerHTML')));
     });
   });
 
@@ -789,26 +819,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         expect(plans, contains('data-plan="${plan.code}"'));
         expect(plans, contains('<h3>${escaped(plan.name)}</h3>'));
         expect(plans, contains(escaped(plan.tagline)));
-        expect(
-          plans,
-          contains(
-            listedPrice(
-              '${plan.code}.monthly',
-              formatMoney(plan.listedMonthlyPrice, listedPricesCurrency),
-              'month',
-            ),
-          ),
-        );
-        expect(
-          plans,
-          contains(
-            listedPrice(
-              '${plan.code}.yearly',
-              formatMoney(plan.listedYearlyPrice, listedPricesCurrency),
-              'year',
-            ),
-          ),
-        );
+        expect(plans, contains(priceSlot('${plan.code}.monthly')));
+        expect(plans, contains(priceSlot('${plan.code}.yearly')));
         for (final feature in planFeatures(
           scopes: plan.scopes,
           users: plan.users,
@@ -1175,14 +1187,14 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       }
     });
 
-    test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndPaddle', () {
+    test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndMoneta', () {
       // When
       final page = main(build()['home.html']!);
 
       // Then — as the terms of service name them
       expect(page, contains('offered by Artur Rios'));
-      expect(page, contains('Paddle.com'));
-      expect(page, contains('merchant of record'));
+      expect(page, contains('Moneta, our own billing'));
+      expect(page, contains('Stripe'));
       expect(page, contains('<a href="/terms">'));
       expect(page, contains('<a href="/refunds">'));
     });
@@ -1252,8 +1264,6 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
             tagline: '<i>new</i>',
             scopes: 2,
             users: 3,
-            listedMonthlyPrice: 100,
-            listedYearlyPrice: 1000,
           ),
         ],
       )['home.html']!;

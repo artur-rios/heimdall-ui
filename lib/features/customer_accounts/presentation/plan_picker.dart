@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../shared/formatting/money_format.dart';
 import '../../plans/domain/plan.dart';
 import '../../welcome/domain/plans.dart';
+import '../../welcome/domain/product.dart' show contactEmail;
 
 /// The plans to choose from, each with a Monthly/Yearly switch's price and a
 /// button that carries [actionLabel].
 ///
-/// [plans] come from the API with their prices; with none, the page's own
-/// plans stand in with their limits and no price.
+/// [plans] come from the API with their prices (FR-CA-18); a plan with no
+/// price for the cycle shows its limits only, with no button, since nothing
+/// can be bought (billing is off). With no plans at all (the API did not
+/// answer), the page's own plans stand in with their limits, "Price shown at
+/// checkout" and the button (AF-48e).
 class PlanPicker extends StatefulWidget {
   const PlanPicker({
     required this.plans,
@@ -26,7 +29,8 @@ class PlanPicker extends StatefulWidget {
   /// Called with the plan's code and `monthly` or `yearly`.
   final void Function(String plan, String cycle) onChosen;
 
-  /// The plan and cycle in force, marked and not offered again.
+  /// The plan and cycle in force, marked "Current plan". It stays choosable:
+  /// choosing it again drops a change waiting for the renewal (AF-48k).
   final String? currentPlan;
   final String? currentCycle;
 
@@ -38,6 +42,8 @@ class PlanPicker extends StatefulWidget {
 
 class _PlanPickerState extends State<PlanPicker> {
   late String _cycle = widget.currentCycle == 'yearly' ? 'yearly' : 'monthly';
+
+  bool get _standIn => widget.plans.isEmpty;
 
   List<Plan> get _plans => widget.plans.isNotEmpty
       ? widget.plans
@@ -77,12 +83,25 @@ class _PlanPickerState extends State<PlanPicker> {
             cycle: _cycle,
             actionLabel: widget.actionLabel,
             current: plan.code == widget.currentPlan,
-            inForce:
-                plan.code == widget.currentPlan &&
-                _cycle == widget.currentCycle,
             busy: widget.busy,
+            standIn: _standIn,
             onChosen: () => widget.onChosen(plan.code, _cycle),
             theme: theme,
+          ),
+        ],
+        if (_plans.any(
+          (plan) => _pricesOf(plan, _cycle).isNotEmpty,
+        )) ...<Widget>[
+          const SizedBox(height: 12),
+          const Text(priceCurrencyNote),
+        ]
+        // AF-48j: the API listed the plans with no price (billing is off, or
+        // Moneta's prices could not be read), so none can be bought here.
+        else if (!_standIn) ...<Widget>[
+          const SizedBox(height: 12),
+          const Text(
+            "Plans can't be bought here right now. Write to $contactEmail "
+            'for help.',
           ),
         ],
       ],
@@ -96,8 +115,8 @@ class _PlanCard extends StatelessWidget {
     required this.cycle,
     required this.actionLabel,
     required this.current,
-    required this.inForce,
     required this.busy,
+    required this.standIn,
     required this.onChosen,
     required this.theme,
   });
@@ -106,18 +125,21 @@ class _PlanCard extends StatelessWidget {
   final String cycle;
   final String actionLabel;
   final bool current;
-  final bool inForce;
   final bool busy;
+
+  /// The page's own plan, standing in for the API's: its price is unknown
+  /// here, and the checkout shows it.
+  final bool standIn;
   final VoidCallback onChosen;
   final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
-    final price = cycle == 'yearly' ? plan.yearly : plan.monthly;
-    final priceText = price == null
+    final prices = _pricesOf(plan, cycle);
+    final priceText = standIn
         ? priceShownAtCheckout
-        : '${formatMoney(price.amount, price.currencyCode)} / '
-              '${cycle == 'yearly' ? 'year' : 'month'}';
+        : formatPrices(prices, cycle == 'yearly' ? 'year' : 'month');
+    final buyable = standIn || prices.isNotEmpty;
 
     return Card.outlined(
       child: Padding(
@@ -139,19 +161,26 @@ class _PlanCard extends StatelessWidget {
               '${plan.maxScopes} scopes, '
               '${groupThousands(plan.maxUsers)} users',
             ),
-            const SizedBox(height: 4),
-            Text(priceText, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                onPressed: busy || inForce ? null : onChosen,
-                child: Text(actionLabel),
+            if (priceText.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(priceText, style: theme.textTheme.bodyLarge),
+            ],
+            if (buyable) ...<Widget>[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: busy ? null : onChosen,
+                  child: Text(actionLabel),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
 }
+
+List<Price> _pricesOf(Plan plan, String cycle) =>
+    cycle == 'yearly' ? plan.yearly : plan.monthly;

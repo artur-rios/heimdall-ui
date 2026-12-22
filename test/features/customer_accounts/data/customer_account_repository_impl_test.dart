@@ -312,6 +312,126 @@ void main() {
     });
   });
 
+  group('pending checkout', () {
+    test(
+      'GivenAPendingCheckout_WhenListed_ThenWhetherAndSinceWhenAreMapped',
+      () async {
+        // Given
+        final other = <String, dynamic>{...account}
+          ..['id'] = 'a2'
+          ..['pendingCheckout'] = false
+          ..['pendingCheckoutAt'] = null;
+        final repository = repositoryAnswering(
+          StubAnswer(
+            status: 200,
+            body: <String, dynamic>{
+              'success': true,
+              'errors': <String>[],
+              'messages': <String>[],
+              'data': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  ...account,
+                  'pendingCheckout': true,
+                  'pendingCheckoutAt': '2026-12-17T09:30:00Z',
+                },
+                other,
+              ],
+              'pageNumber': 1,
+              'pageSize': 20,
+              'totalItems': 2,
+              'totalPages': 1,
+            },
+          ),
+        );
+
+        // When
+        final result = await repository.list(page: 1, pageSize: 20);
+
+        // Then
+        final items = result.valueOrNull!.items;
+        expect(items[0].pendingCheckout, isTrue);
+        expect(items[0].pendingCheckoutAt, DateTime.utc(2026, 12, 17, 9, 30));
+        expect(items[1].pendingCheckout, isFalse);
+        expect(items[1].pendingCheckoutAt, isNull);
+      },
+    );
+
+    test('GivenAnApiWithoutTheField_WhenRead_ThenNoPendingCheckout', () async {
+      // Given
+      final repository = repositoryAnswering(answered(200, account));
+
+      // When
+      final result = await repository.mine();
+
+      // Then
+      expect(result.valueOrNull!.pendingCheckout, isFalse);
+      expect(result.valueOrNull!.pendingCheckoutAt, isNull);
+    });
+
+    test(
+      'GivenAPendingCheckout_WhenForgotten_ThenItIsDeletedFromTheAccount',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          answered(
+            200,
+            account,
+            message:
+                'The pending checkout was forgotten. The customer can check '
+                'out again.',
+          ),
+        );
+
+        // When
+        final result = await repository.forgetPendingCheckout('a1');
+
+        // Then
+        expect(adapter.methods.single, 'DELETE');
+        expect(
+          adapter.paths.single,
+          '/api/customer-accounts/a1/pending-checkout',
+        );
+        expect(result.valueOrNull!.id, 'a1');
+      },
+    );
+
+    test(
+      'GivenAnOpenCheckout_WhenForgotten_ThenAConflictWithTheApiMessage',
+      () async {
+        // Given
+        const message =
+            'The checkout is still open. The customer can check out again, '
+            'which cancels it.';
+        final repository = repositoryAnswering(refused(409, message));
+
+        // When
+        final result = await repository.forgetPendingCheckout('a1');
+
+        // Then
+        expect(result.failureOrNull!.kind, FailureKind.conflict);
+        expect(result.failureOrNull!.errors, <String>[message]);
+      },
+    );
+
+    test(
+      'GivenMonetaUnavailable_WhenForgotten_ThenAnUnavailableFailure',
+      () async {
+        // Given
+        final repository = repositoryAnswering(
+          refused(503, "Billing isn't available right now. Try again later."),
+        );
+
+        // When
+        final result = await repository.forgetPendingCheckout('a1');
+
+        // Then
+        expect(result.failureOrNull!.errors, <String>[
+          "Billing isn't available right now. Try again later.",
+        ]);
+      },
+    );
+  });
+
   group('grant and endGrant', () {
     test('GivenAPlan_WhenGranted_ThenItIsPutOnTheAccount', () async {
       // Given
@@ -646,11 +766,15 @@ void main() {
     });
 
     test(
-      'GivenThePlanInForce_WhenThePlanChanges_ThenTheConflictIsKept',
+      'GivenASuspendedAccount_WhenThePlanChanges_ThenTheConflictIsKept',
       () async {
         // Given
         final repository = repositoryAnswering(
-          refused(409, 'The account is already on that plan.'),
+          refused(
+            409,
+            'Your account is suspended: pay the open bill in Manage payment '
+            'before changing your plan.',
+          ),
         );
 
         // When
@@ -659,7 +783,10 @@ void main() {
         // Then
         final failure = result.failureOrNull!;
         expect(failure.kind, FailureKind.conflict);
-        expect(failure.errors, ['The account is already on that plan.']);
+        expect(failure.errors, [
+          'Your account is suspended: pay the open bill in Manage payment '
+              'before changing your plan.',
+        ]);
       },
     );
 

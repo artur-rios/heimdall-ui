@@ -106,6 +106,19 @@ class ApiCustomerAccountRepository implements CustomerAccountRepository {
       });
 
   @override
+  Future<Result<CustomerAccount>> forgetPendingCheckout(String accountId) =>
+      _guard(() async {
+        final response = await _accounts.customerAccountForgetPendingCheckout(
+          accountId: accountId,
+        );
+        return _account(
+          response.success,
+          response.errors,
+          response.data == null ? null : _commandToOutput(response.data!),
+        );
+      });
+
+  @override
   Future<Result<DeletionImpact>> deletionImpact({
     String? personId,
     bool permanent = false,
@@ -268,6 +281,9 @@ CustomerAccount _fromOutput(api.CustomerAccountOutput output) =>
       deletionDueAt: output.deletionDueAt,
       lapseCause: LapseCause.fromWire(output.lapseCause),
       subscribed: output.subscribed ?? false,
+      cancelsAtPeriodEnd: output.cancelsAtPeriodEnd ?? false,
+      pendingCheckout: output.pendingCheckout ?? false,
+      pendingCheckoutAt: output.pendingCheckoutAt,
       createdAt:
           output.createdAt ??
           (throw const FormatException('Customer account without createdAt')),

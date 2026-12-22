@@ -1,12 +1,12 @@
 # Heimdall Refund Policy
 
-*Version 1.0 — 3 December 2026*
+*Version 1.1 — 17 December 2026*
 
 ## Who handles refunds
 
-**Paddle is our merchant of record.** Your subscription is sold, charged and invoiced by Paddle.com, and a refund
-is paid back by Paddle to the method you paid with. Paddle's buyer terms govern the payment:
-<https://www.paddle.com/legal/checkout-buyer-terms>.
+**We do.** You buy your subscription from us and pay through Moneta, our own billing system, so we make refunds
+ourselves, through Moneta. A refund is paid back to the card you paid with by Stripe, which processes our card
+payments.
 
 ## When you can have a refund
 
@@ -20,8 +20,8 @@ it is not refunded.
 
 ## How to ask
 
-Write to the contact address in the privacy notice with the email of your account and the date of the charge,
-or ask Paddle through the link on your receipt. A refund usually reaches you within 5 to 10 business days of
+Write to the contact address in the privacy notice with the email of your account and the date of the charge.
+A refund usually reaches you within 5 to 10 business days of
 being approved, depending on your bank.
 
 ## Your rights

@@ -37,14 +37,13 @@ void main() {
           'name': 'Growth',
           'maxScopes': 5,
           'maxUsers': 10000,
-          'monthlyPrice': <String, dynamic>{
-            'amount': 4900,
-            'currencyCode': 'USD',
-          },
-          'yearlyPrice': <String, dynamic>{
-            'amount': 49000,
-            'currencyCode': 'USD',
-          },
+          'monthlyPrices': <Map<String, dynamic>>[
+            <String, dynamic>{'amount': 24900, 'currencyCode': 'BRL'},
+            <String, dynamic>{'amount': 4900, 'currencyCode': 'USD'},
+          ],
+          'yearlyPrices': <Map<String, dynamic>>[
+            <String, dynamic>{'amount': 49000, 'currencyCode': 'USD'},
+          ],
         },
       ]),
     );
@@ -60,12 +59,17 @@ void main() {
     expect(plan.name, 'Growth');
     expect(plan.maxScopes, 5);
     expect(plan.maxUsers, 10000);
-    expect(plan.monthly!.amount, 4900);
-    expect(plan.monthly!.currencyCode, 'USD');
-    expect(plan.yearly!.amount, 49000);
+    expect(
+      plan.monthly.map((price) => (price.amount, price.currencyCode)),
+      <(int, String)>[(24900, 'BRL'), (4900, 'USD')],
+    );
+    expect(
+      plan.yearly.map((price) => (price.amount, price.currencyCode)),
+      <(int, String)>[(49000, 'USD')],
+    );
   });
 
-  test('GivenNullPrices_WhenListed_ThenThePricesAreNull', () async {
+  test('GivenNoPrices_WhenListed_ThenThePricesAreEmpty', () async {
     // Given
     final repository = repositoryAnswering(
       answered(<Map<String, dynamic>>[
@@ -82,8 +86,8 @@ void main() {
     final plan = (await repository.list()).valueOrNull!.single;
 
     // Then
-    expect(plan.monthly, isNull);
-    expect(plan.yearly, isNull);
+    expect(plan.monthly, isEmpty);
+    expect(plan.yearly, isEmpty);
   });
 
   test('GivenTheApiIsDown_WhenListed_ThenItIsAFailure', () async {

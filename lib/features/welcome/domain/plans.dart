@@ -1,9 +1,9 @@
 import 'product.dart' show contactEmail;
 
-/// A plan's marketing copy on the public page (UI-45), with the limits and
-/// listed prices the page falls back to when `GET /api/plans` does not answer
-/// or has no price. The API's prices, which are the billing provider's,
-/// replace the listed ones wherever it gives them.
+/// A plan's marketing copy on the public page (UI-45), with the limits the
+/// page falls back to when `GET /api/plans` does not answer. The prices are
+/// the API's alone, which are Moneta's (FR-CA-18): the page lists none of its
+/// own.
 ///
 /// The web build's static `/pricing` page is written from the same plans and
 /// wording by `tool/build_static_pages.dart`, so this file stays free of
@@ -15,8 +15,6 @@ class PricingPlan {
     required this.tagline,
     required this.scopes,
     required this.users,
-    required this.listedMonthlyPrice,
-    required this.listedYearlyPrice,
     this.popular = false,
   });
 
@@ -35,23 +33,11 @@ class PricingPlan {
   /// The most users across all of those scopes together.
   final int users;
 
-  /// The monthly price the public pages show, in cents of
-  /// [listedPricesCurrency].
-  final int listedMonthlyPrice;
-
-  /// The yearly price the public pages show, in cents of
-  /// [listedPricesCurrency].
-  final int listedYearlyPrice;
-
   /// The plan the page recommends; one at most.
   final bool popular;
 }
 
-/// The currency of the plans' listed prices.
-const String listedPricesCurrency = 'USD';
-
-/// The plans the paid-service design sets, smallest first, at the prices of
-/// the billing provider's catalogue: a year costs ten months.
+/// The plans the paid-service design sets, smallest first.
 const List<PricingPlan> pricingPlans = <PricingPlan>[
   PricingPlan(
     code: 'starter',
@@ -59,8 +45,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a single app getting started.',
     scopes: 1,
     users: 1000,
-    listedMonthlyPrice: 900,
-    listedYearlyPrice: 9000,
   ),
   PricingPlan(
     code: 'growth',
@@ -68,8 +52,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a few apps and a growing audience.',
     scopes: 5,
     users: 10000,
-    listedMonthlyPrice: 2900,
-    listedYearlyPrice: 29000,
     popular: true,
   ),
   PricingPlan(
@@ -78,8 +60,6 @@ const List<PricingPlan> pricingPlans = <PricingPlan>[
     tagline: 'For a portfolio of apps at scale.',
     scopes: 20,
     users: 50000,
-    listedMonthlyPrice: 7900,
-    listedYearlyPrice: 79000,
   ),
 ];
 
@@ -91,8 +71,8 @@ final Uri largerNeedsContact = Uri(
   query: 'subject=Heimdall%20plans',
 );
 
-/// What a plan's price reads in the app while the API's prices load, and when
-/// it has none or does not answer.
+/// What a plan's price reads in the app when the API's plans could not be
+/// read and the page's own stand in (AF-48e).
 const String priceShownAtCheckout = 'Price shown at checkout';
 
 /// The line under the plans' heading.

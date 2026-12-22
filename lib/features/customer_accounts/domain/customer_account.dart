@@ -77,6 +77,9 @@ class CustomerAccount {
     this.deletionDueAt,
     this.lapseCause,
     this.subscribed = false,
+    this.cancelsAtPeriodEnd = false,
+    this.pendingCheckout = false,
+    this.pendingCheckoutAt,
   });
 
   final String id;
@@ -113,6 +116,10 @@ class CustomerAccount {
   final DateTime? currentPeriodEndsAt;
   final DateTime? graceEndsAt;
 
+  /// Whether the subscription ends, rather than renews, at
+  /// [currentPeriodEndsAt]: the customer canceled it in Moneta's customer area.
+  final bool cancelsAtPeriodEnd;
+
   /// When the account was suspended, when its scopes are deleted if still
   /// unpaid, and why it lapsed (all `null` while it hasn't).
   final DateTime? suspendedAt;
@@ -121,6 +128,12 @@ class CustomerAccount {
 
   /// Whether the account has a subscription with the payment provider.
   final bool subscribed;
+
+  /// Whether the account has a checkout at the payment provider that no
+  /// subscription has settled yet, and when it was started (`null` when the
+  /// API doesn't know). A System Admin may forget it (UC-84).
+  final bool pendingCheckout;
+  final DateTime? pendingCheckoutAt;
 
   final DateTime createdAt;
 

@@ -456,6 +456,26 @@ void main() {
     },
   );
 
+  // FR-CA-12, withdrawn: the checkout is Moneta's hosted page, so the client
+  // has no page at /checkout any more.
+  testWidgets('GivenCheckoutPath_WhenNavigated_ThenNotFoundScreen', (
+    tester,
+  ) async {
+    // Given
+    await store.write(
+      AuthToken(value: _systemAdminJwt, expiresAt: DateTime.utc(2030)),
+    );
+    final container = await pumpHeimdall(tester);
+
+    // When
+    container.read(routerProvider).go('/checkout?_ptxn=txn_1');
+    await tester.pumpAndSettle();
+
+    // Then
+    expect(find.widgetWithText(AppBar, 'Not available yet'), findsOneWidget);
+    expect(find.textContaining('checkout', findRichText: true), findsOneWidget);
+  });
+
   // Issue #73: Google's consent screen opens the address itself.
   testWidgets(
     'GivenNoSession_WhenPrivacyIsOpenedDirectly_ThenTheNoticeIsShown',

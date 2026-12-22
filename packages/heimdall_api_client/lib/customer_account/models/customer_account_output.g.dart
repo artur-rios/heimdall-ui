@@ -27,11 +27,14 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'complimentaryUntil',
       'billingCycle',
       'currentPeriodEndsAt',
+      'cancelsAtPeriodEnd',
       'graceEndsAt',
       'subscribed',
       'suspendedAt',
       'deletionDueAt',
       'lapseCause',
+      'pendingCheckout',
+      'pendingCheckoutAt',
       'createdAt',
     ],
     disallowNullValues: const [
@@ -39,7 +42,9 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       'scopes',
       'users',
       'complimentary',
+      'cancelsAtPeriodEnd',
       'subscribed',
+      'pendingCheckout',
       'createdAt',
     ],
   );
@@ -63,6 +68,7 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
     currentPeriodEndsAt: CustomerAccountOutput._read_currentPeriodEndsAt(
       json['currentPeriodEndsAt'],
     ),
+    cancelsAtPeriodEnd: json['cancelsAtPeriodEnd'] as bool?,
     graceEndsAt: CustomerAccountOutput._read_graceEndsAt(json['graceEndsAt']),
     subscribed: json['subscribed'] as bool?,
     suspendedAt: CustomerAccountOutput._read_suspendedAt(json['suspendedAt']),
@@ -70,6 +76,10 @@ CustomerAccountOutput _$CustomerAccountOutputFromJson(
       json['deletionDueAt'],
     ),
     lapseCause: json['lapseCause'] as String?,
+    pendingCheckout: json['pendingCheckout'] as bool?,
+    pendingCheckoutAt: CustomerAccountOutput._read_pendingCheckoutAt(
+      json['pendingCheckoutAt'],
+    ),
     createdAt: CustomerAccountOutput._read_createdAt(json['createdAt']),
   );
 }
@@ -96,6 +106,7 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
   'currentPeriodEndsAt': ?CustomerAccountOutput._write_currentPeriodEndsAt(
     instance.currentPeriodEndsAt,
   ),
+  'cancelsAtPeriodEnd': ?instance.cancelsAtPeriodEnd,
   'graceEndsAt': ?CustomerAccountOutput._write_graceEndsAt(
     instance.graceEndsAt,
   ),
@@ -107,5 +118,9 @@ Map<String, dynamic> _$CustomerAccountOutputToJson(
     instance.deletionDueAt,
   ),
   'lapseCause': ?instance.lapseCause,
+  'pendingCheckout': ?instance.pendingCheckout,
+  'pendingCheckoutAt': ?CustomerAccountOutput._write_pendingCheckoutAt(
+    instance.pendingCheckoutAt,
+  ),
   'createdAt': ?CustomerAccountOutput._write_createdAt(instance.createdAt),
 };
