@@ -403,9 +403,17 @@ class _GoogleProfile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _ReadOnlyField(label: 'Name', value: user.name),
-                    const SizedBox(height: 16),
-                    _ReadOnlyField(label: 'Email', value: user.email),
+                    // A form's width, as the editable record's fields are.
+                    FieldColumn(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          _ReadOnlyField(label: 'Name', value: user.name),
+                          const SizedBox(height: 16),
+                          _ReadOnlyField(label: 'Email', value: user.email),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Your name and email come from your Google account.',

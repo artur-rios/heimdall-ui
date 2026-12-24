@@ -218,12 +218,12 @@ void main() {
       expect(find.text('Attempts left'), findsOneWidget);
       expect(find.text('Expires'), findsOneWidget);
       expect(find.text('Signed up'), findsOneWidget);
-      expect(find.widgetWithText(Chip, 'Expired'), findsOneWidget);
+      expect(find.widgetWithText(BifrostStatusPill, 'Expired'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'GivenAnExpiredRegistration_WhenOpened_ThenItsChipReadsAsAWarningPill',
+    'GivenAnExpiredRegistration_WhenOpened_ThenItIsAWarningStatusPill',
     (tester) async {
       // Given
       answerListWith(
@@ -236,20 +236,12 @@ void main() {
       await pump(tester);
 
       // Then
-      // The listings' other states are status pills; the chip takes their
-      // look: the warning tint, its icon and the label in the warning colour.
-      final chip = tester.widget<Chip>(find.widgetWithText(Chip, 'Expired'));
-      final colors = BifrostColors.of(tester.element(find.byType(Chip)));
-      expect(chip.backgroundColor, colors.tint(colors.warning));
-      expect(chip.shape, isA<StadiumBorder>());
-      expect(
-        find.descendant(
-          of: find.byType(Chip),
-          matching: find.byIcon(BifrostTone.warning.icon),
-        ),
-        findsOneWidget,
+      // The listings' other states are status pills; "Expired" is one too.
+      final pill = tester.widget<BifrostStatusPill>(
+        find.widgetWithText(BifrostStatusPill, 'Expired'),
       );
-      expect(chip.labelStyle?.color, colors.warning);
+      expect(pill.tone, BifrostTone.warning);
+      expect(find.byType(Chip), findsNothing);
     },
   );
 

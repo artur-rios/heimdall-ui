@@ -1,7 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/theme.dart';
+import 'package:heimdall_ui/shared/layout/page_layout.dart';
 import 'package:heimdall_ui/shared/widgets/adaptive_collection.dart';
 import 'package:heimdall_ui/shared/widgets/collection_pager.dart';
+import 'package:heimdall_ui/shared/widgets/list_filters.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_app.dart';
@@ -357,7 +360,7 @@ void main() {
   });
 
   testWidgets(
-    'GivenAnExpandedWindow_WhenACollectionIsShown_ThenItIsAtMost1200Wide',
+    'GivenAnExpandedWindow_WhenACollectionIsShown_ThenItIsAtMost1200WideAtTheStartEdge',
     (tester) async {
       // Given / When
       await pump(tester, size: const Size(1600, 900));
@@ -374,10 +377,8 @@ void main() {
       expect(tester.getSize(column).width, 1200);
       final pager = tester.getSize(find.byType(CollectionPager)).width;
       expect(pager, lessThanOrEqualTo(1200));
-      expect(
-        tester.getCenter(find.byType(CollectionPager)).dx,
-        closeTo(800, 0.5),
-      );
+      // Under the page title, not centred (layout.md, content width).
+      expect(tester.getTopLeft(find.byType(CollectionPager)).dx, 0);
     },
   );
 
@@ -423,6 +424,84 @@ void main() {
       final card = tester.getRect(find.byType(Card).first);
       expect(card.left, collection.left);
       expect(card.right, collection.right);
+    },
+  );
+
+  testWidgets(
+    'GivenMoreRoomThanTheColumnsNeed_WhenATableIsUsed_ThenOnlyTheHeadlineColumnWidens',
+    (tester) async {
+      // Given
+      double gap() =>
+          tester.getTopLeft(find.text('Table only')).dx -
+          tester.getTopLeft(find.text('State')).dx;
+      await pump(tester, size: const Size(800, 900));
+      final narrow = gap();
+
+      // When
+      await pump(tester, size: const Size(1200, 900));
+
+      // Then
+      // The room beyond the columns' own widths goes to the headline, so the
+      // other columns stay together at the end of the row.
+      expect(gap(), narrow);
+    },
+  );
+
+  testWidgets(
+    'GivenAWindowWiderThanTheList_WhenFiltersSitAboveTheTable_ThenBothStartAtThePageInset',
+    (tester) async {
+      // Given
+      useWindow(tester, const Size(1600, 900));
+      final name = TextEditingController();
+      addTearDown(name.dispose);
+
+      // When
+      // A list screen's body: the filter row, then the collection in the
+      // page's side margin.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: <Widget>[
+                  ListFilters(
+                    fields: <ListSearchField>[
+                      ListSearchField(controller: name, label: 'Search'),
+                    ],
+                    includeDeleted: false,
+                    onSearch: () {},
+                    onIncludeDeletedChanged: (_) {},
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: pagePadding(context),
+                      ),
+                      child: AdaptiveCollection<_Row>(
+                        items: _rows,
+                        titleLabel: 'Name',
+                        pageNumber: 1,
+                        totalPages: 1,
+                        totalItems: _rows.length,
+                        onPageChanged: (_) {},
+                        title: (item) => item.name,
+                        columns: const <CollectionColumn<_Row>>[],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Then
+      final field = tester.getTopLeft(find.byType(TextField)).dx;
+      expect(field, tester.getTopLeft(find.byType(DataTable)).dx);
+      expect(field, BifrostSizes.pageInsetExpanded);
     },
   );
 }

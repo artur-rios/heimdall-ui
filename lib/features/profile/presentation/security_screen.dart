@@ -275,130 +275,134 @@ class _Settled extends StatelessWidget {
     final theme = Theme.of(context);
     final status = state.status;
 
-    return ListView(
-      padding: pageInsets(context),
-      children: <Widget>[
-        if (state.failure case final failure?) ...<Widget>[
-          // AF-09d: whatever the API refused, in its own words.
-          ErrorBanner(failure: failure),
-          const SizedBox(height: 16),
-        ],
-        Card(
-          color: status.isActive
-              ? theme.colorScheme.secondaryContainer
-              : theme.colorScheme.surfaceContainerHighest,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  status.isActive
-                      ? Icons.shield_outlined
-                      : Icons.shield_moon_outlined,
-                  color: status.isActive
-                      ? theme.colorScheme.onSecondaryContainer
-                      : null,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        status.isActive
-                            ? 'Two-factor authentication is on'
-                            : 'Two-factor authentication is off',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: status.isActive
-                              ? theme.colorScheme.onSecondaryContainer
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        status.isActive
-                            ? 'Signing in asks for a code from '
-                                  '${_methodsSentence(status.methods)}.'
-                            : 'Signing in asks only for your password.',
-                        style: TextStyle(
-                          color: status.isActive
-                              ? theme.colorScheme.onSecondaryContainer
-                              : null,
-                        ),
-                      ),
-                    ],
+    return LayoutBuilder(
+      // A reading column at the start edge; the list keeps the full
+      // width, so its scroll bar stays at the page's edge.
+      builder: (context, constraints) => ListView(
+        padding: readingListInsets(context, constraints.maxWidth),
+        children: <Widget>[
+          if (state.failure case final failure?) ...<Widget>[
+            // AF-09d: whatever the API refused, in its own words.
+            ErrorBanner(failure: failure),
+            const SizedBox(height: 16),
+          ],
+          Card(
+            color: status.isActive
+                ? theme.colorScheme.secondaryContainer
+                : theme.colorScheme.surfaceContainerHighest,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    status.isActive
+                        ? Icons.shield_outlined
+                        : Icons.shield_moon_outlined,
+                    color: status.isActive
+                        ? theme.colorScheme.onSecondaryContainer
+                        : null,
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          status.isActive
+                              ? 'Two-factor authentication is on'
+                              : 'Two-factor authentication is off',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: status.isActive
+                                ? theme.colorScheme.onSecondaryContainer
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          status.isActive
+                              ? 'Signing in asks for a code from '
+                                    '${_methodsSentence(status.methods)}.'
+                              : 'Signing in asks only for your password.',
+                          style: TextStyle(
+                            color: status.isActive
+                                ? theme.colorScheme.onSecondaryContainer
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (!status.isActive) ...<Widget>[
+            Text('Turn it on', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Choose how you would like to receive the second factor.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            for (final method in TwoFactorMethod.values)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    method == TwoFactorMethod.app
+                        ? Icons.qr_code_2_outlined
+                        : Icons.mail_outline,
+                  ),
+                  title: Text(method.label),
+                  subtitle: Text(
+                    method == TwoFactorMethod.app
+                        ? 'Scan a code into an authenticator application.'
+                        : 'We email you a code each time you sign in.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: state.busy ? null : () => onEnable(method),
+                ),
+              ),
+          ] else ...<Widget>[
+            Text('Recovery codes', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              status.remainingRecoveryCodes == 0
+                  ? 'You have no recovery codes left. Without one you cannot '
+                        'get in if your second factor is unavailable.'
+                  : '${status.remainingRecoveryCodes} unused. Each one works '
+                        'once, and they are the way back in if your second '
+                        'factor is unavailable.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 4),
+            // The API keeps no flag for a set issued before codes grew to
+            // sixteen characters, so the person is told how to recognise one.
+            Text(
+              'Codes in the shorter XXXX-XXXX form still work, but new ones are '
+              'stronger: generate a new set to replace them.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                FilledButton.tonalIcon(
+                  onPressed: state.busy ? null : onRegenerate,
+                  icon: const Icon(Icons.password_outlined),
+                  label: const Text('Generate new codes'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: state.busy ? null : onDisable,
+                  icon: const Icon(Icons.shield_moon_outlined),
+                  label: const Text('Turn off two-factor'),
                 ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        if (!status.isActive) ...<Widget>[
-          Text('Turn it on', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            'Choose how you would like to receive the second factor.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 12),
-          for (final method in TwoFactorMethod.values)
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  method == TwoFactorMethod.app
-                      ? Icons.qr_code_2_outlined
-                      : Icons.mail_outline,
-                ),
-                title: Text(method.label),
-                subtitle: Text(
-                  method == TwoFactorMethod.app
-                      ? 'Scan a code into an authenticator application.'
-                      : 'We email you a code each time you sign in.',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: state.busy ? null : () => onEnable(method),
-              ),
-            ),
-        ] else ...<Widget>[
-          Text('Recovery codes', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            status.remainingRecoveryCodes == 0
-                ? 'You have no recovery codes left. Without one you cannot '
-                      'get in if your second factor is unavailable.'
-                : '${status.remainingRecoveryCodes} unused. Each one works '
-                      'once, and they are the way back in if your second '
-                      'factor is unavailable.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 4),
-          // The API keeps no flag for a set issued before codes grew to
-          // sixteen characters, so the person is told how to recognise one.
-          Text(
-            'Codes in the shorter XXXX-XXXX form still work, but new ones are '
-            'stronger: generate a new set to replace them.',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              FilledButton.tonalIcon(
-                onPressed: state.busy ? null : onRegenerate,
-                icon: const Icon(Icons.password_outlined),
-                label: const Text('Generate new codes'),
-              ),
-              OutlinedButton.icon(
-                onPressed: state.busy ? null : onDisable,
-                icon: const Icon(Icons.shield_moon_outlined),
-                label: const Text('Turn off two-factor'),
-              ),
-            ],
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -456,77 +460,81 @@ class _ConfirmState extends State<_Confirm> {
     final uri = setup.otpAuthUri;
     final secret = setup.secret;
 
-    final content = ListView(
-      padding: pageInsets(context),
-      children: <Widget>[
-        Text(setup.method.label, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(
-          setup.method == TwoFactorMethod.app
-              ? 'Add this to your authenticator application, then enter the '
-                    'code it shows.'
-              : setup.emailCodeSent
-              ? 'We have emailed you a code. Enter it below.'
-              : 'Enter the code we sent you.',
-          style: theme.textTheme.bodyMedium,
-        ),
-        if (setup.method == TwoFactorMethod.app) ...<Widget>[
-          const SizedBox(height: 24),
-          // FR-AU-18 and AF-09e: the code is offered when it can be drawn, and
-          // the secret is always shown as selectable text — so a code that
-          // will not render never blocks the setup.
-          if (uri != null && QrCodeView.canRender(uri))
-            Center(child: QrCodeView(data: uri))
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'The scannable code could not be drawn. Enter the setup key '
-                  'below into your authenticator application by hand instead.',
-                  style: theme.textTheme.bodyMedium,
+    final content = LayoutBuilder(
+      // A reading column at the start edge; the list keeps the full
+      // width, so its scroll bar stays at the page's edge.
+      builder: (context, constraints) => ListView(
+        padding: readingListInsets(context, constraints.maxWidth),
+        children: <Widget>[
+          Text(setup.method.label, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          Text(
+            setup.method == TwoFactorMethod.app
+                ? 'Add this to your authenticator application, then enter the '
+                      'code it shows.'
+                : setup.emailCodeSent
+                ? 'We have emailed you a code. Enter it below.'
+                : 'Enter the code we sent you.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          if (setup.method == TwoFactorMethod.app) ...<Widget>[
+            const SizedBox(height: 24),
+            // FR-AU-18 and AF-09e: the code is offered when it can be drawn, and
+            // the secret is always shown as selectable text — so a code that
+            // will not render never blocks the setup.
+            if (uri != null && QrCodeView.canRender(uri))
+              Center(child: QrCodeView(data: uri))
+            else
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'The scannable code could not be drawn. Enter the setup key '
+                    'below into your authenticator application by hand instead.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
               ),
+            const SizedBox(height: 16),
+            if (secret != null) _SelectableSecret(secret: secret),
+          ],
+          const SizedBox(height: 24),
+          if (widget.failure case final failure?) ...<Widget>[
+            // AF-09a: the code was wrong, and the setup is still alive.
+            ErrorBanner(failure: failure),
+            const SizedBox(height: 16),
+          ],
+          Form(
+            key: _formKey,
+            child: TextFormField(
+              controller: _code,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Code'),
+              onFieldSubmitted: (_) => _submit(),
+              validator: (value) =>
+                  (value?.trim().isEmpty ?? true) ? 'Enter the code.' : null,
             ),
-          const SizedBox(height: 16),
-          if (secret != null) _SelectableSecret(secret: secret),
-        ],
-        const SizedBox(height: 24),
-        if (widget.failure case final failure?) ...<Widget>[
-          // AF-09a: the code was wrong, and the setup is still alive.
-          ErrorBanner(failure: failure),
-          const SizedBox(height: 16),
-        ],
-        Form(
-          key: _formKey,
-          child: TextFormField(
-            controller: _code,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Code'),
-            onFieldSubmitted: (_) => _submit(),
-            validator: (value) =>
-                (value?.trim().isEmpty ?? true) ? 'Enter the code.' : null,
           ),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: widget.busy ? null : _submit,
-          child: widget.busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Confirm'),
-        ),
-        const SizedBox(height: 8),
-        // AF-09b: leaving before confirming keeps the feature off, and the
-        // pending secret goes no further than this screen.
-        TextButton(
-          onPressed: widget.busy ? null : widget.onAbandon,
-          child: const Text('Cancel'),
-        ),
-      ],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: widget.busy ? null : _submit,
+            child: widget.busy
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Confirm'),
+          ),
+          const SizedBox(height: 8),
+          // AF-09b: leaving before confirming keeps the feature off, and the
+          // pending secret goes no further than this screen.
+          TextButton(
+            onPressed: widget.busy ? null : widget.onAbandon,
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
     );
 
     // The setup key, and the code that encodes it, must not end up in a
@@ -644,50 +652,55 @@ class _RecoveryCodes extends ConsumerWidget {
               'the way back in if your second factor is unavailable.';
 
     return ScreenSecurityGuard(
-      child: ListView(
-        padding: pageInsets(context),
-        children: <Widget>[
-          Text('Your recovery codes', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text('$intro $_signInAgain', style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SelectableText(
-                asText,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
+      child: LayoutBuilder(
+        // A reading column at the start edge; the list keeps the full
+        // width, so its scroll bar stays at the page's edge.
+        builder: (context, constraints) => ListView(
+          padding: readingListInsets(context, constraints.maxWidth),
+          children: <Widget>[
+            Text('Your recovery codes', style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text('$intro $_signInAgain', style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SelectableText(
+                  asText,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              FilledButton.tonalIcon(
-                onPressed: () => ref.read(secretClipboardProvider).copy(asText),
-                icon: const Icon(Icons.copy_outlined),
-                label: const Text('Copy codes'),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => _download(context, ref, asText),
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Download codes'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          // AF-09c — the only way onward.
-          FilledButton(
-            onPressed: onAcknowledge,
-            child: const Text('I have saved my codes'),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                FilledButton.tonalIcon(
+                  onPressed: () =>
+                      ref.read(secretClipboardProvider).copy(asText),
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy codes'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => _download(context, ref, asText),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Download codes'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // AF-09c — the only way onward.
+            FilledButton(
+              onPressed: onAcknowledge,
+              child: const Text('I have saved my codes'),
+            ),
+          ],
+        ),
       ),
     );
   }

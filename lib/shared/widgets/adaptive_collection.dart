@@ -2,6 +2,7 @@ import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/breakpoints.dart';
+import '../layout/page_layout.dart';
 import 'collection_pager.dart';
 
 /// One column of a collection, and how to read it off an item.
@@ -74,31 +75,27 @@ class AdaptiveCollection<T> extends StatelessWidget {
   final bool reservesFloatingAction;
 
   @override
-  Widget build(BuildContext context) => Align(
+  Widget build(BuildContext context) => PageColumn.list(
     // However wide the window, the list stays readable: at most
-    // [BifrostSizes.listMax], centred in the panel.
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: BifrostSizes.listMax),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: context.breakpoint == Breakpoint.compact
-                ? _cards(context)
-                : _table(context),
+    // [BifrostSizes.listMax], at the start edge under the page title.
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          child: context.breakpoint == Breakpoint.compact
+              ? _cards(context)
+              : _table(context),
+        ),
+        Padding(
+          padding: EdgeInsets.only(bottom: reservesFloatingAction ? 72 : 0),
+          child: CollectionPager(
+            pageNumber: pageNumber,
+            totalPages: totalPages,
+            totalItems: totalItems,
+            onPageChanged: busy ? null : onPageChanged,
           ),
-          Padding(
-            padding: EdgeInsets.only(bottom: reservesFloatingAction ? 72 : 0),
-            child: CollectionPager(
-              pageNumber: pageNumber,
-              totalPages: totalPages,
-              totalItems: totalItems,
-              onPageChanged: busy ? null : onPageChanged,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 

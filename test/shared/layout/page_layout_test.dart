@@ -19,14 +19,20 @@ void main() {
     );
   }
 
-  for (final (width, padding) in <(double, double)>[
-    (360, 16),
-    (768, 24),
-    (1024, 24),
-    (1440, 40),
+  // The side inset is the package's, in the window class Heimdall's own
+  // breakpoints decide (1024 is still medium here); the ends are a little
+  // less in a compact window, where the toolbar is short.
+  for (final (width, side, ends) in <(double, double, double)>[
+    (360, BifrostSizes.pageInsetCompact, BifrostSpace.s16),
+    (599, BifrostSizes.pageInsetCompact, BifrostSpace.s16),
+    (600, BifrostSizes.pageInsetMedium, BifrostSpace.s24),
+    (768, BifrostSizes.pageInsetMedium, BifrostSpace.s24),
+    (1024, BifrostSizes.pageInsetMedium, BifrostSpace.s24),
+    (1025, BifrostSizes.pageInsetExpanded, BifrostSpace.s24),
+    (1440, BifrostSizes.pageInsetExpanded, BifrostSpace.s24),
   ]) {
     testWidgets(
-      'GivenAWindow${width.toInt()}Wide_WhenThePagePaddingIsRead_ThenItIs${padding.toInt()}',
+      'GivenAWindow${width.toInt()}Wide_WhenThePageInsetsAreRead_ThenTheSidesAre${side.toInt()}AndTheEnds${ends.toInt()}',
       (tester) async {
         // Given
         late double read;
@@ -46,9 +52,8 @@ void main() {
         );
 
         // Then
-        expect(read, padding);
-        expect(insets.left, padding);
-        expect(insets.right, padding);
+        expect(read, side);
+        expect(insets, EdgeInsets.fromLTRB(side, ends, side, ends));
       },
     );
   }
@@ -92,7 +97,7 @@ void main() {
   );
 
   testWidgets(
-    'GivenARoomWiderThanAList_WhenAListColumnIsLaidOut_ThenItIsCentredAtListMax',
+    'GivenARoomWiderThanAList_WhenAListColumnIsLaidOut_ThenItStartsAtTheStartAndIsAtMostListMax',
     (tester) async {
       // Given / When
       await pump(
@@ -105,8 +110,8 @@ void main() {
 
       // Then
       final rect = tester.getRect(find.byKey(_content));
+      expect(rect.left, 0);
       expect(rect.width, BifrostSizes.listMax);
-      expect(rect.center.dx, 800);
     },
   );
 
@@ -126,4 +131,33 @@ void main() {
       expect(tester.getRect(find.byKey(_content)).width, 700);
     },
   );
+
+  for (final (width, left, contentWidth) in <(double, double, double)>[
+    (1600, BifrostSizes.pageInsetExpanded, BifrostSizes.readingMax),
+    (700, BifrostSizes.pageInsetMedium, 700 - 2 * BifrostSizes.pageInsetMedium),
+  ]) {
+    testWidgets(
+      'GivenAListViewInAWindow${width.toInt()}Wide_WhenPaddedToAReadingColumn_ThenItsContentStartsAtTheInsetAndIsAtMostReadingMax',
+      (tester) async {
+        // Given / When
+        await pump(
+          tester,
+          Size(width, 800),
+          LayoutBuilder(
+            builder: (context, constraints) => ListView(
+              padding: readingListInsets(context, constraints.maxWidth),
+              children: const <Widget>[SizedBox(key: _content, height: 10)],
+            ),
+          ),
+        );
+
+        // Then
+        // The list itself, and so its scroll bar, still spans the room.
+        expect(tester.getSize(find.byType(ListView)).width, width);
+        final rect = tester.getRect(find.byKey(_content));
+        expect(rect.left, left);
+        expect(rect.width, contentWidth);
+      },
+    );
+  }
 }

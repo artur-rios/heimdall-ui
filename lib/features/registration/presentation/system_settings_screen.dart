@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/layout/breakpoints.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -80,82 +81,82 @@ class _SystemSettingsScreenState extends ConsumerState<SystemSettingsScreen> {
     final theme = Theme.of(context);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Heimdall sign-up',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      _ModeChoice(
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Heimdall sign-up',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    // A form's width, as a record's fields are.
+                    FieldColumn(
+                      child: _ModeChoice(
                         selected: state.mode,
                         onChosen: state.isBusy
                             ? null
                             : (mode) => _choose(state, mode),
                       ),
-                      if (state.failure case final refusal?) ...<Widget>[
-                        const SizedBox(height: 8),
-                        ErrorBanner(failure: refusal),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              if (state.mode.acceptsInvitations) ...<Widget>[
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.mail_outline),
-                    title: const Text('Invitations'),
-                    subtitle: const Text(
-                      'Invite administrators to sign up to Heimdall.',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/system-settings/invitations'),
-                  ),
-                ),
-              ],
-              // UI-46: who asked to be invited, whatever the mode.
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.hourglass_empty),
-                  title: const Text('Waiting list'),
-                  subtitle: const Text(
-                    'Addresses left on the public page by people who want '
-                    'an account.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/system-settings/waiting-list'),
+                    if (state.failure case final refusal?) ...<Widget>[
+                      const SizedBox(height: 8),
+                      ErrorBanner(failure: refusal),
+                    ],
+                  ],
                 ),
               ),
-              // UI-50: the customers' accounts, their plans and free grants.
+            ),
+            if (state.mode.acceptsInvitations) ...<Widget>[
               const SizedBox(height: 16),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.receipt_long),
-                  title: const Text('Customer accounts'),
+                  leading: const Icon(Icons.mail_outline),
+                  title: const Text('Invitations'),
                   subtitle: const Text(
-                    "Each customer's plan and usage; free plans granted or "
-                    'ended, and accounts opened for Scope Admins.',
+                    'Invite administrators to sign up to Heimdall.',
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/system-settings/customer-accounts'),
+                  onTap: () => context.go('/system-settings/invitations'),
                 ),
               ),
             ],
-          ),
+            // UI-46: who asked to be invited, whatever the mode.
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.hourglass_empty),
+                title: const Text('Waiting list'),
+                subtitle: const Text(
+                  'Addresses left on the public page by people who want '
+                  'an account.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/system-settings/waiting-list'),
+              ),
+            ),
+            // UI-50: the customers' accounts, their plans and free grants.
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: const Text('Customer accounts'),
+                subtitle: const Text(
+                  "Each customer's plan and usage; free plans granted or "
+                  'ended, and accounts opened for Scope Admins.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/system-settings/customer-accounts'),
+              ),
+            ),
+          ],
         ),
       ),
     );

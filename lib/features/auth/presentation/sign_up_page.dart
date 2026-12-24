@@ -9,6 +9,7 @@ import '../../../core/result/result.dart';
 import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
+import 'auth_heading.dart';
 import 'sign_up_controller.dart';
 import 'sign_up_form.dart';
 
@@ -161,7 +162,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(widget.title, style: theme.textTheme.displaySmall),
+        AuthHeading(widget.title),
         const SizedBox(height: 8),
         Text(
           'Use the invitation code you were sent.',

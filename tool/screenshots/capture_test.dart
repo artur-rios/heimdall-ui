@@ -3,20 +3,33 @@
 //
 //   flutter test tool/screenshots/capture_test.dart --dart-define=SHOTS=before
 //
-// The files are written to `build/screenshots/<SHOTS>/` (see `capture`). It
+// The files are written to `build/screenshots/<SHOTS>/` (see `capture`).
+// `SHOTS=extra` draws instead the screens the ten-screen set leaves out (the
+// other records, the scope's settings and owners, security, billing and the
+// auth screens), at 360 and 1440, light, and dark for two of them. It
 // lives outside `test/` on purpose: neither `tool/test_bundles.dart` nor the
 // normal run picks it up, and it asserts nothing about the look.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:heimdall_ui/app/app_version.dart';
 import 'package:heimdall_ui/app/router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/config/app_config.dart';
+import 'package:heimdall_ui/core/files/file_saver.dart';
 import 'package:heimdall_ui/core/network/dio_client.dart';
 import 'package:heimdall_ui/core/network/envelope.dart' as envelope;
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/core/scope/scope_source.dart';
+import 'package:heimdall_ui/core/secrets/screen_security.dart';
+import 'package:heimdall_ui/core/secrets/secret_clipboard.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
+import 'package:heimdall_ui/features/applications/domain/application.dart';
+import 'package:heimdall_ui/features/applications/domain/application_credential.dart';
+import 'package:heimdall_ui/features/applications/domain/application_credential_repository.dart';
+import 'package:heimdall_ui/features/applications/domain/application_repository.dart';
+import 'package:heimdall_ui/features/applications/presentation/application_detail_screen.dart';
 import 'package:heimdall_ui/features/audit_log/domain/audit_entry.dart';
 import 'package:heimdall_ui/features/audit_log/domain/audit_log_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
@@ -24,15 +37,32 @@ import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/domain/session.dart';
 import 'package:heimdall_ui/features/auth/domain/two_factor.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
+import 'package:heimdall_ui/features/auth/presentation/two_factor_screen.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.dart';
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/billing_screen.dart';
+import 'package:heimdall_ui/features/google_users/domain/google_user.dart';
+import 'package:heimdall_ui/features/google_users/domain/google_user_repository.dart';
+import 'package:heimdall_ui/features/google_users/presentation/google_user_detail_screen.dart';
+import 'package:heimdall_ui/features/permissions/domain/scope_permission.dart';
+import 'package:heimdall_ui/features/permissions/domain/scope_permission_repository.dart';
+import 'package:heimdall_ui/features/permissions/presentation/permission_detail_screen.dart';
 import 'package:heimdall_ui/features/persons/domain/person.dart';
 import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
+import 'package:heimdall_ui/features/persons/presentation/person_detail_screen.dart';
+import 'package:heimdall_ui/features/plans/domain/plan.dart';
+import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
+import 'package:heimdall_ui/features/profile/presentation/security_screen.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation.dart';
+import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation_repository.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_owners_screen.dart';
+import 'package:heimdall_ui/features/scopes/presentation/scope_sign_in_settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +70,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../test/support/dashboard_fakes.dart';
 import '../../test/support/jwt.dart';
 import '../../test/support/pump_app.dart';
+import '../../test/support/secret_fakes.dart';
 import 'screenshot_support.dart';
 
 /// What `lib/app/heimdall_app.dart`'s `builder:` does around every screen: the
@@ -179,11 +210,36 @@ class _Screen {
     this.signedIn = true,
     this.prepare,
     this.act,
+    this.route,
+    this.home,
+    this.afterRestore,
+    this.role = 1,
+    this.dark = false,
+    this.scopeId,
   });
 
   final String name;
   final String location;
   final bool signedIn;
+
+  /// The screen on a router of its own, at [location], as its widget tests
+  /// draw it: the app's router would also build every page under it.
+  final Widget Function(GoRouterState state)? route;
+
+  /// The screen with no router at all.
+  final Widget? home;
+
+  /// What runs once the session is restored, before the first frame.
+  final Future<void> Function(ProviderContainer container)? afterRestore;
+
+  /// The signed-in role (1 is a System Admin).
+  final int role;
+
+  /// Whether the `extra` set draws it in the dark theme too.
+  final bool dark;
+
+  /// The scope the deployment serves; none is Heimdall's own.
+  final String? scopeId;
 
   /// Stubs the repositories the screen reads, and returns what to override.
   final List<Override> Function(_Fakes fakes)? prepare;
@@ -397,6 +453,403 @@ void _stubDetail(_Fakes fakes) {
   );
 }
 
+class _MockApplicationRepository extends Mock
+    implements ApplicationRepository {}
+
+class _MockCredentialRepository extends Mock
+    implements ApplicationCredentialRepository {}
+
+class _MockScopePermissionRepository extends Mock
+    implements ScopePermissionRepository {}
+
+class _MockGoogleUserRepository extends Mock implements GoogleUserRepository {}
+
+class _MockScopeInvitationRepository extends Mock
+    implements ScopeInvitationRepository {}
+
+class _MockPlanRepository extends Mock implements PlanRepository {}
+
+class _NoFileSaver implements FileSaver {
+  @override
+  Future<String?> saveText({
+    required String fileName,
+    required String contents,
+    String mimeType = 'application/json',
+  }) async => null;
+}
+
+const List<Size> _extraSizes = <Size>[Size(360, 760), Size(1440, 900)];
+
+const String _scopeId = '00000000-0000-4000-8000-000000000001';
+
+const Person _grace = Person(
+  id: '00000000-0000-4000-8000-000000000102',
+  name: 'Grace Hopper',
+  email: 'grace@example.com',
+  role: Role.scopeAdmin,
+  scopeId: _scopeId,
+);
+
+const Person _alan = Person(
+  id: '00000000-0000-4000-8000-000000000103',
+  name: 'Alan Turing',
+  email: 'alan@example.com',
+  role: Role.user,
+  scopeId: _scopeId,
+);
+
+void _stubPeople(_Fakes fakes) {
+  when(
+    () => fakes.persons.listScopeOwners(
+      scopeId: any(named: 'scopeId'),
+      name: any(named: 'name'),
+      email: any(named: 'email'),
+      includeDeleted: any(named: 'includeDeleted'),
+      pageNumber: any(named: 'pageNumber'),
+      pageSize: any(named: 'pageSize'),
+    ),
+  ).thenAnswer(
+    (_) async => Success<envelope.Page<Person>>(_page(<Person>[_grace])),
+  );
+  when(
+    () => fakes.persons.listScopePersons(
+      scopeId: any(named: 'scopeId'),
+      name: any(named: 'name'),
+      email: any(named: 'email'),
+      includeDeleted: any(named: 'includeDeleted'),
+      pageNumber: any(named: 'pageNumber'),
+      pageSize: any(named: 'pageSize'),
+    ),
+  ).thenAnswer(
+    (_) async => Success<envelope.Page<Person>>(_page(<Person>[_alan])),
+  );
+  when(
+    () => fakes.persons.listScopeAdmins(
+      name: any(named: 'name'),
+      email: any(named: 'email'),
+      excludeOwnersOfScopeId: any(named: 'excludeOwnersOfScopeId'),
+      pageNumber: any(named: 'pageNumber'),
+      pageSize: any(named: 'pageSize'),
+    ),
+  ).thenAnswer(
+    (_) async => Success<envelope.Page<PersonSummary>>(
+      _page(<PersonSummary>[
+        const PersonSummary(
+          id: 'person-9',
+          name: 'Hedy Lamarr',
+          email: 'hedy@example.com',
+        ),
+      ]),
+    ),
+  );
+}
+
+List<Override> _registrationIs(_Fakes fakes, RegistrationMode mode) {
+  when(() => fakes.auth.registrationMode(scopeId: any(named: 'scopeId')))
+      .thenAnswer((_) async => Success<RegistrationMode>(mode));
+
+  return fakes.overrides;
+}
+
+/// The screens the ten-screen set leaves out: `SHOTS=extra`.
+final List<_Screen> _extraScreens = <_Screen>[
+  _Screen(
+    'person-detail',
+    location: '/scopes/$_scopeId/persons/${_alan.id}',
+    dark: true,
+    route: (_) => PersonDetailScreen(scopeId: _scopeId, personId: _alan.id),
+    prepare: (fakes) {
+      when(
+        () => fakes.persons.getById(
+          any(),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer((_) async => const Success<Person>(_alan));
+      when(
+        () => fakes.accounts.deletionImpact(personId: any(named: 'personId')),
+      ).thenAnswer(
+        (_) async => const Success<DeletionImpact>(DeletionImpact()),
+      );
+
+      return fakes.overrides;
+    },
+  ),
+  _Screen(
+    'application-detail',
+    location: '/scopes/$_scopeId/applications/app-1',
+    route: (_) => const ApplicationDetailScreen(
+      scopeId: _scopeId,
+      applicationId: 'app-1',
+    ),
+    prepare: (fakes) {
+      final applications = _MockApplicationRepository();
+      final credentials = _MockCredentialRepository();
+      when(
+        () => applications.getById(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<Application>(
+          Application(
+            id: 'app-1',
+            name: 'Billing portal',
+            ownerId: _grace.id,
+            scopeId: _scopeId,
+          ),
+        ),
+      );
+      when(() => credentials.list(any(), any())).thenAnswer(
+        (_) async => const Success<List<ApplicationCredential>>(
+          <ApplicationCredential>[],
+        ),
+      );
+      _stubPeople(fakes);
+
+      return <Override>[
+        ...fakes.overrides,
+        applicationRepositoryProvider.overrideWithValue(applications),
+        applicationCredentialRepositoryProvider.overrideWithValue(credentials),
+      ];
+    },
+  ),
+  _Screen(
+    'permission-detail',
+    location: '/scopes/$_scopeId/permissions/permission-1',
+    route: (_) => const PermissionDetailScreen(
+      scopeId: _scopeId,
+      permissionId: 'permission-1',
+    ),
+    prepare: (fakes) {
+      final permissions = _MockScopePermissionRepository();
+      when(
+        () => permissions.getById(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) async => const Success<ScopePermission>(
+          ScopePermission(
+            id: 'permission-1',
+            name: 'read:invoices',
+            description: 'May read the invoices of the account',
+            scopeId: _scopeId,
+          ),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        scopePermissionRepositoryProvider.overrideWithValue(permissions),
+      ];
+    },
+  ),
+  _Screen(
+    'google-user-detail',
+    location: '/scopes/$_scopeId/google-users/google-1',
+    route: (_) => const GoogleUserDetailScreen(
+      scopeId: _scopeId,
+      googleUserId: 'google-1',
+    ),
+    prepare: (fakes) {
+      final googleUsers = _MockGoogleUserRepository();
+      when(
+        () => googleUsers.getById(
+          scopeId: any(named: 'scopeId'),
+          id: any(named: 'id'),
+          includeDeleted: any(named: 'includeDeleted'),
+        ),
+      ).thenAnswer(
+        (_) async => const Success<GoogleUser>(
+          GoogleUser(
+            id: 'google-1',
+            name: 'Katherine Johnson',
+            email: 'katherine@example.com',
+            googleId: '1234567890',
+            scopeId: _scopeId,
+          ),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        googleUserRepositoryProvider.overrideWithValue(googleUsers),
+      ];
+    },
+  ),
+  _Screen(
+    'scope-sign-in-settings',
+    location: '/scopes/$_scopeId/sign-in-settings',
+    route: (_) => const ScopeSignInSettingsScreen(scopeId: _scopeId),
+    prepare: (fakes) {
+      final googleUsers = _MockGoogleUserRepository();
+      when(() => googleUsers.countIn(any()))
+          .thenAnswer((_) async => const Success<int>(5));
+      _stubDetail(fakes);
+
+      return <Override>[
+        ...fakes.overrides,
+        googleUserRepositoryProvider.overrideWithValue(googleUsers),
+      ];
+    },
+  ),
+  _Screen(
+    'scope-owners',
+    location: '/scopes/$_scopeId/owners',
+    route: (_) => const ScopeOwnersScreen(scopeId: _scopeId),
+    prepare: (fakes) {
+      final invitations = _MockScopeInvitationRepository();
+      when(
+        () => invitations.listForScope(
+          any(),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            Success<envelope.Page<OwnerInvitation>>(_page(<OwnerInvitation>[])),
+      );
+      _stubPeople(fakes);
+      _stubDetail(fakes);
+
+      return <Override>[
+        ...fakes.overrides,
+        scopeInvitationRepositoryProvider.overrideWithValue(invitations),
+      ];
+    },
+  ),
+  _Screen(
+    'security',
+    location: '/profile/security',
+    dark: true,
+    role: 3,
+    route: (_) => const SecurityScreen(),
+    prepare: (fakes) {
+      when(() => fakes.auth.twoFactorStatus()).thenAnswer(
+        (_) async => const Success<TwoFactorStatus>(
+          TwoFactorStatus(
+            isActive: true,
+            appEnabled: true,
+            remainingRecoveryCodes: 8,
+          ),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        secretClipboardProvider.overrideWithValue(RecordingSecretClipboard()),
+        fileSaverProvider.overrideWithValue(_NoFileSaver()),
+        screenSecurityProvider.overrideWithValue(RecordingScreenSecurity()),
+      ];
+    },
+  ),
+  _Screen(
+    'billing',
+    location: '/billing',
+    role: 2,
+    route: (_) => const BillingScreen(),
+    prepare: (fakes) {
+      final plans = _MockPlanRepository();
+      when(plans.list).thenAnswer(
+        (_) async => const Success<List<Plan>>(<Plan>[
+          Plan(
+            code: 'growth',
+            name: 'Growth',
+            maxScopes: 5,
+            maxUsers: 10000,
+            monthly: <Price>[Price(amount: 2900, currencyCode: 'USD')],
+            yearly: <Price>[Price(amount: 29000, currencyCode: 'USD')],
+          ),
+        ]),
+      );
+      when(() => fakes.accounts.mine()).thenAnswer(
+        (_) async => Success<CustomerAccount>(
+          CustomerAccount(
+            id: 'a1',
+            status: CustomerAccountStatus.active,
+            plan: 'growth',
+            planName: 'Growth',
+            maxScopes: 5,
+            maxUsers: 10000,
+            scopes: 2,
+            users: 1400,
+            complimentary: false,
+            subscribed: true,
+            billingCycle: 'monthly',
+            currentPeriodEndsAt: DateTime.utc(2027, 1, 5, 12),
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        planRepositoryProvider.overrideWithValue(plans),
+        billingIsWebProvider.overrideWithValue(true),
+        billingLauncherProvider.overrideWithValue(
+          (url, {required mode, webOnlyWindowName}) async => true,
+        ),
+      ];
+    },
+  ),
+  _Screen(
+    'sign-up',
+    location: signUpRoute,
+    signedIn: false,
+    scopeId: _scopeId,
+    prepare: (fakes) =>
+        _registrationIs(fakes, RegistrationMode.openWithInvites),
+  ),
+  _Screen(
+    'admin-sign-up',
+    location: adminSignUpRoute,
+    signedIn: false,
+    prepare: (fakes) => _registrationIs(fakes, RegistrationMode.inviteOnly),
+  ),
+  _Screen(
+    'customer-sign-up',
+    location: customerSignUpRoute,
+    signedIn: false,
+    prepare: (fakes) => _registrationIs(fakes, RegistrationMode.inviteOnly),
+  ),
+  const _Screen(
+    'password-recovery',
+    location: '/password-recovery',
+    signedIn: false,
+  ),
+  // No token in the link: "This link is incomplete".
+  const _Screen('password-reset', location: '/password-reset', signedIn: false),
+  const _Screen('verify-email', location: '/verify-email', signedIn: false),
+  _Screen(
+    'two-factor',
+    signedIn: false,
+    home: const TwoFactorScreen(),
+    prepare: (fakes) {
+      when(
+        () => fakes.auth.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          scopeId: any(named: 'scopeId'),
+        ),
+      ).thenAnswer(
+        (_) async => const Success<LoginOutcome>(
+          TwoFactorRequired(
+            challengeToken: 'challenge',
+            availableMethods: <String>['Totp'],
+          ),
+        ),
+      );
+
+      return fakes.overrides;
+    },
+    afterRestore: (container) => container
+        .read(sessionControllerProvider.notifier)
+        .signIn(email: _ada.email, password: 'secret'),
+  ),
+];
+
 void main() {
   setUpAll(() async {
     registerFallbackValue(const AuditLogFilter());
@@ -413,9 +866,15 @@ void main() {
         FocusHighlightStrategy.alwaysTouch;
   });
 
-  for (final screen in _screens) {
+  final extra = screenshotSet == 'extra';
+
+  for (final screen in extra ? _extraScreens : _screens) {
     for (final (themeName, brightness) in _themes) {
-      for (final size in _sizes) {
+      if (extra && brightness == Brightness.dark && !screen.dark) {
+        continue;
+      }
+
+      for (final size in extra ? _extraSizes : _sizes) {
         testWidgets('${screen.name}_${themeName}_${size.width.round()}', (
           tester,
         ) async {
@@ -430,13 +889,16 @@ void main() {
             appConfigProvider.overrideWithValue(
               const AppConfig(apiBaseUrl: 'http://localhost:8080'),
             ),
-            scopeSourceProvider.overrideWithValue(const FixedScopeSource(null)),
+            scopeSourceProvider.overrideWithValue(
+              FixedScopeSource(screen.scopeId),
+            ),
             googleSignInGatewayProvider.overrideWithValue(
               _FakeGoogleSignInGateway(),
             ),
             ...(screen.prepare?.call(fakes) ?? fakes.overrides),
           ];
 
+          final route = screen.route;
           await pumpApp(
             tester,
             size: size,
@@ -447,7 +909,7 @@ void main() {
             token: screen.signedIn
                 ? testToken(
                     testJwt(
-                      role: 1,
+                      role: screen.role,
                       sub: _ada.id,
                       name: _ada.name,
                       email: _ada.email,
@@ -456,14 +918,30 @@ void main() {
                 : null,
             overrides: overrides,
             builder: _appBuilder,
-            routerFor: (container) {
-              final router = container.read(routerProvider);
-              if (screen.location != '/') {
-                router.go(screen.location);
-              }
+            afterRestore: screen.afterRestore,
+            home: screen.home,
+            routerFor: screen.home != null
+                ? null
+                : (container) {
+                    if (route != null) {
+                      return GoRouter(
+                        initialLocation: screen.location,
+                        routes: <RouteBase>[
+                          GoRoute(
+                            path: Uri.parse(screen.location).path,
+                            builder: (context, state) => route(state),
+                          ),
+                        ],
+                      );
+                    }
 
-              return router;
-            },
+                    final router = container.read(routerProvider);
+                    if (screen.location != '/') {
+                      router.go(screen.location);
+                    }
+
+                    return router;
+                  },
           );
 
           if (screen.act != null) {

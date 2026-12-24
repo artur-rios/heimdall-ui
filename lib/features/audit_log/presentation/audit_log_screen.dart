@@ -269,6 +269,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         _field(
           controller: _action,
           label: 'Action',
+          width: _actionFieldWidth,
           hint: 'e.g. CreateScopeCommand',
           onSubmitted: _controller.setAction,
         ),
@@ -342,9 +343,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     ValueChanged<String>? onChanged,
     String? hint,
     String? error,
+    double width = _fieldWidth,
   }) => SizedBox(
-    // Narrow enough that the bar is one line in an expanded window.
-    width: 200,
+    width: width,
     child: TextField(
       controller: controller,
       decoration: InputDecoration(
@@ -501,3 +502,13 @@ class _IdCell extends StatelessWidget {
     );
   }
 }
+
+/// The width of the Actor and Target fields: narrow enough that the bar is
+/// one line in an expanded window.
+const double _fieldWidth = 200;
+
+/// The Action field is wider: its hint, "e.g. CreateScopeCommand", is about
+/// 187 px in the app's typeface, and the field adds its 16 px start padding
+/// and the 48 px search button around it. Measured by
+/// `audit_log_filter_fit_test.dart`.
+const double _actionFieldWidth = 260;

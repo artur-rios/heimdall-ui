@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'breakpoints.dart';
 import 'destination.dart';
+import 'page_layout.dart';
 
 /// The application shell: Bifrost's, so a phone gets a bottom bar with a
 /// "More" item, a tablet a collapsed rail and a desktop a sidebar, the content
@@ -53,11 +54,7 @@ class AdaptiveScaffold extends StatelessWidget {
       ],
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,
-      windowClass: switch (context.breakpoint) {
-        Breakpoint.compact => BifrostWindowClass.compact,
-        Breakpoint.medium => BifrostWindowClass.medium,
-        Breakpoint.expanded => BifrostWindowClass.expanded,
-      },
+      windowClass: windowClassOf(context.breakpoint),
       moreLabel: moreLabel,
       appBar: appBar,
       brand: const _Brand(),

@@ -1,6 +1,7 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../layout/page_layout.dart';
 import '../widgets/confirm_dialog.dart';
 import 'form_feedback.dart';
 
@@ -8,7 +9,7 @@ import 'form_feedback.dart';
 ///
 /// A record is shown read-only until the person asks to change it, so a stray
 /// keystroke can never turn into an edit. In view mode the field drops its
-/// outline and its character counter and reads as a labelled value; in edit
+/// outline at rest (it keeps the focus ring) and its character counter and reads as a labelled value; in edit
 /// mode it is an ordinary input again.
 InputDecoration recordFieldDecoration(
   BuildContext context, {
@@ -21,8 +22,10 @@ InputDecoration recordFieldDecoration(
   }
 
   final theme = Theme.of(context);
-  // The theme outlines a field in each of its states, so every state the
-  // theme draws is overridden here, not only the fallback border.
+  // The theme outlines a field in each of its states, so every resting state
+  // the theme draws is overridden here, not only the fallback border. The
+  // focused state is left to the theme: a read-only field is still reached
+  // with Tab, and focus must show.
   const none = OutlineInputBorder(
     borderRadius: BorderRadius.all(Radius.circular(BifrostRadius.field)),
     borderSide: BorderSide.none,
@@ -35,7 +38,6 @@ InputDecoration recordFieldDecoration(
     fillColor: theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow,
     border: none,
     enabledBorder: none,
-    focusedBorder: none,
     disabledBorder: none,
     // The counter is about typing, and nothing is being typed.
     counterText: '',
@@ -131,35 +133,46 @@ class EditableSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            child,
-            if (editing) ...<Widget>[
-              const SizedBox(height: 16),
-              Row(
+            // The card spans the page's column; its fields and the controls
+            // that end the edit are a form's width.
+            FieldColumn(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    // The theme's height, the same as Save beside it.
-                    child: OutlinedButton(
-                      onPressed: saving ? null : onCancel,
-                      child: const Text('Cancel'),
+                  child,
+                  if (editing) ...<Widget>[
+                    const SizedBox(height: 16),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          // The theme's height, the same as Save beside it.
+                          child: OutlinedButton(
+                            onPressed: saving ? null : onCancel,
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: (saving || !canSave) ? null : onSave,
+                            child: saving
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Save changes'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: (saving || !canSave) ? null : onSave,
-                      child: saving
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Save changes'),
-                    ),
-                  ),
+                    // Says why Save is disabled.
+                    if (!saving && !canSave) const NothingToSaveHint(),
+                  ],
                 ],
               ),
-              // Says why Save is disabled.
-              if (!saving && !canSave) const NothingToSaveHint(),
-            ],
+            ),
           ],
         ),
       ),
