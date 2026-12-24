@@ -180,7 +180,12 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
       body: switch (state) {
-        ScopeOwnersLoading() => const CollectionLoading(rows: 4),
+        // The page's side margin and the owners' reading column, where the
+        // list will be.
+        ScopeOwnersLoading() => Padding(
+          padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+          child: const PageColumn.reading(child: CollectionLoading(rows: 4)),
+        ),
         // A Scope Admin who has just removed their own ownership is refused
         // the scope from then on; retrying would only be refused again.
         ScopeOwnersUnavailable(:final failure)

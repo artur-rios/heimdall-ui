@@ -318,4 +318,23 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'GivenAdmins_WhenOpenedWide_ThenTheSearchTheNoteAndTheTableShareALeftEdge',
+    (tester) async {
+      // Given
+      answerWith(Success<envelope.Page<PersonSummary>>(_page()));
+
+      // When
+      await pump(tester);
+
+      // Then
+      final table = tester.getTopLeft(find.byType(DataTable)).dx;
+      expect(tester.getTopLeft(find.byType(TextField).first).dx, table);
+      expect(
+        tester.getTopLeft(find.textContaining('System Admins can')).dx,
+        table,
+      );
+    },
+  );
 }

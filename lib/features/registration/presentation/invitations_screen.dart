@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/result/result.dart';
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -144,61 +145,73 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
                 maxHeight: constraints.maxHeight - _listShare(constraints),
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: Text(
-                        _targetLabel(),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                    if (target case ScopeTarget(:final scopeId))
+                // The rows above the list take its side margin and column,
+                // so they start under the title with the table.
+                padding: EdgeInsets.fromLTRB(
+                  pagePadding(context),
+                  0,
+                  pagePadding(context),
+                  12,
+                ),
+                child: PageColumn.list(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                        child: SuspendedScopeNotice(scopeId: scopeId),
-                      ),
-                    if (mayChange)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                        child: SendInvitationsForm(
-                          target: target,
-                          initialEmails: widget.initialEmails,
+                        padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                        child: Text(
+                          _targetLabel(),
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: <Widget>[
-                          for (final status in <InvitationStatus?>[
-                            null,
-                            ...InvitationStatus.values,
-                          ])
-                            ChoiceChip(
-                              label: Text(status?.label ?? 'All'),
-                              selected: state.query.status == status,
-                              onSelected: busy
-                                  ? null
-                                  : (_) => _controller.setStatus(status),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (loaded?.revokeFailure case final failure?)
+                      if (target case ScopeTarget(:final scopeId))
+                        Padding(
+                          padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                          child: SuspendedScopeNotice(scopeId: scopeId),
+                        ),
+                      if (mayChange)
+                        Padding(
+                          padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                          child: SendInvitationsForm(
+                            target: target,
+                            initialEmails: widget.initialEmails,
+                          ),
+                        ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                        child: ErrorBanner(failure: failure),
+                        padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            for (final status in <InvitationStatus?>[
+                              null,
+                              ...InvitationStatus.values,
+                            ])
+                              ChoiceChip(
+                                label: Text(status?.label ?? 'All'),
+                                selected: state.query.status == status,
+                                onSelected: busy
+                                    ? null
+                                    : (_) => _controller.setStatus(status),
+                              ),
+                          ],
+                        ),
                       ),
-                    if (loaded?.notice case final notice?)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                        child: Notice(notice, icon: Icons.check_circle_outline),
-                      ),
-                  ],
+                      if (loaded?.revokeFailure case final failure?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                          child: ErrorBanner(failure: failure),
+                        ),
+                      if (loaded?.notice case final notice?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                          child: Notice(
+                            notice,
+                            icon: Icons.check_circle_outline,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

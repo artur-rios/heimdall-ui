@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -92,78 +94,96 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // The filters and the notices take the listing's side margin and
+          // column, so they start under the title with the table.
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                for (final (label, confirmed) in <(String, bool)>[
-                  ('Confirmed', true),
-                  ('Unconfirmed', false),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: state.query.confirmed == confirmed,
-                    onSelected: busy
-                        ? null
-                        : (_) =>
-                              _then(() => _controller.setConfirmed(confirmed)),
-                  ),
-                FilterChip(
-                  label: const Text('Not invited yet'),
-                  selected: state.query.invited == false,
-                  onSelected: busy
-                      ? null
-                      : (only) => _then(
-                          () => _controller.setInvited(only ? false : null),
+            padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+            child: PageColumn.list(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        for (final (label, confirmed) in <(String, bool)>[
+                          ('Confirmed', true),
+                          ('Unconfirmed', false),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: state.query.confirmed == confirmed,
+                            onSelected: busy
+                                ? null
+                                : (_) => _then(
+                                    () => _controller.setConfirmed(confirmed),
+                                  ),
+                          ),
+                        FilterChip(
+                          label: const Text('Not invited yet'),
+                          selected: state.query.invited == false,
+                          onSelected: busy
+                              ? null
+                              : (only) => _then(
+                                  () => _controller.setInvited(
+                                    only ? false : null,
+                                  ),
+                                ),
                         ),
-                ),
-                FilledButton.tonalIcon(
-                  key: WaitingListScreen.inviteKey,
-                  icon: const Icon(Icons.forward_to_inbox_outlined),
-                  label: Text(
-                    picked.isEmpty
-                        ? 'Invite selected'
-                        : 'Invite selected (${picked.length})',
-                  ),
-                  onPressed: busy || picked.isEmpty
-                      ? null
-                      : () => context.go(
-                          '/system-settings/invitations',
-                          extra: <String>[
-                            for (final entry in picked) entry.email,
-                          ],
+                        FilledButton.tonalIcon(
+                          key: WaitingListScreen.inviteKey,
+                          icon: const Icon(Icons.forward_to_inbox_outlined),
+                          label: Text(
+                            picked.isEmpty
+                                ? 'Invite selected'
+                                : 'Invite selected (${picked.length})',
+                          ),
+                          onPressed: busy || picked.isEmpty
+                              ? null
+                              : () => context.go(
+                                  '/system-settings/invitations',
+                                  extra: <String>[
+                                    for (final entry in picked) entry.email,
+                                  ],
+                                ),
                         ),
-                ),
-                FilledButton.icon(
-                  key: WaitingListScreen.removeKey,
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(
-                    picked.isEmpty
-                        ? 'Remove selected'
-                        : 'Remove selected (${picked.length})',
+                        FilledButton.icon(
+                          key: WaitingListScreen.removeKey,
+                          icon: const Icon(Icons.delete_outline),
+                          label: Text(
+                            picked.isEmpty
+                                ? 'Remove selected'
+                                : 'Remove selected (${picked.length})',
+                          ),
+                          onPressed: busy || picked.isEmpty
+                              ? null
+                              : () => _confirmRemove(picked),
+                        ),
+                      ],
+                    ),
                   ),
-                  onPressed: busy || picked.isEmpty
-                      ? null
-                      : () => _confirmRemove(picked),
-                ),
-              ],
+                  if (loaded?.notice case final notice?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                      child: Notice(notice, icon: Icons.check_circle_outline),
+                    ),
+                  for (final MapEntry(key: email, value: failure)
+                      in loaded?.removeFailures.entries ??
+                          const <MapEntry<String, Never>>[])
+                    Padding(
+                      padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                      child: Notice(
+                        '$email: ${failure.displayMessage}',
+                        isError: true,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-          if (loaded?.notice case final notice?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Notice(notice, icon: Icons.check_circle_outline),
-            ),
-          for (final MapEntry(key: email, value: failure)
-              in loaded?.removeFailures.entries ??
-                  const <MapEntry<String, Never>>[])
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Notice('$email: ${failure.displayMessage}', isError: true),
-            ),
           const SizedBox(height: 12),
           Expanded(
             child: ListScaffold(

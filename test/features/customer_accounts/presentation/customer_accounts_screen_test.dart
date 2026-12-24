@@ -504,4 +504,18 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$size');
     }
   });
+
+  testWidgets(
+    'GivenAccounts_WhenOpenedWide_ThenTheFiltersAndTheTableShareALeftEdge',
+    (tester) async {
+      // When
+      await pump(tester);
+
+      // Then
+      expect(
+        tester.getTopLeft(find.byType(ChoiceChip).first).dx,
+        tester.getTopLeft(find.byType(DataTable)).dx,
+      );
+    },
+  );
 }

@@ -569,4 +569,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'GivenRegistrations_WhenOpenedWide_ThenTheNoteAndTheTableShareALeftEdge',
+    (tester) async {
+      // Given
+      answerListWith(Success<envelope.Page<PendingRegistration>>(_page()));
+
+      // When
+      await pump(tester);
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        tester.getTopLeft(find.textContaining('These people signed up')).dx,
+        tester.getTopLeft(find.byType(DataTable)).dx,
+      );
+    },
+  );
 }

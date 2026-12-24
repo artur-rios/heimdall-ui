@@ -2,12 +2,15 @@ import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
+import '../layout/page_layout.dart';
 import 'failure_banner.dart';
 
 /// The placeholder a listing shows while its first page loads.
 ///
 /// FR-UX-04's AF-10e: it occupies the same space the list will, so arriving
-/// rows do not shift the layout under the user's pointer.
+/// rows do not shift the layout under the user's pointer. Like the collection,
+/// it adds no side margin of its own (the page gives it one) and takes the
+/// listing's column.
 class CollectionLoading extends StatelessWidget {
   const CollectionLoading({this.rows = 6, super.key});
 
@@ -15,17 +18,21 @@ class CollectionLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Card-like blocks on the page, in a card's tone.
     final color = BifrostColors.of(context).raised;
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(BifrostSpace.s12),
-      itemCount: rows,
-      itemBuilder: (context, index) => Container(
-        height: 72,
-        margin: const EdgeInsets.only(bottom: BifrostSpace.s8),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(BifrostRadius.card),
+    return PageColumn.list(
+      child: ListView.builder(
+        // The collection's own space above and below its rows.
+        padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
+        itemCount: rows,
+        itemBuilder: (context, index) => Container(
+          height: 72,
+          margin: const EdgeInsets.only(bottom: BifrostSpace.s8),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(BifrostRadius.card),
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +106,24 @@ void main() {
   setUp(() {
     repository = _MockCustomerAccountRepository();
   });
+
+  testWidgets(
+    'GivenSuspendedInAWideWindow_WhenShown_ThenItsIconStartsAtThePageInset',
+    (tester) async {
+      // Given / When
+      await pumpAccount(
+        tester,
+        _account(status: CustomerAccountStatus.suspended),
+      );
+
+      // Then
+      // The band spans the panel; what it says starts under the title.
+      expect(
+        tester.getTopLeft(find.byIcon(Icons.warning_amber_outlined)).dx,
+        BifrostSizes.pageInsetExpanded,
+      );
+    },
+  );
 
   testWidgets('GivenSuspended_WhenShown_ThenItSaysWhenScopesAreDeleted', (
     tester,

@@ -262,4 +262,18 @@ void main() {
       ),
     ).called(1);
   });
+
+  testWidgets(
+    'GivenEntries_WhenOpenedWide_ThenTheFiltersAndTheTableShareALeftEdge',
+    (tester) async {
+      // When
+      await pump(tester);
+
+      // Then
+      expect(
+        tester.getTopLeft(find.byType(ChoiceChip).first).dx,
+        tester.getTopLeft(find.byType(DataTable)).dx,
+      );
+    },
+  );
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_scaffold.dart';
@@ -68,17 +70,29 @@ class _SystemAdminListScreenState extends ConsumerState<SystemAdminListScreen> {
       backTooltip: 'Back to Home',
       body: Column(
         children: <Widget>[
-          _Filters(name: _name, email: _email, onSearch: _search),
+          // The search and the note take the listing's side margin and
+          // column, so they start under the title with the table.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'System Admins can administer every scope. Deleted and '
-                'restricted accounts are not listed.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+            child: PageColumn.list(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _Filters(name: _name, email: _email, onSearch: _search),
+                  Padding(
+                    padding: const EdgeInsets.only(top: BifrostSpace.s8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'System Admins can administer every scope. Deleted and '
+                        'restricted accounts are not listed.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -150,7 +164,7 @@ class _Filters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+    padding: const EdgeInsets.only(top: BifrostSpace.s12),
     child: Wrap(
       spacing: 16,
       runSpacing: 8,
