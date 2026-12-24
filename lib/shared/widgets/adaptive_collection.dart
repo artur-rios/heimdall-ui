@@ -102,8 +102,10 @@ class AdaptiveCollection<T> extends StatelessWidget {
     ),
   );
 
+  // The page's side margin is the screen's: the collection adds none of its
+  // own, so its cards and table line up with the filters above them.
   Widget _cards(BuildContext context) => ListView.builder(
-    padding: const EdgeInsets.all(BifrostSpace.s12),
+    padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
     itemCount: items.length,
     itemBuilder: (context, index) {
       final item = items[index];
@@ -124,9 +126,11 @@ class AdaptiveCollection<T> extends StatelessWidget {
                 ),
                 if (subtitle case final String Function(T) read) ...<Widget>[
                   const SizedBox(height: BifrostSpace.s4),
+                  // Secondary to the title, as under the table's headline.
                   Text(
                     read(item),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: BifrostColors.of(context).muted),
                   ),
                 ],
                 for (final column in onCard) ...<Widget>[
@@ -153,51 +157,76 @@ class AdaptiveCollection<T> extends StatelessWidget {
     },
   );
 
-  Widget _table(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(BifrostSpace.s12),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        showCheckboxColumn: false,
-        // A row grows to fit a cell that wraps, rather than clipping it; a row
-        // that fits keeps the usual height.
-        dataRowMaxHeight: double.infinity,
-        columns: <DataColumn>[
-          DataColumn(label: Text(titleLabel)),
-          for (final column in columns) DataColumn(label: Text(column.label)),
-        ],
-        rows: <DataRow>[
-          for (final item in items)
-            DataRow(
-              onSelectChanged: onTap == null ? null : (_) => onTap!(item),
-              cells: <DataCell>[
-                DataCell(
-                  // A headline can be as long as whoever named the record
-                  // liked, and the widest cell sets the column for every row,
-                  // pushing the other columns off the window. So the headline
-                  // is cut short, with the whole text in a tooltip.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: _titleMaxWidth),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        _OneLine(title(item)),
-                        if (subtitle case final String Function(T) read)
-                          _OneLine(
-                            read(item),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                for (final column in columns) DataCell(column.cell(item)),
-              ],
-            ),
-        ],
+  Widget _table(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = BifrostColors.of(context).muted;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
+      child: LayoutBuilder(
+        // The table fills the collection's width, and scrolls sideways only
+        // when its columns need more than that.
+        builder: (context, constraints) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: _dataTable(theme, muted),
+          ),
+        ),
       ),
-    ),
+    );
+  }
+
+  Widget _dataTable(ThemeData theme, Color muted) => DataTable(
+    showCheckboxColumn: false,
+    // A row grows to fit a cell that wraps, rather than clipping it; a row
+    // that fits keeps the usual height.
+    dataRowMaxHeight: double.infinity,
+    columns: <DataColumn>[
+      // The headline's column takes the room the table has beyond its
+      // columns' own widths; the others keep theirs.
+      DataColumn(
+        label: Text(titleLabel),
+        columnWidth: const IntrinsicColumnWidth(flex: 1),
+      ),
+      for (final column in columns)
+        DataColumn(
+          label: Text(column.label),
+          columnWidth: const IntrinsicColumnWidth(),
+        ),
+    ],
+    rows: <DataRow>[
+      for (final item in items)
+        DataRow(
+          onSelectChanged: onTap == null ? null : (_) => onTap!(item),
+          cells: <DataCell>[
+            DataCell(
+              // A headline can be as long as whoever named the record
+              // liked, and the widest cell sets the column for every row,
+              // pushing the other columns off the window. So the headline
+              // is cut short, with the whole text in a tooltip.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _titleMaxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    _OneLine(title(item), style: theme.textTheme.titleMedium),
+                    if (subtitle case final String Function(T) read)
+                      _OneLine(
+                        read(item),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            for (final column in columns) DataCell(column.cell(item)),
+          ],
+        ),
+    ],
   );
 }
 

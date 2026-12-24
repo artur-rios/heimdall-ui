@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/shared/forms/edit_mode.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,11 +11,13 @@ void main() {
     bool mayEdit = true,
     bool saving = false,
     bool canSave = false,
+    ThemeData? theme,
   }) async {
     final calls = <String>[];
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         home: Scaffold(
           body: Builder(
             builder: (context) => EditableSection(
@@ -132,4 +136,56 @@ void main() {
     expect(decoration.counterText, '');
     expect(decoration.filled, isTrue);
   });
+
+  testWidgets(
+    'GivenViewModeUnderTheAppTheme_WhenAFieldIsDecorated_ThenNoStateDrawsAnOutline',
+    (tester) async {
+      // Given
+      await pump(tester, editing: false, theme: buildLightTheme());
+
+      // When
+      final decoration = tester
+          .widget<TextField>(find.byType(TextField))
+          .decoration!;
+
+      // Then
+      // The theme outlines every enabled and focused field; a value in view
+      // mode is not an input, so it overrides each state the theme draws.
+      for (final border in <InputBorder?>[
+        decoration.border,
+        decoration.enabledBorder,
+        decoration.focusedBorder,
+        decoration.disabledBorder,
+      ]) {
+        expect(border?.borderSide, BorderSide.none);
+      }
+      // On the section's card, in the card's own tone.
+      final context = tester.element(find.byType(TextField));
+      expect(decoration.fillColor, Theme.of(context).cardTheme.color);
+    },
+  );
+
+  testWidgets(
+    'GivenEditModeOnTheDesktop_WhenRendered_ThenCancelAndSaveAreTheSameHeight',
+    (tester) async {
+      // Given
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      // When
+      await pump(tester, editing: true, theme: buildLightTheme());
+
+      // Then
+      // The drawn buttons, inside the tap targets that pad both to 48.
+      double drawn(Finder button) => tester
+          .getSize(
+            find.descendant(of: button, matching: find.byType(Material)).first,
+          )
+          .height;
+      expect(
+        drawn(find.widgetWithText(OutlinedButton, 'Cancel')),
+        drawn(find.widgetWithText(FilledButton, 'Save changes')),
+      );
+    },
+  );
 }

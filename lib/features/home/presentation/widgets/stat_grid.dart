@@ -2,8 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Lays the tiles out in as many columns as the width allows, never letting a
 /// tile shrink below [minTileWidth].
+///
+/// The default is the width below which a tile stacks its icon over its text:
+/// a phone then shows one tile per row, in the tile's row form, rather than two
+/// squeezed tiles whose wrapped captions leave a row at uneven heights.
 class StatGrid extends StatelessWidget {
-  const StatGrid({super.key, required this.children, this.minTileWidth = 150});
+  const StatGrid({super.key, required this.children, this.minTileWidth = 200});
 
   final List<Widget> children;
   final double minTileWidth;

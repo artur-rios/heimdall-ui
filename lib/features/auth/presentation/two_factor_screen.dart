@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/result/result.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../domain/session.dart';
@@ -253,7 +254,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: pageInsets(context),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Form(
@@ -264,7 +265,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
                       children: <Widget>[
                         Text(
                           'Two-step verification',
-                          style: theme.textTheme.headlineMedium,
+                          style: theme.textTheme.displaySmall,
                         ),
                         const SizedBox(height: 8),
                         Text(

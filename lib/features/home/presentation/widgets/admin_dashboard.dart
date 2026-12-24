@@ -82,7 +82,6 @@ class _LoadedDashboard extends StatelessWidget {
           'Overview',
           trailing: mayCreateScope
               ? FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: () => context.go('/scopes/new'),
                   icon: const Icon(Icons.add),
                   label: const Text('New scope'),

@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import 'permission_create_controller.dart';
 
@@ -100,84 +101,81 @@ class _PermissionCreateScreenState
       hasUnsavedChanges: () => _hasUnsavedInput,
       backTooltip: 'Back to the listing',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Form(
-              key: _formKey,
-              onChanged: () => setState(() {}),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    'Create a permission',
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'A permission is something this scope’s applications can '
-                    'check for.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  if (state is PermissionCreateRejected) ...<Widget>[
-                    if (state.failure.kind == FailureKind.network)
-                      RetryBanner(onRetry: sending ? null : _submit)
-                    else
-                      // AF-25b: the API's own strings, as returned.
-                      ErrorBanner(failure: state.failure),
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    maxLength: nameMaxLength,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) => (value?.trim().isEmpty ?? true)
-                        ? 'Enter a name for the permission.'
-                        : null,
-                  ),
+        padding: pageInsets(context),
+        child: PageColumn.form(
+          child: Form(
+            key: _formKey,
+            onChanged: () => setState(() {}),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Create a permission',
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'A permission is something this scope’s applications can '
+                  'check for.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 24),
+                if (state is PermissionCreateRejected) ...<Widget>[
+                  if (state.failure.kind == FailureKind.network)
+                    RetryBanner(onRetry: sending ? null : _submit)
+                  else
+                    // AF-25b: the API's own strings, as returned.
+                    ErrorBanner(failure: state.failure),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    maxLength: descriptionMaxLength,
-                    controller: _description,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  const SizedBox(height: 16),
-                  // AF-25d and FR-PM-04 — what setting this actually does is
-                  // said here, not left to be discovered in a token.
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Include in tokens'),
-                    subtitle: const Text(
-                      'Every token this scope issues from now on carries this '
-                      'permission as a claim, so its applications can read it '
-                      'without asking the API again.',
-                    ),
-                    value: _includeAsJwtClaim,
-                    onChanged: sending
-                        ? null
-                        : (value) => setState(() => _includeAsJwtClaim = value),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: sending ? null : _submit,
-                    child: sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Create permission'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: sending ? null : _cancel,
-                    child: const Text('Cancel'),
-                  ),
                 ],
-              ),
+                TextFormField(
+                  maxLength: nameMaxLength,
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  validator: (value) => (value?.trim().isEmpty ?? true)
+                      ? 'Enter a name for the permission.'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  maxLength: descriptionMaxLength,
+                  controller: _description,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+                const SizedBox(height: 16),
+                // AF-25d and FR-PM-04 — what setting this actually does is
+                // said here, not left to be discovered in a token.
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Include in tokens'),
+                  subtitle: const Text(
+                    'Every token this scope issues from now on carries this '
+                    'permission as a claim, so its applications can read it '
+                    'without asking the API again.',
+                  ),
+                  value: _includeAsJwtClaim,
+                  onChanged: sending
+                      ? null
+                      : (value) => setState(() => _includeAsJwtClaim = value),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: sending ? null : _submit,
+                  child: sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create permission'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: sending ? null : _cancel,
+                  child: const Text('Cancel'),
+                ),
+              ],
             ),
           ),
         ),

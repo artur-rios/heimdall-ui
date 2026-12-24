@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/confirm_dialog.dart';
@@ -19,16 +20,23 @@ InputDecoration recordFieldDecoration(
     return InputDecoration(labelText: label, helperText: helperText);
   }
 
-  final scheme = Theme.of(context).colorScheme;
+  final theme = Theme.of(context);
+  // The theme outlines a field in each of its states, so every state the
+  // theme draws is overridden here, not only the fallback border.
+  const none = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(BifrostRadius.field)),
+    borderSide: BorderSide.none,
+  );
 
   return InputDecoration(
     labelText: label,
     filled: true,
-    fillColor: scheme.surfaceContainerLow,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide.none,
-    ),
+    // The value sits on its section's card, in the card's tone.
+    fillColor: theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow,
+    border: none,
+    enabledBorder: none,
+    focusedBorder: none,
+    disabledBorder: none,
     // The counter is about typing, and nothing is being typed.
     counterText: '',
   );
@@ -129,10 +137,8 @@ class EditableSection extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Expanded(
+                    // The theme's height, the same as Save beside it.
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
                       onPressed: saving ? null : onCancel,
                       child: const Text('Cancel'),
                     ),

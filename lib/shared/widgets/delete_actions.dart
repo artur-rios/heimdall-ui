@@ -185,6 +185,9 @@ class DeleteActions extends StatelessWidget {
                 ),
                 if (mayDeletePermanently)
                   FilledButton.icon(
+                    // Erasing is destructive: the error fill its confirmation
+                    // uses, not the accent of a primary action.
+                    style: confirmButtonStyle(context, true),
                     onPressed: blocked
                         ? null
                         : () => _confirmDeletePermanently(context),

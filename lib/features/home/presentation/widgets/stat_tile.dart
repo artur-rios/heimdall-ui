@@ -53,10 +53,7 @@ class StatTile extends StatelessWidget {
       value,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: valueColor,
-      ),
+      style: theme.textTheme.headlineMedium?.copyWith(color: valueColor),
     );
 
     if (tooltip case final message?) {

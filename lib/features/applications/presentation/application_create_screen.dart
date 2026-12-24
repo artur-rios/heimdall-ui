@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -191,94 +192,91 @@ class _ApplicationCreateScreenState
       hasUnsavedChanges: () => _hasUnsavedInput,
       backTooltip: 'Back to the listing',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Form(
-              key: _formKey,
-              onChanged: () => setState(() {}),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    'Create an application',
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'An application uses this scope for its identity, and is '
-                    'owned by one of the scope’s owners.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  if (state is ApplicationCreateRejected) ...<Widget>[
-                    if (state.failure.kind == FailureKind.network)
-                      RetryBanner(onRetry: sending ? null : _submit)
-                    else
-                      // AF-21b and AF-21c: the API's own strings, as returned.
-                      ErrorBanner(failure: state.failure),
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    maxLength: nameMaxLength,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) => (value?.trim().isEmpty ?? true)
-                        ? 'Enter a name for the application.'
-                        : null,
-                  ),
+        padding: pageInsets(context),
+        child: PageColumn.form(
+          child: Form(
+            key: _formKey,
+            onChanged: () => setState(() {}),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Create an application',
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'An application uses this scope for its identity, and is '
+                  'owned by one of the scope’s owners.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 24),
+                if (state is ApplicationCreateRejected) ...<Widget>[
+                  if (state.failure.kind == FailureKind.network)
+                    RetryBanner(onRetry: sending ? null : _submit)
+                  else
+                    // AF-21b and AF-21c: the API's own strings, as returned.
+                    ErrorBanner(failure: state.failure),
                   const SizedBox(height: 16),
-                  // AF-21c: only the scope's owners are offered, so the
-                  // refusal the API would give is not invited in the first
-                  // place. The field refuses a submission with no owner chosen
-                  // and says why, including when there is nobody to choose.
-                  FormField<String>(
-                    key: _ownerField,
-                    validator: (_) => _ownerId != null
-                        ? null
-                        : switch (members) {
-                            AsyncData<List<Person>>(:final value)
-                                when value.isNotEmpty =>
-                              'Choose an owner for the application.',
-                            _ =>
-                              'An application needs an owner, and nobody here '
-                                  'can own one yet.',
-                          },
-                    builder: (field) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _ownerChoice(theme, members, sending),
-                        if (field.errorText case final error?) ...<Widget>[
-                          const SizedBox(height: 8),
-                          FormRequirementError(error),
-                        ] else if (_ownerId == null) ...<Widget>[
-                          const SizedBox(height: 8),
-                          Text(
-                            'No owner selected yet.',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: sending ? null : _submit,
-                    child: sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Create application'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: sending ? null : _cancel,
-                    child: const Text('Cancel'),
-                  ),
                 ],
-              ),
+                TextFormField(
+                  maxLength: nameMaxLength,
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  validator: (value) => (value?.trim().isEmpty ?? true)
+                      ? 'Enter a name for the application.'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                // AF-21c: only the scope's owners are offered, so the
+                // refusal the API would give is not invited in the first
+                // place. The field refuses a submission with no owner chosen
+                // and says why, including when there is nobody to choose.
+                FormField<String>(
+                  key: _ownerField,
+                  validator: (_) => _ownerId != null
+                      ? null
+                      : switch (members) {
+                          AsyncData<List<Person>>(:final value)
+                              when value.isNotEmpty =>
+                            'Choose an owner for the application.',
+                          _ =>
+                            'An application needs an owner, and nobody here '
+                                'can own one yet.',
+                        },
+                  builder: (field) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _ownerChoice(theme, members, sending),
+                      if (field.errorText case final error?) ...<Widget>[
+                        const SizedBox(height: 8),
+                        FormRequirementError(error),
+                      ] else if (_ownerId == null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          'No owner selected yet.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: sending ? null : _submit,
+                  child: sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create application'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: sending ? null : _cancel,
+                  child: const Text('Cancel'),
+                ),
+              ],
             ),
           ),
         ),

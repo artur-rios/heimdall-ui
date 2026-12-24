@@ -6,6 +6,7 @@ import '../../../core/entry/entry_link.dart';
 import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import 'password_reset_controller.dart';
@@ -98,7 +99,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: switch (state) {
@@ -132,7 +133,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('Set a new password', style: theme.textTheme.headlineMedium),
+          Text('Set a new password', style: theme.textTheme.displaySmall),
           const SizedBox(height: 8),
           Text(
             'Choose a new password for your account.',
@@ -221,7 +222,7 @@ class _IncompleteLink extends StatelessWidget {
       children: <Widget>[
         Icon(Icons.link_off_outlined, size: 48, color: theme.colorScheme.error),
         const SizedBox(height: 16),
-        Text('This link is incomplete', style: theme.textTheme.headlineMedium),
+        Text('This link is incomplete', style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'It carries no reset token, so there is nothing to set a password '
@@ -265,7 +266,7 @@ class _Confirmation extends StatelessWidget {
           color: theme.colorScheme.primary,
         ),
         const SizedBox(height: 16),
-        Text('Your password is set', style: theme.textTheme.headlineMedium),
+        Text('Your password is set', style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'Sign in with your new password to continue.',

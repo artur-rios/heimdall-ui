@@ -404,11 +404,6 @@ void main() {
               ),
             );
 
-            // ignore: avoid_print
-            print(
-              'MEASURED $name ${size.width.toInt()}: '
-              'cancel ${cancel.height}, confirm ${confirm.height}',
-            );
             expect(cancel.height, greaterThanOrEqualTo(48));
             expect(confirm.height, greaterThanOrEqualTo(48));
           },

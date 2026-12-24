@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../welcome/domain/plans.dart';
 import '../../welcome/domain/product.dart' show contactEmail;
@@ -80,68 +81,65 @@ class _Account extends StatelessWidget {
     final inForce = planName != null && maxScopes != null && maxUsers != null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        inForce ? planName : 'Your plan',
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      BifrostStatusPill(
-                        label: account.status.label,
-                        tone: switch (account.status) {
-                          CustomerAccountStatus.active => BifrostTone.success,
-                          CustomerAccountStatus.pastDue => BifrostTone.warning,
-                          CustomerAccountStatus.suspended => BifrostTone.error,
-                          CustomerAccountStatus.noPlan => BifrostTone.neutral,
-                        },
-                      ),
-                    ],
-                  ),
-                  if (account.complimentary && inForce) ...<Widget>[
-                    const SizedBox(height: 4),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
                     Text(
-                      _freeLabel(context, account.complimentaryUntil),
-                      style: theme.textTheme.bodyMedium,
+                      inForce ? planName : 'Your plan',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    BifrostStatusPill(
+                      label: account.status.label,
+                      tone: switch (account.status) {
+                        CustomerAccountStatus.active => BifrostTone.success,
+                        CustomerAccountStatus.pastDue => BifrostTone.warning,
+                        CustomerAccountStatus.suspended => BifrostTone.error,
+                        CustomerAccountStatus.noPlan => BifrostTone.neutral,
+                      },
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  if (inForce) ...<Widget>[
-                    _Usage(
-                      label: '${account.scopes} of $maxScopes scopes',
-                      used: account.scopes,
-                      limit: maxScopes,
-                    ),
-                    const SizedBox(height: 16),
-                    _Usage(
-                      label:
-                          '${groupThousands(account.users)} of '
-                          '${groupThousands(maxUsers)} users',
-                      used: account.users,
-                      limit: maxUsers,
-                    ),
-                  ] else
-                    Text(
-                      "Your account has no active plan. You can't create "
-                      'scopes or add users until it has one.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  const Divider(height: 32),
-                  _Actions(state: state),
+                ),
+                if (account.complimentary && inForce) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    _freeLabel(context, account.complimentaryUntil),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ],
-              ),
+                const SizedBox(height: 16),
+                if (inForce) ...<Widget>[
+                  _Usage(
+                    label: '${account.scopes} of $maxScopes scopes',
+                    used: account.scopes,
+                    limit: maxScopes,
+                  ),
+                  const SizedBox(height: 16),
+                  _Usage(
+                    label:
+                        '${groupThousands(account.users)} of '
+                        '${groupThousands(maxUsers)} users',
+                    used: account.users,
+                    limit: maxUsers,
+                  ),
+                ] else
+                  Text(
+                    "Your account has no active plan. You can't create "
+                    'scopes or add users until it has one.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                const Divider(height: 32),
+                _Actions(state: state),
+              ],
             ),
           ),
         ),

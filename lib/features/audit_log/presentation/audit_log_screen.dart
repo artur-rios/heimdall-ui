@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/layout/breakpoints.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../home/presentation/home_screen.dart' show roleLabel;
@@ -145,6 +146,10 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               context.breakpoint == Breakpoint.compact ||
               MediaQuery.sizeOf(context).height < _shortHeight + kToolbarHeight;
 
+          // The bar, its note and the entries share the page's side margin
+          // and the listing's column, so they start under the title together.
+          final side = pagePadding(context);
+
           return Column(
             children: <Widget>[
               ConstrainedBox(
@@ -152,44 +157,52 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                   maxHeight: constraints.maxHeight * _barShare,
                 ),
                 child: SingleChildScrollView(
-                  child: Column(
-                    children: <Widget>[
-                      if (folds) _filtersToggle(filter),
-                      // Folded, the note goes with the bar: it is about what
-                      // the actor filter can find.
-                      if (!folds || _filtersOpen) ...<Widget>[
-                        _filterBar(context, filter),
-                        _note(context),
+                  padding: EdgeInsets.symmetric(horizontal: side),
+                  child: PageColumn.list(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (folds) _filtersToggle(filter),
+                        // Folded, the note goes with the bar: it is about what
+                        // the actor filter can find.
+                        if (!folds || _filtersOpen) ...<Widget>[
+                          _filterBar(context, filter),
+                          _note(context),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
               Expanded(
-                child: switch (state) {
-                  AuditLogLoading() => const CollectionLoading(),
-                  // AF-34b, AF-34c, AF-34e — the returned errors, with a
-                  // retry; the filters above are kept.
-                  AuditLogFailed(:final failure) => CollectionFailed(
-                    failure: failure,
-                    onRetry: _controller.load,
-                  ),
-                  AuditLogLoaded(:final page, :final query)
-                      when page.items.isEmpty =>
-                    _empty(query),
-                  final AuditLogLoaded loaded => AdaptiveCollection<AuditEntry>(
-                    items: loaded.page.items,
-                    busy: loaded.busy,
-                    pageNumber: loaded.page.pageNumber,
-                    totalPages: loaded.page.totalPages,
-                    totalItems: loaded.page.totalItems,
-                    onPageChanged: _controller.goToPage,
-                    titleLabel: 'Action',
-                    title: (entry) => entry.action,
-                    subtitle: (entry) => _when(context, entry),
-                    columns: _columns(context),
-                  ),
-                },
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: side),
+                  child: switch (state) {
+                    AuditLogLoading() => const CollectionLoading(),
+                    // AF-34b, AF-34c, AF-34e — the returned errors, with a
+                    // retry; the filters above are kept.
+                    AuditLogFailed(:final failure) => CollectionFailed(
+                      failure: failure,
+                      onRetry: _controller.load,
+                    ),
+                    AuditLogLoaded(:final page, :final query)
+                        when page.items.isEmpty =>
+                      _empty(query),
+                    final AuditLogLoaded loaded =>
+                      AdaptiveCollection<AuditEntry>(
+                        items: loaded.page.items,
+                        busy: loaded.busy,
+                        pageNumber: loaded.page.pageNumber,
+                        totalPages: loaded.page.totalPages,
+                        totalItems: loaded.page.totalItems,
+                        onPageChanged: _controller.goToPage,
+                        titleLabel: 'Action',
+                        title: (entry) => entry.action,
+                        subtitle: (entry) => _when(context, entry),
+                        columns: _columns(context),
+                      ),
+                  },
+                ),
               ),
             ],
           );
@@ -199,7 +212,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   }
 
   Widget _note(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    padding: const EdgeInsets.only(top: BifrostSpace.s8),
     child: Align(
       alignment: AlignmentDirectional.centerStart,
       child: Text(
@@ -207,7 +220,8 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
         'sign-in, or when its attribution was cleared — after the attribution '
         'period, or once the person was erased. Filtering by actor cannot find '
         'these.',
-        style: Theme.of(context).textTheme.bodySmall,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: BifrostColors.of(context).muted),
       ),
     ),
   );
@@ -216,7 +230,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     final count = _activeFilters(filter);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.only(top: BifrostSpace.s12),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
@@ -230,7 +244,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   }
 
   Widget _filterBar(BuildContext context, AuditLogFilter filter) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+    padding: const EdgeInsets.only(top: BifrostSpace.s12),
     child: Wrap(
       spacing: 16,
       runSpacing: 8,
@@ -273,9 +287,17 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           onChanged: (_) =>
               _clearStale(() => _targetError = null, _targetError),
         ),
-        _outcomeChip('All', null, filter),
-        _outcomeChip('Succeeded', true, filter),
-        _outcomeChip('Refused', false, filter),
+        // The three outcomes are one choice, so they wrap together rather
+        // than leaving one of them alone on a line.
+        Wrap(
+          spacing: BifrostSpace.s8,
+          runSpacing: BifrostSpace.s8,
+          children: <Widget>[
+            _outcomeChip('All', null, filter),
+            _outcomeChip('Succeeded', true, filter),
+            _outcomeChip('Refused', false, filter),
+          ],
+        ),
         if (filter.isFiltered)
           TextButton(
             onPressed: _clearFilters,
@@ -321,7 +343,8 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     String? hint,
     String? error,
   }) => SizedBox(
-    width: 220,
+    // Narrow enough that the bar is one line in an expanded window.
+    width: 200,
     child: TextField(
       controller: controller,
       decoration: InputDecoration(

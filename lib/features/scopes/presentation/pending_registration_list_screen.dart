@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -212,11 +213,7 @@ class _PendingRegistrationListScreenState
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             Text(when(registration.expiresAt)),
-            if (registration.expired)
-              Chip(
-                label: const Text('Expired'),
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              ),
+            if (registration.expired) const _ExpiredChip(),
           ],
         ),
       ),
@@ -225,5 +222,30 @@ class _PendingRegistrationListScreenState
         cell: (registration) => Text('${registration.attemptsLeft}'),
       ),
     ];
+  }
+}
+
+/// "Expired", in the look of the status pills the other listings show: the
+/// warning tint, its icon, and the label in the warning colour.
+class _ExpiredChip extends StatelessWidget {
+  const _ExpiredChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BifrostColors.of(context);
+
+    return Chip(
+      avatar: ExcludeSemantics(
+        child: Icon(BifrostTone.warning.icon, color: colors.warning),
+      ),
+      label: const Text('Expired'),
+      labelStyle: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: colors.warning),
+      backgroundColor: colors.tint(colors.warning),
+      shape: const StadiumBorder(),
+      side: BorderSide.none,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
   }
 }

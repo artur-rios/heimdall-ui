@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -218,6 +219,37 @@ void main() {
       expect(find.text('Expires'), findsOneWidget);
       expect(find.text('Signed up'), findsOneWidget);
       expect(find.widgetWithText(Chip, 'Expired'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenAnExpiredRegistration_WhenOpened_ThenItsChipReadsAsAWarningPill',
+    (tester) async {
+      // Given
+      answerListWith(
+        Success<envelope.Page<PendingRegistration>>(
+          _page(items: <PendingRegistration>[_ada, _stale]),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      // The listings' other states are status pills; the chip takes their
+      // look: the warning tint, its icon and the label in the warning colour.
+      final chip = tester.widget<Chip>(find.widgetWithText(Chip, 'Expired'));
+      final colors = BifrostColors.of(tester.element(find.byType(Chip)));
+      expect(chip.backgroundColor, colors.tint(colors.warning));
+      expect(chip.shape, isA<StadiumBorder>());
+      expect(
+        find.descendant(
+          of: find.byType(Chip),
+          matching: find.byIcon(BifrostTone.warning.icon),
+        ),
+        findsOneWidget,
+      );
+      expect(chip.labelStyle?.color, colors.warning);
     },
   );
 

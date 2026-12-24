@@ -10,6 +10,7 @@ import '../../../core/secrets/screen_security.dart';
 import '../../../core/secrets/secret_clipboard.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -275,7 +276,7 @@ class _Settled extends StatelessWidget {
     final status = state.status;
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: pageInsets(context),
       children: <Widget>[
         if (state.failure case final failure?) ...<Widget>[
           // AF-09d: whatever the API refused, in its own words.
@@ -456,7 +457,7 @@ class _ConfirmState extends State<_Confirm> {
     final secret = setup.secret;
 
     final content = ListView(
-      padding: const EdgeInsets.all(24),
+      padding: pageInsets(context),
       children: <Widget>[
         Text(setup.method.label, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
@@ -644,7 +645,7 @@ class _RecoveryCodes extends ConsumerWidget {
 
     return ScreenSecurityGuard(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: pageInsets(context),
         children: <Widget>[
           Text('Your recovery codes', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 8),

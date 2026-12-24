@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/entry/entry_link.dart';
 import '../../../core/result/result.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import 'sign_up_controller.dart';
@@ -105,7 +106,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: target == null
@@ -160,7 +161,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(widget.title, style: theme.textTheme.headlineMedium),
+        Text(widget.title, style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'Use the invitation code you were sent.',

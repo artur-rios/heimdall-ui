@@ -1,18 +1,9 @@
-import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
-import '../layout/breakpoints.dart';
+import '../layout/page_layout.dart';
 import '../paging/list_state.dart';
 import 'collection_states.dart';
-
-/// The page's side margin: 16 in a compact window, 24 in a medium one, 40 in
-/// an expanded one. A listing and its filters share it, so they line up.
-double listPagePadding(BuildContext context) => switch (context.breakpoint) {
-  Breakpoint.compact => BifrostSpace.s16,
-  Breakpoint.medium => BifrostSpace.s24,
-  Breakpoint.expanded => BifrostSpace.s40,
-};
 
 /// What a forbidden answer says, and where it sends the admin, for a listing
 /// only some roles may read.
@@ -76,7 +67,9 @@ class ListScaffold<Q, T, L extends ListLoaded<Q, T>> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: listPagePadding(context)),
+    // The page's side margin, which the filters above share, so the two line
+    // up under the title.
+    padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
     child: _content(),
   );
 

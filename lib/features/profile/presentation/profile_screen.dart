@@ -9,6 +9,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
 import '../../auth/domain/two_factor.dart';
@@ -221,103 +222,100 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final person = state.person;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Form(
-            key: _formKey,
-            // Every keystroke re-evaluates whether anything differs, which is
-            // what keeps the save control honest about AF-08d.
-            onChanged: () => setState(() {}),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (state.saveFailure != null) ...<Widget>[
-                  if (state.saveFailure!.kind == FailureKind.network)
-                    RetryBanner(onRetry: state.saving ? null : _save)
-                  else
-                    // AF-08b: the API's strings, as returned.
-                    ErrorBanner(failure: state.saveFailure!),
-                  // AF-08i: the way out of the refusal is somewhere else.
-                  if (_blocksEmailChange(state.saveFailure!))
-                    _EmailMethodHint(onOpen: _openSecurity),
-                  const SizedBox(height: 16),
-                ],
-                if (state.saved) ...<Widget>[
-                  // A change of address never stays here to be told: it signs the
-                  // person out (FR-AU-28), and the sign-in that follows reports
-                  // the address unverified and offers the resend (AF-05e).
-                  const Notice('Saved.'),
-                  const SizedBox(height: 16),
-                ],
-                EditableSection(
-                  title: 'Your details',
-                  editing: _editing,
-                  mayEdit: true,
-                  saving: state.saving,
-                  // AF-08d: nothing to save is not an action.
-                  canSave: _differsFrom(person),
-                  onEdit: _startEditing,
-                  onCancel: _cancelEditing,
-                  onSave: _save,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      TextFormField(
-                        maxLength: nameMaxLength,
-                        controller: _name,
-                        readOnly: !_editing,
-                        decoration: recordFieldDecoration(
-                          context,
-                          label: 'Name',
-                          editing: _editing,
-                        ),
-                        validator: (value) => (value?.trim().isEmpty ?? true)
-                            ? 'Enter your name.'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _email,
-                        readOnly: !_editing,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: recordFieldDecoration(
-                          context,
-                          label: 'Email',
-                          editing: _editing,
-                        ),
-                        onFieldSubmitted: _editing ? (_) => _save() : null,
-                        validator: (value) {
-                          final email = value?.trim() ?? '';
-
-                          if (email.isEmpty) {
-                            return 'Enter your email address.';
-                          }
-
-                          return isPlausibleEmail(email)
-                              ? null
-                              : 'Enter a valid email address.';
-                        },
-                      ),
-                      if (_changesEmail(person))
-                        _Reauthentication(
-                          password: _currentPassword,
-                          code: _twoFactorCode,
-                          secondFactorOn: person.twoFactorEnabled,
-                          secondFactor: state.secondFactor,
-                          secondFactorKnown: state.secondFactorSettled,
-                          onSubmitted: _save,
-                        ),
-                    ],
-                  ),
-                ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Form(
+          key: _formKey,
+          // Every keystroke re-evaluates whether anything differs, which is
+          // what keeps the save control honest about AF-08d.
+          onChanged: () => setState(() {}),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (state.saveFailure != null) ...<Widget>[
+                if (state.saveFailure!.kind == FailureKind.network)
+                  RetryBanner(onRetry: state.saving ? null : _save)
+                else
+                  // AF-08b: the API's strings, as returned.
+                  ErrorBanner(failure: state.saveFailure!),
+                // AF-08i: the way out of the refusal is somewhere else.
+                if (_blocksEmailChange(state.saveFailure!))
+                  _EmailMethodHint(onOpen: _openSecurity),
                 const SizedBox(height: 16),
-                _Facts(person: person),
-                const SizedBox(height: 16),
-                const _AccountEntries(),
               ],
-            ),
+              if (state.saved) ...<Widget>[
+                // A change of address never stays here to be told: it signs the
+                // person out (FR-AU-28), and the sign-in that follows reports
+                // the address unverified and offers the resend (AF-05e).
+                const Notice('Saved.'),
+                const SizedBox(height: 16),
+              ],
+              EditableSection(
+                title: 'Your details',
+                editing: _editing,
+                mayEdit: true,
+                saving: state.saving,
+                // AF-08d: nothing to save is not an action.
+                canSave: _differsFrom(person),
+                onEdit: _startEditing,
+                onCancel: _cancelEditing,
+                onSave: _save,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    TextFormField(
+                      maxLength: nameMaxLength,
+                      controller: _name,
+                      readOnly: !_editing,
+                      decoration: recordFieldDecoration(
+                        context,
+                        label: 'Name',
+                        editing: _editing,
+                      ),
+                      validator: (value) => (value?.trim().isEmpty ?? true)
+                          ? 'Enter your name.'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _email,
+                      readOnly: !_editing,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: recordFieldDecoration(
+                        context,
+                        label: 'Email',
+                        editing: _editing,
+                      ),
+                      onFieldSubmitted: _editing ? (_) => _save() : null,
+                      validator: (value) {
+                        final email = value?.trim() ?? '';
+
+                        if (email.isEmpty) {
+                          return 'Enter your email address.';
+                        }
+
+                        return isPlausibleEmail(email)
+                            ? null
+                            : 'Enter a valid email address.';
+                      },
+                    ),
+                    if (_changesEmail(person))
+                      _Reauthentication(
+                        password: _currentPassword,
+                        code: _twoFactorCode,
+                        secondFactorOn: person.twoFactorEnabled,
+                        secondFactor: state.secondFactor,
+                        secondFactorKnown: state.secondFactorSettled,
+                        onSubmitted: _save,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _Facts(person: person),
+              const SizedBox(height: 16),
+              const _AccountEntries(),
+            ],
           ),
         ),
       ),
@@ -380,70 +378,67 @@ class _GoogleProfile extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          // The picture, or the initials when there is none.
-                          GoogleAvatar(user: user, radius: 28),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Text(
-                              'Your details',
-                              style: theme.textTheme.titleMedium,
-                            ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        // The picture, or the initials when there is none.
+                        GoogleAvatar(user: user, radius: 28),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            'Your details',
+                            style: theme.textTheme.titleMedium,
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _ReadOnlyField(label: 'Name', value: user.name),
+                    const SizedBox(height: 16),
+                    _ReadOnlyField(label: 'Email', value: user.email),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Your name and email come from your Google account.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const _Fact(label: 'Signs in with', value: 'Google'),
+                      _Fact(
+                        label: 'Email verified',
+                        value: user.emailVerified ? 'Yes' : 'No',
                       ),
-                      const SizedBox(height: 16),
-                      _ReadOnlyField(label: 'Name', value: user.name),
-                      const SizedBox(height: 16),
-                      _ReadOnlyField(label: 'Email', value: user.email),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Your name and email come from your Google account.',
-                        style: theme.textTheme.bodySmall,
-                      ),
+                      if (user.scopeId case final scopeId?)
+                        _Fact(label: 'Scope', value: scopeId),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DefaultTextStyle.merge(
-                    style: theme.textTheme.bodyMedium,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const _Fact(label: 'Signs in with', value: 'Google'),
-                        _Fact(
-                          label: 'Email verified',
-                          value: user.emailVerified ? 'Yes' : 'No',
-                        ),
-                        if (user.scopeId case final scopeId?)
-                          _Fact(label: 'Scope', value: scopeId),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const _AccountEntries(),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            const _AccountEntries(),
+          ],
         ),
       ),
     );

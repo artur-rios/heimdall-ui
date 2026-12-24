@@ -7,6 +7,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -233,141 +234,136 @@ class _ApplicationDetailScreenState
     final members = ref.watch(scopeMembersProvider(widget.scopeId));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SuspendedScopeNotice(scopeId: widget.scopeId),
-              // AF-22d — a deleted application says so before anything else.
-              if (state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This application is deleted. It is shown for '
-                  'reference and cannot be changed from here.',
-                  icon: Icons.delete_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              Form(
-                key: _formKey,
-                onChanged: () => setState(() {}),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (state.saveFailure
-                        case final Failure failure) ...<Widget>[
-                      if (failure.kind == FailureKind.network)
-                        RetryBanner(onRetry: state.saving ? null : _save)
-                      else
-                        // AF-22c: the API's own strings, as returned.
-                        ErrorBanner(failure: failure),
-                      const SizedBox(height: 16),
-                    ],
-                    if (state.saved) ...<Widget>[
-                      const Notice('Saved.', icon: Icons.check_circle_outline),
-                      const SizedBox(height: 16),
-                    ],
-                    EditableSection(
-                      title: 'Details',
-                      editing: editing,
-                      mayEdit: !state.isReadOnly && mayChange,
-                      saving: state.saving,
-                      // AF-22e: nothing to save is not an action.
-                      canSave: _differsFrom(application) && !state.deleting,
-                      onEdit: _startEditing,
-                      onCancel: _cancelEditing,
-                      onSave: _save,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          TextFormField(
-                            maxLength: nameMaxLength,
-                            controller: _name,
-                            readOnly: !editing,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Name',
-                              editing: editing,
-                            ),
-                            validator: (value) =>
-                                (value?.trim().isEmpty ?? true)
-                                ? 'Enter a name for the application.'
-                                : null,
-                          ),
-                          const SizedBox(height: 16),
-                          _owner(state, members, editing: editing),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SuspendedScopeNotice(scopeId: widget.scopeId),
+            // AF-22d — a deleted application says so before anything else.
+            if (state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This application is deleted. It is shown for '
+                'reference and cannot be changed from here.',
+                icon: Icons.delete_outline,
+                isError: true,
               ),
-              const SizedBox(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DefaultTextStyle.merge(
-                    style: theme.textTheme.bodyMedium,
+              const SizedBox(height: 16),
+            ],
+            Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (state.saveFailure case final Failure failure) ...<Widget>[
+                    if (failure.kind == FailureKind.network)
+                      RetryBanner(onRetry: state.saving ? null : _save)
+                    else
+                      // AF-22c: the API's own strings, as returned.
+                      ErrorBanner(failure: failure),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.saved) ...<Widget>[
+                    const Notice('Saved.', icon: Icons.check_circle_outline),
+                    const SizedBox(height: 16),
+                  ],
+                  EditableSection(
+                    title: 'Details',
+                    editing: editing,
+                    mayEdit: !state.isReadOnly && mayChange,
+                    saving: state.saving,
+                    // AF-22e: nothing to save is not an action.
+                    canSave: _differsFrom(application) && !state.deleting,
+                    onEdit: _startEditing,
+                    onCancel: _cancelEditing,
+                    onSave: _save,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _Fact(label: 'Identifier', value: application.id),
-                        _Fact(
-                          label: 'Scope',
-                          value: application.scopeId ?? widget.scopeId,
+                        TextFormField(
+                          maxLength: nameMaxLength,
+                          controller: _name,
+                          readOnly: !editing,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Name',
+                            editing: editing,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Enter a name for the application.'
+                              : null,
                         ),
-                        _Fact(
-                          label: 'State',
-                          value: application.isDeleted ? 'Deleted' : 'Active',
-                        ),
+                        const SizedBox(height: 16),
+                        _owner(state, members, editing: editing),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      _Fact(label: 'Identifier', value: application.id),
+                      _Fact(
+                        label: 'Scope',
+                        value: application.scopeId ?? widget.scopeId,
+                      ),
+                      _Fact(
+                        label: 'State',
+                        value: application.isDeleted ? 'Deleted' : 'Active',
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              // UI-37 — a deleted application's credentials are inert, and the
-              // API answers 404 for it, so the card is not offered.
-              if (!state.isReadOnly) ...<Widget>[
-                const SizedBox(height: 24),
-                _InvitationPermissionCard(
-                  state: state,
-                  mayChange: mayChange,
-                  onChanged: (enabled) => ref
-                      .read(applicationDetailControllerProvider(_ref).notifier)
-                      .setInvitationPermission(enabled: enabled),
-                ),
-                const SizedBox(height: 24),
-                CredentialsCard(
-                  scopeId: widget.scopeId,
-                  applicationId: widget.applicationId,
-                ),
-                // AF-22d leaves a deleted application nothing left to delete.
-                const SizedBox(height: 24),
-                DeleteActions(
-                  recordName: application.name,
-                  noun: 'application',
-                  confirmationValue: application.name,
-                  fieldLabel: 'Application name',
-                  permanentConsequence:
-                      'The application and everything recorded against it '
-                      'are erased.',
-                  deleting: state.deleting || state.saving,
-                  failure: state.deleteFailure,
-                  // AF-23d: a Scope Admin never sees the permanent deletion.
-                  mayDeletePermanently: _maySeeHardDelete,
-                  onDelete: () => ref
-                      .read(applicationDetailControllerProvider(_ref).notifier)
-                      .delete(),
-                  onDeletePermanently: () => ref
-                      .read(applicationDetailControllerProvider(_ref).notifier)
-                      .deletePermanently(),
-                ),
-              ],
+            ),
+            // UI-37 — a deleted application's credentials are inert, and the
+            // API answers 404 for it, so the card is not offered.
+            if (!state.isReadOnly) ...<Widget>[
+              const SizedBox(height: 24),
+              _InvitationPermissionCard(
+                state: state,
+                mayChange: mayChange,
+                onChanged: (enabled) => ref
+                    .read(applicationDetailControllerProvider(_ref).notifier)
+                    .setInvitationPermission(enabled: enabled),
+              ),
+              const SizedBox(height: 24),
+              CredentialsCard(
+                scopeId: widget.scopeId,
+                applicationId: widget.applicationId,
+              ),
+              // AF-22d leaves a deleted application nothing left to delete.
+              const SizedBox(height: 24),
+              DeleteActions(
+                recordName: application.name,
+                noun: 'application',
+                confirmationValue: application.name,
+                fieldLabel: 'Application name',
+                permanentConsequence:
+                    'The application and everything recorded against it '
+                    'are erased.',
+                deleting: state.deleting || state.saving,
+                failure: state.deleteFailure,
+                // AF-23d: a Scope Admin never sees the permanent deletion.
+                mayDeletePermanently: _maySeeHardDelete,
+                onDelete: () => ref
+                    .read(applicationDetailControllerProvider(_ref).notifier)
+                    .delete(),
+                onDeletePermanently: () => ref
+                    .read(applicationDetailControllerProvider(_ref).notifier)
+                    .deletePermanently(),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

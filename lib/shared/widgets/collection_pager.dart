@@ -24,12 +24,13 @@ class CollectionPager extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final change = onPageChanged;
+    // The counts are the small style, quieter than the rows they describe.
+    final counts = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: BifrostColors.of(context).muted);
 
+    // No side padding: the pager ends where the rows above it end.
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: BifrostSpace.s12,
-        vertical: BifrostSpace.s8,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s8),
       // A Wrap rather than a Row: on a narrow window the counts and the
       // controls do not fit on one line, and an overflowing pager hides the
       // control that moves the user off the page.
@@ -38,8 +39,8 @@ class CollectionPager extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: BifrostSpace.s16,
         children: <Widget>[
-          Text('$totalItems in total'),
-          Text('Page $pageNumber of $totalPages'),
+          Text('$totalItems in total', style: counts),
+          Text('Page $pageNumber of $totalPages', style: counts),
           IconButton(
             tooltip: 'Previous page',
             icon: const Icon(Icons.chevron_left),

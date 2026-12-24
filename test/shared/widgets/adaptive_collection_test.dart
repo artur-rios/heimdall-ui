@@ -380,4 +380,49 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'GivenRoomWiderThanTheTable_WhenATableIsUsed_ThenTheTableFillsTheCollection',
+    (tester) async {
+      // Given / When
+      await pump(tester, size: const Size(1000, 900));
+
+      // Then
+      // The table uses the width it is given rather than sitting at its
+      // natural width in a corner.
+      final table = tester.getRect(find.byType(DataTable));
+      final collection = tester.getRect(find.byType(AdaptiveCollection<_Row>));
+      expect(table.left, collection.left);
+      expect(table.width, collection.width);
+    },
+  );
+
+  testWidgets('GivenATable_WhenRendered_ThenThePagerEndsAtItsRightEdge', (
+    tester,
+  ) async {
+    // Given / When
+    await pump(tester, size: const Size(1000, 900));
+
+    // Then
+    expect(
+      tester.getRect(find.byType(CollectionPager)).right,
+      tester.getRect(find.byType(DataTable)).right,
+    );
+  });
+
+  testWidgets(
+    'GivenACompactWindow_WhenCardsAreUsed_ThenTheyStartAtTheCollectionsEdge',
+    (tester) async {
+      // Given / When
+      await pump(tester, size: const Size(360, 900));
+
+      // Then
+      // The page's padding is the screen's; the collection adds none of its
+      // own, so the cards line up with the filters above them.
+      final collection = tester.getRect(find.byType(AdaptiveCollection<_Row>));
+      final card = tester.getRect(find.byType(Card).first);
+      expect(card.left, collection.left);
+      expect(card.right, collection.right);
+    },
+  );
 }

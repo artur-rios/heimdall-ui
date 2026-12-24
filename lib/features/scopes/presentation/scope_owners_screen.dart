@@ -9,6 +9,7 @@ import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_pager.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -207,7 +208,7 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
     final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: pageInsets(context),
       children: <Widget>[
         SuspendedScopeNotice(scopeId: widget.scopeId),
         // AF-14a to AF-14d: whatever the API refused, in its own words.
@@ -631,7 +632,6 @@ class _CreateOwnerDialogState extends State<_CreateOwnerDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
         onPressed: _sending ? null : _submit,
         child: _sending
             ? const SizedBox.square(
