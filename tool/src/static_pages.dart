@@ -44,17 +44,10 @@ const String geistFontFolder = 'assets/packages/bifrost_ui/fonts';
 /// The Geist faces by weight, as the files of [geistFontFolder] are named.
 const Map<int, String> geistFaces = <int, String>{
   400: 'Geist-Regular.ttf',
-  500: 'Geist-Medium.ttf',
   600: 'Geist-SemiBold.ttf',
   700: 'Geist-Bold.ttf',
   800: 'Geist-ExtraBold.ttf',
 };
-
-/// Where the web image serves the Roboto Flutter copies when the build is told
-/// not to use its CDN (`--no-web-resources-cdn`, as the Dockerfile builds).
-/// The pages no longer draw in it (they use Geist); the Dockerfile still
-/// checks that it is there.
-const String bundledRobotoPath = 'assets/fonts/fallback/Roboto-Regular.ttf';
 
 /// One page: its file, the path it is served at, its title and description.
 typedef _Page = ({String file, String path, String title, String description});
@@ -395,7 +388,7 @@ String _mark(String kind, int size) =>
     'stroke="#ffffff" stroke-width="6" stroke-linecap="round" '
     'stroke-linejoin="round"/></svg>';
 
-/// A band's heading and the line beneath it, centred; [id] is the band's.
+/// A band's heading and the line beneath it, at the start of the band; [id] is the band's.
 String _sectionHeading(String id, String title, String subtitle) =>
     '<div class="section-heading">\n'
     '<h2 id="$id-heading">${_text.convert(title)}</h2>\n'
@@ -791,19 +784,19 @@ main .plan h2{margin:0}
 .badge{display:inline-block;margin:var(--bf-space-8) 0 0;padding:var(--bf-space-4) var(--bf-space-12);border-radius:var(--bf-radius-pill);background:var(--bf-accent);color:var(--bf-on-accent);font-size:var(--bf-type-label-size);line-height:var(--bf-type-label-height);font-weight:var(--bf-type-label-weight);letter-spacing:var(--bf-type-label-tracking)}
 .prices div{display:flex;justify-content:space-between;gap:var(--bf-space-16);border-top:1px solid var(--bf-border);padding:var(--bf-space-8) 0}
 .prices dd{margin:0;font-weight:var(--bf-type-body-strong-weight);text-align:right}
-.site-footer{background:var(--bf-inverse);color:var(--bf-on-inverse);padding:var(--bf-space-56) var(--bf-size-page-inset-expanded)}
-.site-footer :focus-visible{outline-color:var(--bf-on-inverse)}
+.site-footer{background:var(--bf-raised);color:var(--bf-text);border-top:1px solid var(--bf-border);padding:var(--bf-space-56) var(--bf-size-page-inset-expanded)}
 .footer-columns{display:flex;flex-wrap:wrap;gap:var(--bf-space-32) var(--bf-space-56)}
 .footer-brand{width:280px;max-width:100%}
 .footer-columns nav{width:160px}
 .footer-name{display:flex;align-items:center;gap:var(--bf-space-12);margin:0;font-size:var(--bf-type-headline-size);line-height:var(--bf-type-headline-height);font-weight:var(--bf-type-headline-weight);letter-spacing:var(--bf-type-headline-tracking)}
-.footer-line{margin:var(--bf-space-12) 0 0;font-size:var(--bf-type-small-size);line-height:var(--bf-type-small-height)}
+.footer-line{margin:var(--bf-space-12) 0 0;color:var(--bf-muted);font-size:var(--bf-type-small-size);line-height:var(--bf-type-small-height)}
 .site-footer h2{margin:0 0 var(--bf-space-8);font-size:var(--bf-type-label-size);line-height:var(--bf-type-label-height);font-weight:var(--bf-type-label-weight);letter-spacing:var(--bf-type-label-tracking)}
 .site-footer ul{list-style:none;margin:0;padding:0}
-.site-footer li a{display:flex;align-items:center;min-height:var(--bf-size-control-small);color:var(--bf-on-inverse);font-size:var(--bf-type-small-size);line-height:var(--bf-type-small-height);font-weight:var(--bf-type-body-strong-weight);text-decoration:none}
+.site-footer li a{display:flex;align-items:center;min-height:var(--bf-size-control-small);color:var(--bf-text);font-size:var(--bf-type-small-size);line-height:var(--bf-type-small-height);font-weight:var(--bf-type-body-strong-weight);text-decoration:none}
 .site-footer li a:hover{text-decoration:underline}
-.site-footer hr{border:0;border-top:1px solid color-mix(in srgb,var(--bf-on-inverse) 20%,transparent);margin:var(--bf-space-40) 0 var(--bf-space-20)}
-.footer-small{margin:0 0 var(--bf-space-4);font-size:var(--bf-type-label-size);line-height:var(--bf-type-label-height)}
+.site-footer hr{border:0;border-top:1px solid var(--bf-border);margin:var(--bf-space-40) 0 var(--bf-space-20)}
+.footer-small{margin:0 0 var(--bf-space-4);color:var(--bf-muted);font-size:var(--bf-type-label-size);line-height:var(--bf-type-label-height)}
+@media (pointer:coarse){.button.small{min-height:var(--bf-size-min-target)}}
 @media (pointer:fine){.button{min-height:var(--bf-size-control)}.button.small{min-height:var(--bf-size-control-small)}.text-button{min-height:var(--bf-size-control)}.site-footer li a{min-height:var(--bf-size-control-small)}}
 @media (max-width:959.98px){.wide-only{display:none}.bar,.site-footer{padding-left:var(--bf-size-page-inset-medium);padding-right:var(--bf-size-page-inset-medium)}main{padding-left:var(--bf-size-page-inset-medium);padding-right:var(--bf-size-page-inset-medium)}}
 @media (max-width:599.98px){.bar,.site-footer,main{padding-left:var(--bf-size-page-inset-compact);padding-right:var(--bf-size-page-inset-compact)}main.home{padding-left:0;padding-right:0}.not-compact{display:none}main h1{font-size:var(--bf-type-display-size-compact);line-height:var(--bf-type-display-height-compact)}}''';
@@ -812,7 +805,7 @@ main .plan h2{margin:0}
 /// type scale, spacing and radii, and the waiting list's form, a bordered
 /// field as the app draws one. Only the home page carries it, so the other
 /// pages stay as they are. The hero is the accent with the system's text on
-/// it (`--bf-on-accent`), the footer's inverse is the system's too. Section
+/// it (`--bf-on-accent`), the footer is the raised tone. Section
 /// headings and the content under them start at the same edge. The yearly
 /// prices show when their radio button is chosen (`:has`), in rules of their
 /// own: a browser drops a whole selector list for one selector it does not
@@ -877,7 +870,7 @@ const String _homeStyle = '''
 .larger{margin:var(--bf-space-24) 0 0;color:var(--bf-muted)}
 .larger a{display:inline-flex;align-items:center;min-height:var(--bf-size-control-touch);padding:0 var(--bf-space-12);border-radius:var(--bf-radius-pill);font-weight:var(--bf-type-button-weight);text-decoration:none}
 .larger a:hover{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 10%,transparent)}
-.waiting-card{max-width:var(--bf-size-form-max);padding:var(--bf-space-32);border:1px solid var(--bf-border);border-radius:var(--bf-radius-card);background:var(--bf-surface);box-shadow:var(--bf-shadow-1)}
+.waiting-card{max-width:var(--bf-size-form-max);margin-inline:auto;padding:var(--bf-space-32);border:1px solid var(--bf-border);border-radius:var(--bf-radius-card);background:var(--bf-surface);box-shadow:var(--bf-shadow-1)}
 .waiting-card h2{margin:var(--bf-space-20) 0 0;font-size:var(--bf-type-headline-size);line-height:var(--bf-type-headline-height);font-weight:var(--bf-type-headline-weight);letter-spacing:var(--bf-type-headline-tracking)}
 .waiting-card p{margin:var(--bf-space-12) 0 0;color:var(--bf-muted)}
 .waiting-form{margin:var(--bf-space-24) 0 0}

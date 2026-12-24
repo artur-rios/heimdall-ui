@@ -318,17 +318,24 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       });
     }
 
-    test('GivenTheImage_WhenBuilt_ThenItBundlesTheRobotoThePagesLoad', () {
-      // Given — Flutter copies its Roboto into the web build at
-      // bundledRobotoPath only when it is told not to use the CDN
+    test('GivenTheImage_WhenBuilt_ThenItBundlesTheGeistThePagesLoad', () {
+      // Given — the Geist faces ship in bifrost_ui's assets, whichever way
+      // the build treats Flutter's own web resources
       final dockerfile = File('Dockerfile').readAsStringSync();
+      final faces = geistFaces.values.map(
+        (file) => RegExp(r'^Geist-(.+)\.ttf$').firstMatch(file)!.group(1)!,
+      );
 
-      // Then — and the build fails if a Flutter release moves it
+      // Then — the build fails if a Flutter release moves one the pages load
       expect(
         dockerfile,
         contains('flutter build web --release --no-web-resources-cdn'),
       );
-      expect(dockerfile, contains('test -f "build/web/$bundledRobotoPath"'));
+      expect(dockerfile, contains('for face in ${faces.join(' ')}; do'));
+      expect(
+        dockerfile,
+        contains('test -f "build/web/$geistFontFolder/Geist-\$face.ttf"'),
+      );
     });
 
     test('GivenTheToolsImports_WhenRead_ThenTheImageBuildContextHasThem', () {
@@ -1244,11 +1251,23 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       for (final mark in marks) {
         expect(shapes(mark.group(0)!), favicon, reason: mark.group(0));
       }
-      // and the stylesheet does not paint over them
+      // and no rule paints over them: a rule that sets fill or stroke may
+      // only match the pages' icons (`.icon`, drawn by `fill`), never a
+      // selector able to match the mark's tile or arcs
       final css = RegExp('<style>([\\s\\S]*?)</style>')
           .firstMatch(page)!
           .group(1)!;
-      expect(css, isNot(matches(RegExp(r'\.mark-[^{}]*\{[^}]*(fill|stroke)'))));
+      var painting = 0;
+      for (final rule in RegExp(r'([^{}]+)\{([^{}]*)\}').allMatches(css)) {
+        if (!RegExp(r'(^|;)\s*(fill|stroke)\s*:').hasMatch(rule.group(2)!)) {
+          continue;
+        }
+        painting++;
+        for (final selector in rule.group(1)!.split(',')) {
+          expect(selector, contains('.icon'), reason: rule.group(0));
+        }
+      }
+      expect(painting, greaterThan(0), reason: 'the icons are painted by CSS');
     });
 
     test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndMoneta', () {
