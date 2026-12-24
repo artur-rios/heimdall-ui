@@ -134,16 +134,19 @@ class _PasswordRecoveryScreenState
                               },
                             ),
                             const SizedBox(height: 24),
-                            FilledButton(
-                              onPressed: sending ? null : _submit,
-                              child: sending
-                                  ? const SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text('Send reset link'),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: sending ? null : _submit,
+                                child: sending
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text('Send reset link'),
+                              ),
                             ),
                             const SizedBox(height: 8),
                             TextButton(
@@ -195,9 +198,12 @@ class _Confirmation extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: onBackToSignIn,
-          child: const Text('Back to sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: onBackToSignIn,
+            child: const Text('Back to sign in'),
+          ),
         ),
       ],
     );

@@ -178,9 +178,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     // Onward to the home screen when a session exists, and to sign-in
     // otherwise — someone following a link from their mail client usually
     // holds neither.
-    FilledButton(
-      onPressed: () => context.go(authenticated ? '/' : '/login'),
-      child: Text(authenticated ? 'Continue' : 'Sign in'),
+    SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: () => context.go(authenticated ? '/' : '/login'),
+        child: Text(authenticated ? 'Continue' : 'Sign in'),
+      ),
     ),
   ];
 }
@@ -211,9 +214,12 @@ class _ResendSection extends ConsumerWidget {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => context.go('/login'),
-            child: const Text('Sign in'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => context.go('/login'),
+              child: const Text('Sign in'),
+            ),
           ),
         ],
       );
@@ -238,19 +244,22 @@ class _ResendSection extends ConsumerWidget {
               ErrorBanner(failure: failure),
             const SizedBox(height: 16),
           ],
-          FilledButton(
-            // AF-05f: held back while the API's wait runs.
-            onPressed: resend is Resending || verification.resendPaused
-                ? null
-                : () => ref
-                      .read(emailVerificationControllerProvider.notifier)
-                      .resend(),
-            child: resend is Resending
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Send a new email'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              // AF-05f: held back while the API's wait runs.
+              onPressed: resend is Resending || verification.resendPaused
+                  ? null
+                  : () => ref
+                        .read(emailVerificationControllerProvider.notifier)
+                        .resend(),
+              child: resend is Resending
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Send a new email'),
+            ),
           ),
         ],
       ),

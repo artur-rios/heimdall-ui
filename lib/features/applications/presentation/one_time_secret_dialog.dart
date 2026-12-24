@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +38,7 @@ Future<void> showOneTimeSecretDialog(BuildContext context, String secret) =>
                     ),
                     child: SelectableText(
                       secret,
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: BifrostTextStyles.mono,
                     ),
                   ),
                   const SizedBox(height: 8),

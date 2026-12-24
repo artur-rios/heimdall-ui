@@ -222,9 +222,12 @@ class _Unavailable extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Back to sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Back to sign in'),
+          ),
         ),
       ],
     );

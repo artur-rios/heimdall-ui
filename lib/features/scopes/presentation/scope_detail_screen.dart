@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -508,12 +509,7 @@ class _ScopeId extends StatelessWidget {
                 children: <Widget>[
                   Text('Scope ID', style: theme.textTheme.labelLarge),
                   const SizedBox(height: 4),
-                  SelectableText(
-                    scopeId,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
-                    ),
-                  ),
+                  SelectableText(scopeId, style: BifrostTextStyles.mono),
                   const SizedBox(height: 4),
                   Text(
                     'Applications using this scope pass it to Heimdall to '

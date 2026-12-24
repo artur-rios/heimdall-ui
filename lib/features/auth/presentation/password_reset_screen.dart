@@ -173,14 +173,17 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
                 value == _password.text ? null : 'The passwords do not match.',
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: submitting ? null : _submit,
-            child: submitting
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Set password'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: submitting ? null : _submit,
+              child: submitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Set password'),
+            ),
           ),
           // AF-04b: a token the API will not accept cannot be corrected here,
           // so the way forward is a new link rather than another attempt.
@@ -227,9 +230,12 @@ class _IncompleteLink extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/password-recovery'),
-          child: const Text('Request a new link'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/password-recovery'),
+            child: const Text('Request a new link'),
+          ),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -266,9 +272,12 @@ class _Confirmation extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Sign in'),
+          ),
         ),
       ],
     );

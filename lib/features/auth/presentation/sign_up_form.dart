@@ -355,14 +355,17 @@ class SignUpFormState extends State<SignUpForm> {
                   : null,
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: off ? null : _submit,
-              child: busy
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Create account'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: off ? null : _submit,
+                child: busy
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Create account'),
+              ),
             ),
             if (widget.extra case final Widget extra) ...<Widget>[
               const SizedBox(height: 16),

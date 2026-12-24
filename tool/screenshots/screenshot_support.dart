@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bifrost_ui/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,31 +17,13 @@ const String screenshotSet = String.fromEnvironment(
 /// Loads the fonts a screenshot needs, so text is drawn with letters and
 /// icons with glyphs instead of the test engine's boxes.
 ///
-/// It loads every family of the application's `FontManifest.json` (which
-/// brings Material Icons) and Roboto from the Flutter SDK's cache, which the
-/// Material text styles fall back to. Call it once, before the first frame.
+/// Bifrost's `loadBifrostFonts` loads every family of the application's
+/// `FontManifest.json` (Geist, JetBrains Mono and Material Icons), and Roboto
+/// comes from the Flutter SDK's cache, which text styles that name no family
+/// fall back to. Call it once, before the first frame.
 Future<void> loadScreenshotFonts() async {
-  await _loadManifestFonts();
+  await loadBifrostFonts();
   await _loadRoboto();
-}
-
-Future<void> _loadManifestFonts() async {
-  final manifest = jsonDecode(
-    await rootBundle.loadString('FontManifest.json'),
-  ) as List<dynamic>;
-
-  for (final entry in manifest) {
-    final family = (entry as Map<String, dynamic>)['family'] as String;
-    final loader = FontLoader(family);
-
-    for (final font in entry['fonts'] as List<dynamic>) {
-      loader.addFont(
-        rootBundle.load((font as Map<String, dynamic>)['asset'] as String),
-      );
-    }
-
-    await loader.load();
-  }
 }
 
 Future<void> _loadRoboto() async {
@@ -69,8 +51,12 @@ Future<void> _loadRoboto() async {
 
   await loader.load();
 
-  // The screens name `monospace` (ids, codes), which the test engine has no
-  // face for: Roboto stands in, so those are letters and not boxes.
+  // Kept for any text that still names `monospace`, which the test engine
+  // has no face for: Roboto stands in, so it is letters and not boxes.
+  if (regular == null) {
+    throw StateError('The font $directory/Roboto-Regular.ttf was not read.');
+  }
+
   final monospace = FontLoader('monospace')
     ..addFont(Future<ByteData>.value(regular));
   await monospace.load();
@@ -86,11 +72,14 @@ Future<void> _loadRoboto() async {
 Future<void> capture(WidgetTester tester, String name) async {
   final view = tester.view;
   final size = view.physicalSize / view.devicePixelRatio;
-  // The first Theme in the tree is the application's own.
-  final brightness = tester
-      .widget<Theme>(find.byType(Theme).first)
-      .data
-      .brightness;
+  // The brightness the application resolved for itself: the Theme the
+  // MaterialApp hands down, read from the app's own Navigator (the outermost
+  // Theme of the tree is not necessarily the app's).
+  final navigator = find.descendant(
+    of: find.byType(MaterialApp),
+    matching: find.byType(Navigator),
+  );
+  final brightness = Theme.of(tester.element(navigator.first)).brightness;
   final theme = brightness == Brightness.dark ? 'dark' : 'light';
   final file = File(
     'build/screenshots/$screenshotSet/'

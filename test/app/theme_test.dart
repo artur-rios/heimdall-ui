@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,5 +32,26 @@ void main() {
 
     // Then
     expect(differ, isTrue);
+  });
+
+  test(
+    'GivenLightTheme_WhenBuilt_ThenItsPrimaryIsHeimdallsLightAccent',
+    () => expect(
+      buildLightTheme().colorScheme.primary,
+      BifrostAccents.heimdall.light,
+    ),
+  );
+
+  test(
+    'GivenDarkTheme_WhenBuilt_ThenItsPrimaryIsHeimdallsDarkAccent',
+    () => expect(
+      buildDarkTheme().colorScheme.primary,
+      BifrostAccents.heimdall.dark,
+    ),
+  );
+
+  test('GivenEitherTheme_WhenBuilt_ThenItCarriesBifrostsColours', () {
+    expect(buildLightTheme().extension<BifrostColors>(), isNotNull);
+    expect(buildDarkTheme().extension<BifrostColors>(), isNotNull);
   });
 }

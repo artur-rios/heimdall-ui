@@ -380,16 +380,19 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
                             ),
                           const SizedBox(height: 16),
                         ],
-                        FilledButton(
-                          onPressed: _submitting ? null : _submit,
-                          child: _submitting
-                              ? const SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Verify'),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Verify'),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         // AF-02d: available whatever the API offered, since a
