@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
@@ -13,7 +14,7 @@ class RetryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = BifrostColors.of(context);
 
     // A live region, so a screen reader announces the failure when it appears
     // rather than leaving it to be found.
@@ -21,19 +22,19 @@ class RetryBanner extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(BifrostSpace.s12),
         decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(8),
+          color: colors.tint(colors.error),
+          borderRadius: BorderRadius.circular(BifrostRadius.card),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              kUnreachableMessage,
-              style: TextStyle(color: scheme.onErrorContainer),
+            _WithIcon(
+              colors.error,
+              Text(kUnreachableMessage, style: TextStyle(color: colors.error)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: BifrostSpace.s8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(onPressed: onRetry, child: const Text('Retry')),
@@ -54,7 +55,7 @@ class ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = BifrostColors.of(context);
     final messages = failure.errors.isNotEmpty
         ? failure.errors
         : <String>[failure.displayMessage];
@@ -65,24 +66,47 @@ class ErrorBanner extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(BifrostSpace.s12),
         decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(8),
+          color: colors.tint(colors.error),
+          borderRadius: BorderRadius.circular(BifrostRadius.card),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (final message in messages)
-              Text(message, style: TextStyle(color: scheme.onErrorContainer)),
-            // Only with the API's own errors: otherwise the single message is
-            // displayMessage, which already carries the hint.
-            if (failure.errors.isNotEmpty)
-              if (failure.retryHint case final String hint)
-                Text(hint, style: TextStyle(color: scheme.onErrorContainer)),
-          ],
+        child: _WithIcon(
+          colors.error,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final message in messages)
+                Text(message, style: TextStyle(color: colors.error)),
+              // Only with the API's own errors: otherwise the single message
+              // is displayMessage, which already carries the hint.
+              if (failure.errors.isNotEmpty)
+                if (failure.retryHint case final String hint)
+                  Text(hint, style: TextStyle(color: colors.error)),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// A banner's text with the mark that says it is a failure, so the meaning
+/// never rests on the colour alone. The mark is decorative: the text is what a
+/// screen reader reads.
+class _WithIcon extends StatelessWidget {
+  const _WithIcon(this.color, this.child);
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      ExcludeSemantics(child: Icon(Icons.error_outline, color: color)),
+      const SizedBox(width: BifrostSpace.s12),
+      Expanded(child: child),
+    ],
+  );
 }

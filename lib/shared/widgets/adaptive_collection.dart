@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/breakpoints.dart';
@@ -73,39 +74,47 @@ class AdaptiveCollection<T> extends StatelessWidget {
   final bool reservesFloatingAction;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: <Widget>[
-      Expanded(
-        child: context.breakpoint == Breakpoint.compact
-            ? _cards(context)
-            : _table(context),
+  Widget build(BuildContext context) => Align(
+    // However wide the window, the list stays readable: at most
+    // [BifrostSizes.listMax], centred in the panel.
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: BifrostSizes.listMax),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: context.breakpoint == Breakpoint.compact
+                ? _cards(context)
+                : _table(context),
+          ),
+          Padding(
+            padding: EdgeInsets.only(bottom: reservesFloatingAction ? 72 : 0),
+            child: CollectionPager(
+              pageNumber: pageNumber,
+              totalPages: totalPages,
+              totalItems: totalItems,
+              onPageChanged: busy ? null : onPageChanged,
+            ),
+          ),
+        ],
       ),
-      Padding(
-        padding: EdgeInsets.only(bottom: reservesFloatingAction ? 72 : 0),
-        child: CollectionPager(
-          pageNumber: pageNumber,
-          totalPages: totalPages,
-          totalItems: totalItems,
-          onPageChanged: busy ? null : onPageChanged,
-        ),
-      ),
-    ],
+    ),
   );
 
   Widget _cards(BuildContext context) => ListView.builder(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(BifrostSpace.s12),
     itemCount: items.length,
     itemBuilder: (context, index) {
       final item = items[index];
       final onCard = columns.where((column) => column.onCard);
 
       return Card(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: BifrostSpace.s8),
         child: InkWell(
           onTap: onTap == null ? null : () => onTap!(item),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(BifrostSpace.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -114,14 +123,14 @@ class AdaptiveCollection<T> extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 if (subtitle case final String Function(T) read) ...<Widget>[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: BifrostSpace.s4),
                   Text(
                     read(item),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
                 for (final column in onCard) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: BifrostSpace.s8),
                   // A Wrap rather than a Row: at a large text size the label
                   // and the value no longer fit side by side, and the value
                   // drops under the label rather than running off the card.
@@ -145,7 +154,7 @@ class AdaptiveCollection<T> extends StatelessWidget {
   );
 
   Widget _table(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(BifrostSpace.s12),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(

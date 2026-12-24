@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -372,15 +373,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            // Compact, so a chip and a reason fit a table row.
-            Chip(
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: EdgeInsets.zero,
-              label: Text(entry.succeeded ? 'Succeeded' : 'Refused'),
-              backgroundColor: entry.succeeded
-                  ? null
-                  : theme.colorScheme.errorContainer,
+            BifrostStatusPill(
+              label: entry.succeeded ? 'Succeeded' : 'Refused',
+              tone: entry.succeeded ? BifrostTone.success : BifrostTone.error,
             ),
             // The reason can run to 500 characters; it wraps rather than
             // widening the table.

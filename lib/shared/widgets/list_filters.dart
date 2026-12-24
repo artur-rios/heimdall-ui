@@ -1,4 +1,7 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'list_scaffold.dart' show listPagePadding;
 
 /// One search box of [ListFilters]: the field's label and icon, and the
 /// controller the screen keeps so the box can show the filter a listing still
@@ -43,11 +46,13 @@ class ListFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final single = fields.length == 1;
 
+    final side = listPagePadding(context);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: EdgeInsets.fromLTRB(side, BifrostSpace.s12, side, 0),
       child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
+        spacing: BifrostSpace.s16,
+        runSpacing: BifrostSpace.s8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           for (final field in fields)

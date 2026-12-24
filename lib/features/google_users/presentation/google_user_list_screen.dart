@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../../shared/widgets/record_state_pill.dart';
 import '../../scopes/presentation/scope_changes.dart';
 import '../../scopes/presentation/scope_detail_controller.dart';
 import '../domain/google_user.dart';
@@ -143,7 +144,7 @@ class _GoogleUserListScreenState extends ConsumerState<GoogleUserListScreen> {
                       CollectionColumn<GoogleUser>(
                         label: 'State',
                         cell: (user) =>
-                            Text(user.isDeleted ? 'Deleted' : 'Active'),
+                            RecordStatePill(isDeleted: user.isDeleted),
                       ),
                     ],
                   ),

@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The page controls, which say where the user is as well as moving them.
@@ -25,14 +26,17 @@ class CollectionPager extends StatelessWidget {
     final change = onPageChanged;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: BifrostSpace.s12,
+        vertical: BifrostSpace.s8,
+      ),
       // A Wrap rather than a Row: on a narrow window the counts and the
       // controls do not fit on one line, and an overflowing pager hides the
       // control that moves the user off the page.
       child: Wrap(
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
+        spacing: BifrostSpace.s16,
         children: <Widget>[
           Text('$totalItems in total'),
           Text('Page $pageNumber of $totalPages'),

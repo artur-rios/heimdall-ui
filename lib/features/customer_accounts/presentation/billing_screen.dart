@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -98,7 +99,15 @@ class _Account extends StatelessWidget {
                         inForce ? planName : 'Your plan',
                         style: theme.textTheme.titleLarge,
                       ),
-                      Chip(label: Text(account.status.label)),
+                      BifrostStatusPill(
+                        label: account.status.label,
+                        tone: switch (account.status) {
+                          CustomerAccountStatus.active => BifrostTone.success,
+                          CustomerAccountStatus.pastDue => BifrostTone.warning,
+                          CustomerAccountStatus.suspended => BifrostTone.error,
+                          CustomerAccountStatus.noPlan => BifrostTone.neutral,
+                        },
+                      ),
                     ],
                   ),
                   if (account.complimentary && inForce) ...<Widget>[

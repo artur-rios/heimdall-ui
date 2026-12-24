@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/shared/widgets/confirm_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/pump_app.dart';
+
 void main() {
   Future<void> openDialog(WidgetTester tester, String expected) async {
     await tester.pumpWidget(
@@ -192,5 +194,121 @@ void main() {
         )
         .style!;
     expect(style.backgroundColor!.resolve(<WidgetState>{}), scheme.error);
+  });
+
+  group('window class', () {
+    bool? answer;
+
+    setUp(() => answer = null);
+
+    Future<void> open(WidgetTester tester, Size size) async {
+      useWindow(tester, size);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => answer = await showConfirm(
+                context: context,
+                title: 'Revoke',
+                message: 'It stops working.',
+                confirmLabel: 'Revoke it',
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'GivenCompactWidth_WhenAConfirmationIsAsked_ThenItIsABottomSheetWithTheSameButtons',
+      (tester) async {
+        // When
+        await open(tester, const Size(360, 800));
+
+        // Then
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(find.text('Revoke'), findsOneWidget);
+        expect(find.text('It stops working.'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Cancel'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Revoke it'));
+        await tester.pumpAndSettle();
+        expect(answer, isTrue);
+      },
+    );
+
+    testWidgets('GivenACompactSheet_WhenCancelled_ThenItReturnsFalse', (
+      tester,
+    ) async {
+      await open(tester, const Size(360, 800));
+
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(answer, isFalse);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets(
+      'GivenACompactSheet_WhenTheBarrierIsTapped_ThenItReturnsFalse',
+      (tester) async {
+        await open(tester, const Size(360, 800));
+
+        await tester.tapAt(const Offset(180, 20));
+        await tester.pumpAndSettle();
+
+        expect(answer, isFalse);
+        expect(find.byType(BottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'GivenMediumWidth_WhenAConfirmationIsAsked_ThenItIsStillADialog',
+      (tester) async {
+        await open(tester, const Size(800, 600));
+
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'GivenCompactWidth_WhenATypedConfirmationIsAsked_ThenItIsASheetThatEnablesOnAMatch',
+      (tester) async {
+        useWindow(tester, const Size(360, 800));
+        bool? typedAnswer;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => typedAnswer = await showTypeToConfirm(
+                  context: context,
+                  title: 'Delete',
+                  message: 'Gone.',
+                  confirmationValue: 'Ada',
+                  fieldLabel: 'Name',
+                  confirmLabel: 'Delete forever',
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(confirmEnabled(tester), isFalse);
+        await tester.enterText(find.byType(TextField), 'Ada');
+        await tester.pump();
+        expect(confirmEnabled(tester), isTrue);
+        await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+        await tester.pumpAndSettle();
+        expect(typedAnswer, isTrue);
+      },
+    );
   });
 }

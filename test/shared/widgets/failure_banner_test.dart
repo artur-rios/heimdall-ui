@@ -172,4 +172,45 @@ void main() {
       expect(find.text('Try again in 12 seconds.'), findsOneWidget);
     },
   );
+
+  for (final dark in <bool>[false, true]) {
+    testWidgets(
+      'GivenAFailureBanner_WhenRenderedIn${dark ? 'Dark' : 'Light'}_ThenItHasAnIconAndPassesContrast',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        const failure = Failure(
+          kind: FailureKind.validation,
+          errors: <String>['First problem.'],
+        );
+
+        await pump(
+          tester,
+          Column(
+            children: <Widget>[
+              const ErrorBanner(failure: failure),
+              RetryBanner(onRetry: () {}),
+            ],
+          ),
+          theme: dark ? buildDarkTheme() : buildLightTheme(),
+        );
+
+        expect(
+          find.descendant(
+            of: find.byType(ErrorBanner),
+            matching: find.byType(Icon),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(RetryBanner),
+            matching: find.byType(Icon),
+          ),
+          findsOneWidget,
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      },
+    );
+  }
 }

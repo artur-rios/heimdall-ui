@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,11 +148,11 @@ class _ErasureRequestListScreenState
       CollectionColumn<OutstandingErasure>(
         label: 'Status',
         cell: (erasure) => erasure.overdue
-            ? Chip(
-                label: const Text('Overdue'),
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              )
-            : const Text('Within deadline'),
+            ? const BifrostStatusPill(label: 'Overdue', tone: BifrostTone.error)
+            : const BifrostStatusPill(
+                label: 'Within deadline',
+                tone: BifrostTone.success,
+              ),
       ),
       CollectionColumn<OutstandingErasure>(
         label: 'Blocked',

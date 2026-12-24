@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/shared/widgets/adaptive_collection.dart';
+import 'package:heimdall_ui/shared/widgets/collection_pager.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_app.dart';
@@ -354,4 +355,22 @@ void main() {
     // Then
     expect(find.text('Acme'), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenAnExpandedWindow_WhenACollectionIsShown_ThenItIsAtMost1200Wide',
+    (tester) async {
+      // Given / When
+      await pump(tester, size: const Size(1600, 900));
+
+      // Then
+      final width = tester.getSize(find.byType(DataTable)).width;
+      expect(width, lessThanOrEqualTo(1200));
+      final pager = tester.getSize(find.byType(CollectionPager)).width;
+      expect(pager, lessThanOrEqualTo(1200));
+      expect(
+        tester.getCenter(find.byType(CollectionPager)).dx,
+        closeTo(800, 0.5),
+      );
+    },
+  );
 }

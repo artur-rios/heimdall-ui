@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -292,7 +293,16 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
   }) => <CollectionColumn<RegistrationInvitation>>[
     CollectionColumn<RegistrationInvitation>(
       label: 'Status',
-      cell: (invitation) => Text(invitation.status.label),
+      cell: (invitation) => BifrostStatusPill(
+        label: invitation.status.label,
+        tone: switch (invitation.status) {
+          InvitationStatus.pending => BifrostTone.info,
+          InvitationStatus.used => BifrostTone.success,
+          InvitationStatus.revoked => BifrostTone.neutral,
+          InvitationStatus.expired => BifrostTone.warning,
+          InvitationStatus.exhausted => BifrostTone.warning,
+        },
+      ),
     ),
     // Beside the address it acts on rather than at the far end: the dates
     // are wide, and a last column starts off-screen on a medium window.

@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../../shared/widgets/record_state_pill.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../domain/scope.dart';
@@ -113,7 +114,7 @@ class _ScopeListScreenState extends ConsumerState<ScopeListScreen> {
                   CollectionColumn<Scope>(
                     label: 'State',
                     cell: (scope) =>
-                        Text(scope.isDeleted ? 'Deleted' : 'Active'),
+                        RecordStatePill(isDeleted: scope.isDeleted),
                   ),
                 ],
               ),
