@@ -151,7 +151,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen> {
                   pagePadding(context),
                   0,
                   pagePadding(context),
-                  12,
+                  BifrostSpace.s12,
                 ),
                 child: PageColumn.list(
                   child: Column(
