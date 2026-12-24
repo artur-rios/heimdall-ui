@@ -5,8 +5,9 @@
 //
 // The files are written to `build/screenshots/<SHOTS>/` (see `capture`).
 // `SHOTS=extra` draws instead the screens the ten-screen set leaves out (the
-// other records, the scope's settings and owners, security, billing and the
-// auth screens), at 360 and 1440, light, and dark for two of them. It
+// other records, the scope's settings and owners, security, billing, the
+// other listings, About in the shell, the fills on a card and the auth
+// screens), at 360 and 1440, light, and dark for some of them. It
 // lives outside `test/` on purpose: neither `tool/test_bundles.dart` nor the
 // normal run picks it up, and it asserts nothing about the look.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,8 @@ import 'package:heimdall_ui/core/scope/scope_source.dart';
 import 'package:heimdall_ui/core/secrets/screen_security.dart';
 import 'package:heimdall_ui/core/secrets/secret_clipboard.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
+import 'package:heimdall_ui/features/about/domain/about_repository.dart';
+import 'package:heimdall_ui/features/about/presentation/about_screen.dart';
 import 'package:heimdall_ui/features/applications/domain/application.dart';
 import 'package:heimdall_ui/features/applications/domain/application_credential.dart';
 import 'package:heimdall_ui/features/applications/domain/application_credential_repository.dart';
@@ -42,6 +45,10 @@ import 'package:heimdall_ui/features/customer_accounts/domain/customer_account.d
 import 'package:heimdall_ui/features/customer_accounts/domain/customer_account_repository.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_controller.dart';
 import 'package:heimdall_ui/features/customer_accounts/presentation/billing_screen.dart';
+import 'package:heimdall_ui/features/customer_accounts/presentation/customer_accounts_screen.dart';
+import 'package:heimdall_ui/features/erasure_requests/domain/erasure_request_repository.dart';
+import 'package:heimdall_ui/features/erasure_requests/domain/outstanding_erasure.dart';
+import 'package:heimdall_ui/features/erasure_requests/presentation/erasure_request_list_screen.dart';
 import 'package:heimdall_ui/features/google_users/domain/google_user.dart';
 import 'package:heimdall_ui/features/google_users/domain/google_user_repository.dart';
 import 'package:heimdall_ui/features/google_users/presentation/google_user_detail_screen.dart';
@@ -51,18 +58,29 @@ import 'package:heimdall_ui/features/permissions/presentation/permission_detail_
 import 'package:heimdall_ui/features/persons/domain/person.dart';
 import 'package:heimdall_ui/features/persons/domain/person_repository.dart';
 import 'package:heimdall_ui/features/persons/presentation/person_detail_screen.dart';
+import 'package:heimdall_ui/features/persons/presentation/system_admin_list_screen.dart';
 import 'package:heimdall_ui/features/plans/domain/plan.dart';
 import 'package:heimdall_ui/features/plans/domain/plan_repository.dart';
 import 'package:heimdall_ui/features/profile/presentation/profile_controller.dart';
 import 'package:heimdall_ui/features/profile/presentation/security_screen.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation.dart';
+import 'package:heimdall_ui/features/registration/domain/registration_invitation_repository.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
+import 'package:heimdall_ui/features/registration/domain/system_settings_repository.dart';
+import 'package:heimdall_ui/features/registration/presentation/invitations_screen.dart';
 import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation.dart';
 import 'package:heimdall_ui/features/scope_invitations/domain/scope_invitation_repository.dart';
+import 'package:heimdall_ui/features/scopes/domain/pending_registration.dart';
+import 'package:heimdall_ui/features/scopes/domain/pending_registration_repository.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope.dart';
 import 'package:heimdall_ui/features/scopes/domain/scope_repository.dart';
+import 'package:heimdall_ui/features/scopes/presentation/pending_registration_list_screen.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_list_controller.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_owners_screen.dart';
 import 'package:heimdall_ui/features/scopes/presentation/scope_sign_in_settings_screen.dart';
+import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_entry.dart';
+import 'package:heimdall_ui/features/waiting_list/domain/waiting_list_repository.dart';
+import 'package:heimdall_ui/features/waiting_list/presentation/waiting_list_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -469,6 +487,23 @@ class _MockScopeInvitationRepository extends Mock
 
 class _MockPlanRepository extends Mock implements PlanRepository {}
 
+class _MockErasureRequestRepository extends Mock
+    implements ErasureRequestRepository {}
+
+class _MockWaitingListRepository extends Mock
+    implements WaitingListRepository {}
+
+class _MockRegistrationInvitationRepository extends Mock
+    implements RegistrationInvitationRepository {}
+
+class _MockSystemSettingsRepository extends Mock
+    implements SystemSettingsRepository {}
+
+class _MockPendingRegistrationRepository extends Mock
+    implements PendingRegistrationRepository {}
+
+class _MockAboutRepository extends Mock implements AboutRepository {}
+
 class _NoFileSaver implements FileSaver {
   @override
   Future<String?> saveText({
@@ -795,6 +830,356 @@ final List<_Screen> _extraScreens = <_Screen>[
     },
   ),
   _Screen(
+    'home-invitation',
+    dark: true,
+    // A tonal answer, a badge and an icon tile on their cards.
+    prepare: (fakes) => FakeDashboardRepositories(
+      scopes: _scopes.where((s) => !s.isDeleted).toList(),
+      activeTotal: 9,
+      deletedScopes: 1,
+      persons: 12,
+      applications: 7,
+      permissions: 21,
+      googleUsers: 5,
+      systemAdmins: 3,
+      me: _ada,
+      invitations: <ScopeInvitation>[
+        ScopeInvitation(
+          id: 'invitation-1',
+          scopeId: _id(3),
+          scopeName: 'Initech',
+          invitedByName: 'Grace Hopper',
+          expiresAt: DateTime.utc(2026, 12, 31, 12),
+        ),
+      ],
+    ).overrides,
+  ),
+  _Screen(
+    'home-account',
+    role: 3,
+    // A person with nothing to administer: the account's tiles, whose icon
+    // boxes are fills on their cards.
+    prepare: (fakes) => FakeDashboardRepositories(
+      me: const Person(
+        id: '00000000-0000-4000-8000-000000000101',
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        role: Role.user,
+      ),
+    ).overrides,
+  ),
+  _Screen(
+    'security-codes',
+    location: '/profile/security',
+    dark: true,
+    role: 3,
+    route: (_) => const SecurityScreen(),
+    prepare: (fakes) {
+      when(() => fakes.auth.twoFactorStatus()).thenAnswer(
+        (_) async => const Success<TwoFactorStatus>(
+          TwoFactorStatus(
+            isActive: true,
+            appEnabled: true,
+            remainingRecoveryCodes: 8,
+          ),
+        ),
+      );
+      when(
+        () => fakes.auth.regenerateRecoveryCodes(
+          code: any(named: 'code'),
+          recoveryCode: any(named: 'recoveryCode'),
+        ),
+      ).thenAnswer(
+        (_) async => const Success<List<String>>(<String>[
+          'K7QW-2MFD',
+          'P9XA-4TRL',
+          'B3NC-8VHE',
+          'M5JY-6GSK',
+          'R2DZ-9WQP',
+          'H8LT-3CXN',
+          'F4VB-7KMA',
+          'Z6PE-1RJU',
+        ]),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        secretClipboardProvider.overrideWithValue(RecordingSecretClipboard()),
+        fileSaverProvider.overrideWithValue(_NoFileSaver()),
+        screenSecurityProvider.overrideWithValue(RecordingScreenSecurity()),
+      ];
+    },
+    act: (tester) async {
+      await _tapAfterScrolling(tester, find.text('Generate new codes'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Code from your second factor'),
+        '123456',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Generate'));
+      await tester.pumpAndSettle();
+    },
+  ),
+  _Screen(
+    'about',
+    location: '/about',
+    route: (_) => const AboutScreen(),
+    prepare: (fakes) {
+      final about = _MockAboutRepository();
+      when(about.apiVersion)
+          .thenAnswer((_) async => const Success<String>('9.0.0'));
+
+      return <Override>[
+        ...fakes.overrides,
+        aboutRepositoryProvider.overrideWithValue(about),
+      ];
+    },
+  ),
+  _Screen(
+    'erasure-requests',
+    location: '/erasure-requests',
+    route: (_) => const ErasureRequestListScreen(),
+    prepare: (fakes) {
+      final erasures = _MockErasureRequestRepository();
+      when(
+        () => erasures.list(
+          overdueOnly: any(named: 'overdueOnly'),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<OutstandingErasure>>(
+          _page(<OutstandingErasure>[
+            OutstandingErasure(
+              subjectId: _id(201),
+              isGoogleUser: false,
+              requestedAt: DateTime.utc(2026, 11, 20),
+              dueAt: DateTime.utc(2026, 12, 20),
+              overdue: true,
+              blockedReason: 'The subject is the last owner of a scope.',
+            ),
+            OutstandingErasure(
+              subjectId: _id(202),
+              isGoogleUser: true,
+              requestedAt: DateTime.utc(2026, 12, 10),
+              dueAt: DateTime.utc(2027, 1, 9),
+              overdue: false,
+            ),
+          ]),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        erasureRequestRepositoryProvider.overrideWithValue(erasures),
+      ];
+    },
+  ),
+  _Screen(
+    'customer-accounts',
+    location: '/system-settings/customer-accounts',
+    route: (_) => const CustomerAccountsScreen(),
+    prepare: (fakes) {
+      when(
+        () => fakes.accounts.list(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          status: any(named: 'status'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<CustomerAccount>>(
+          _page(<CustomerAccount>[
+            CustomerAccount(
+              id: 'a1',
+              personId: _grace.id,
+              name: _grace.name,
+              email: _grace.email,
+              status: CustomerAccountStatus.active,
+              plan: 'growth',
+              planName: 'Growth',
+              maxScopes: 5,
+              maxUsers: 10000,
+              scopes: 2,
+              users: 1200,
+              complimentary: false,
+              createdAt: DateTime.utc(2026, 12, 1),
+            ),
+            CustomerAccount(
+              id: 'a2',
+              status: CustomerAccountStatus.noPlan,
+              scopes: 1,
+              users: 40,
+              complimentary: false,
+              createdAt: DateTime.utc(2026, 11, 1),
+            ),
+          ]),
+        ),
+      );
+
+      return fakes.overrides;
+    },
+  ),
+  _Screen(
+    'system-admins',
+    location: '/system-admins',
+    route: (_) => const SystemAdminListScreen(),
+    prepare: (fakes) {
+      when(
+        () => fakes.persons.listSystemAdmins(
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<PersonSummary>>(
+          _page(<PersonSummary>[
+            PersonSummary(id: _ada.id, name: _ada.name, email: _ada.email),
+            const PersonSummary(
+              id: 'person-7',
+              name: 'Margaret Hamilton',
+              email: 'margaret@example.com',
+            ),
+          ]),
+        ),
+      );
+
+      return fakes.overrides;
+    },
+  ),
+  _Screen(
+    'waiting-list',
+    location: '/system-settings/waiting-list',
+    route: (_) => const WaitingListScreen(),
+    prepare: (fakes) {
+      final waiting = _MockWaitingListRepository();
+      when(
+        () => waiting.list(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          confirmed: any(named: 'confirmed'),
+          invited: any(named: 'invited'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<WaitingListEntry>>(
+          _page(<WaitingListEntry>[
+            WaitingListEntry(
+              id: 'e1',
+              email: 'ada@example.com',
+              joinedAt: DateTime.utc(2026, 11, 1, 9),
+              confirmedAt: DateTime.utc(2026, 11, 1, 9, 5),
+            ),
+            WaitingListEntry(
+              id: 'e2',
+              email: 'grace@example.com',
+              joinedAt: DateTime.utc(2026, 11, 2, 9),
+              confirmedAt: DateTime.utc(2026, 11, 2, 9, 5),
+              invitedAt: DateTime.utc(2026, 12, 3, 10),
+            ),
+          ]),
+        ),
+      );
+
+      return <Override>[
+        ...fakes.overrides,
+        waitingListRepositoryProvider.overrideWithValue(waiting),
+      ];
+    },
+  ),
+  _Screen(
+    'invitations',
+    location: '/scopes/$_scopeId/invitations',
+    route: (_) => const InvitationsScreen(target: ScopeTarget(_scopeId)),
+    prepare: (fakes) {
+      final invitations = _MockRegistrationInvitationRepository();
+      final settings = _MockSystemSettingsRepository();
+      when(
+        () => invitations.list(
+          any(),
+          status: any(named: 'status'),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<RegistrationInvitation>>(
+          _page(<RegistrationInvitation>[
+            RegistrationInvitation(
+              id: 'i1',
+              email: 'ada@example.com',
+              status: InvitationStatus.pending,
+              createdAt: DateTime.utc(2026, 12, 1, 9),
+              expiresAt: DateTime.utc(2026, 12, 8, 9),
+              invitedByName: 'Grace Hopper',
+            ),
+            RegistrationInvitation(
+              id: 'i2',
+              email: 'alan@example.com',
+              status: InvitationStatus.used,
+              createdAt: DateTime.utc(2026, 11, 1, 9),
+              expiresAt: DateTime.utc(2026, 11, 8, 9),
+              usedAt: DateTime.utc(2026, 11, 2, 9),
+            ),
+          ]),
+        ),
+      );
+      when(settings.registrationMode).thenAnswer(
+        (_) async =>
+            const Success<RegistrationMode>(RegistrationMode.inviteOnly),
+      );
+      _stubDetail(fakes);
+
+      return <Override>[
+        ...fakes.overrides,
+        registrationInvitationRepositoryProvider.overrideWithValue(invitations),
+        systemSettingsRepositoryProvider.overrideWithValue(settings),
+      ];
+    },
+  ),
+  _Screen(
+    'pending-registrations',
+    location: '/scopes/$_scopeId/pending-registrations',
+    route: (_) => const PendingRegistrationListScreen(scopeId: _scopeId),
+    prepare: (fakes) {
+      final pending = _MockPendingRegistrationRepository();
+      when(
+        () => pending.list(
+          any(),
+          pageNumber: any(named: 'pageNumber'),
+          pageSize: any(named: 'pageSize'),
+        ),
+      ).thenAnswer(
+        (_) async => Success<envelope.Page<PendingRegistration>>(
+          _page(<PendingRegistration>[
+            PendingRegistration(
+              id: 'r1',
+              name: 'Ada Lovelace',
+              email: 'ada@example.com',
+              createdAt: DateTime.utc(2026, 12, 20, 9),
+              expiresAt: DateTime.utc(2026, 12, 21, 9),
+              attemptsLeft: 7,
+              expired: false,
+            ),
+            PendingRegistration(
+              id: 'r2',
+              name: 'Grace Hopper',
+              email: 'grace@example.com',
+              createdAt: DateTime.utc(2026, 12, 1, 9),
+              expiresAt: DateTime.utc(2026, 12, 2, 9),
+              attemptsLeft: 0,
+              expired: true,
+            ),
+          ]),
+        ),
+      );
+      _stubDetail(fakes);
+
+      return <Override>[
+        ...fakes.overrides,
+        pendingRegistrationRepositoryProvider.overrideWithValue(pending),
+      ];
+    },
+  ),
+  _Screen(
     'sign-up',
     location: signUpRoute,
     signedIn: false,
@@ -853,6 +1238,7 @@ final List<_Screen> _extraScreens = <_Screen>[
 void main() {
   setUpAll(() async {
     registerFallbackValue(const AuditLogFilter());
+    registerFallbackValue(const ScopeTarget(_scopeId));
     await loadScreenshotFonts();
     // The real application hides the debug ribbon.
     WidgetsApp.debugAllowBannerOverride = false;
