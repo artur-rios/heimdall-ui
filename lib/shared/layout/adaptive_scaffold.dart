@@ -1,13 +1,17 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'breakpoints.dart';
 import 'destination.dart';
 
-/// The application shell: bottom navigation when the window is narrow, a rail
-/// when it is not, and an extended rail when there is room for the labels.
+/// The application shell: Bifrost's, so a phone gets a bottom bar with a
+/// "More" item, a tablet a collapsed rail and a desktop a sidebar, the content
+/// always on a floating panel from the tablet up.
 ///
 /// Screens are handed a [body] and never think about navigation themselves,
-/// which is what keeps one layout decision in one place.
+/// which is what keeps one layout decision in one place. The window class is
+/// Heimdall's own (`breakpoints.dart`), not the one Bifrost would read from
+/// the width: a window exactly 1024 wide is still medium here.
 class AdaptiveScaffold extends StatelessWidget {
   const AdaptiveScaffold({
     required this.destinations,
@@ -34,88 +38,66 @@ class AdaptiveScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final breakpoint = context.breakpoint;
     final appBar = (title != null || actions != null || leading != null)
         ? AppBar(leading: leading, title: title, actions: actions)
         : null;
 
-    // One destination is not navigation, and both Material controls assert on
-    // fewer than two. A plain User is offered only their own profile, so this
-    // is an ordinary case rather than a defensive one.
-    if (destinations.length < 2) {
-      return Scaffold(
-        appBar: appBar,
-        body: SafeArea(child: body),
-        floatingActionButton: floatingActionButton,
-      );
-    }
-
-    if (breakpoint == Breakpoint.compact) {
-      return Scaffold(
-        appBar: appBar,
-        body: SafeArea(child: body),
-        floatingActionButton: floatingActionButton,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
-          destinations: <Widget>[
-            for (final destination in destinations)
-              NavigationDestination(
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(
-                  destination.selectedIcon ?? destination.icon,
-                ),
-                label: destination.label,
-              ),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(
+    return BifrostScaffold(
+      destinations: <BifrostDestination>[
+        for (final destination in destinations)
+          BifrostDestination(
+            icon: destination.icon,
+            selectedIcon: destination.selectedIcon,
+            label: destination.label,
+          ),
+      ],
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onDestinationSelected,
+      windowClass: switch (context.breakpoint) {
+        Breakpoint.compact => BifrostWindowClass.compact,
+        Breakpoint.medium => BifrostWindowClass.medium,
+        Breakpoint.expanded => BifrostWindowClass.expanded,
+      },
+      moreLabel: moreLabel,
       appBar: appBar,
+      brand: const _Brand(),
       floatingActionButton: floatingActionButton,
-      body: SafeArea(
-        child: Row(
-          children: <Widget>[
-            // A scrolling rail must not take the route's primary controller:
-            // on iOS and Android the body's list inherits it too, and a
-            // keyboard scroll then finds two positions and throws.
-            PrimaryScrollController.none(
-              child: NavigationRail(
-                extended: breakpoint == Breakpoint.expanded,
-                // The breakpoints read only the width: a short window, or a
-                // soft keyboard taking the bottom of a tall one, can leave less
-                // height than a System Admin's destinations need, so the rail
-                // scrolls rather than overflowing and clipping the last ones.
-                scrollable: true,
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onDestinationSelected,
-                // An extended rail shows its labels beside the icons already;
-                // asking for them twice throws.
-                labelType: breakpoint == Breakpoint.expanded
-                    ? NavigationRailLabelType.none
-                    : NavigationRailLabelType.all,
-                destinations: <NavigationRailDestination>[
-                  for (final destination in destinations)
-                    NavigationRailDestination(
-                      icon: Icon(destination.icon),
-                      selectedIcon: Icon(
-                        destination.selectedIcon ?? destination.icon,
-                      ),
-                      label: Text(destination.label),
-                      // The rail's own height is 44, under the 48 a tap
-                      // target needs; two more each side makes it so.
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                    ),
-                ],
-              ),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: body),
-          ],
+      body: body,
+    );
+  }
+}
+
+/// The mark and the name at the top of the sidebar.
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Image.asset(
+          'assets/brand/mark.png',
+          width: BifrostSpace.s32,
+          height: BifrostSpace.s32,
+          excludeFromSemantics: true,
         ),
-      ),
+        const SizedBox(width: BifrostSpace.s12),
+        // The name is part of the logo: it grows with the text up to the
+        // factor the rail's labels are clamped at, and ends in an ellipsis
+        // rather than overflowing the sidebar beyond it.
+        Flexible(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Text(
+              'Heimdall',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

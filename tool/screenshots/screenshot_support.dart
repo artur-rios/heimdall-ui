@@ -62,6 +62,16 @@ Future<void> _loadRoboto() async {
   await monospace.load();
 }
 
+/// Gives the images on screen (the sidebar's brand mark) the real time they
+/// need to load and decode, which `pumpAndSettle` does not wait for: each test
+/// starts with an empty image cache.
+Future<void> _settleImages(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
+  await tester.pump();
+}
+
 /// Writes what the pumped window shows to
 /// `build/screenshots/<set>/<name>_<theme>_<width>.png`, at one pixel per
 /// logical pixel. The theme is the one the screen is drawn with, and the width
@@ -70,6 +80,7 @@ Future<void> _loadRoboto() async {
 /// The window's own render view is the repaint boundary that is captured, so
 /// the whole screen is in the image, shell included.
 Future<void> capture(WidgetTester tester, String name) async {
+  await _settleImages(tester);
   final view = tester.view;
   final size = view.physicalSize / view.devicePixelRatio;
   // The brightness the application resolved for itself: the Theme the

@@ -1,4 +1,7 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../shared/layout/breakpoints.dart';
 
 /// The release this build is, as `pubspec.yaml`'s `version:` names it.
 ///
@@ -20,19 +23,26 @@ class AppVersionFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = BifrostColors.of(context);
+    final compact = context.breakpoint == Breakpoint.compact;
 
     return Material(
-      color: theme.colorScheme.surfaceContainerLow,
+      // From medium up the panels float over the ground, and the footer is
+      // part of it, with no line of its own; a phone's content is edge to edge
+      // on the background, and the footer is set off from it by a line.
+      color: compact ? colors.background : colors.ground,
       child: SafeArea(
         top: false,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: theme.colorScheme.outlineVariant),
-            ),
-          ),
+          decoration: compact
+              ? BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: theme.colorScheme.outlineVariant),
+                  ),
+                )
+              : null,
           child: Text(
             appVersionLabel,
             textAlign: TextAlign.center,

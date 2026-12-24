@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+/// The bottom bar's last item when the destinations do not all fit; it opens
+/// the rest. The app's texts are English literals, so this is one too.
+const String moreLabel = 'More';
+
 /// One entry in the application's navigation.
 class AppDestination {
   const AppDestination({

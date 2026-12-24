@@ -1,3 +1,5 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/theme.dart';
@@ -7,9 +9,15 @@ import 'package:heimdall_ui/shared/layout/adaptive_scaffold.dart';
 import 'package:heimdall_ui/shared/layout/destination.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../tool/screenshots/screenshot_support.dart';
 import '../../support/pump_app.dart';
 
 void main() {
+  // The test engine's own face is a full em wide per letter, which no rail
+  // label could fit in two lines; the real fonts are what the labels are
+  // checked with, for the whole file.
+  setUpAll(loadScreenshotFonts);
+
   const destinations = <AppDestination>[
     AppDestination(label: 'Scopes', icon: Icons.domain, route: '/scopes'),
     AppDestination(label: 'Persons', icon: Icons.people, route: '/persons'),
@@ -205,6 +213,219 @@ void main() {
     },
     // The variant sets the platform and puts it back after each run.
     variant: TargetPlatformVariant.mobile(),
+  );
+
+  // The shell is Bifrost's: a phone's bar holds four and a "More" sheet.
+  final admin = destinationsFor(
+    const Principal(id: 'p', email: '', role: Role.systemAdmin),
+  );
+
+  Future<void> pumpWith(
+    WidgetTester tester,
+    Size size, {
+    List<AppDestination>? items,
+    int selectedIndex = 0,
+    ValueChanged<int>? onSelected,
+    Widget? leading,
+    List<Widget>? actions,
+    Widget? title = const Text('Heimdall'),
+    EdgeInsets? padding,
+    Widget body = const Text('content'),
+  }) async {
+    useWindow(tester, size);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(padding: padding ?? MediaQuery.paddingOf(context)),
+            child: AdaptiveScaffold(
+              destinations: items ?? admin,
+              selectedIndex: selectedIndex,
+              onDestinationSelected: onSelected ?? (_) {},
+              title: title,
+              leading: leading,
+              actions: actions,
+              body: body,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'GivenCompactWidthAndSevenDestinations_WhenRendered_ThenFourAndMoreAreInTheBar',
+    (tester) async {
+      await pumpWith(tester, const Size(400, 800));
+
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(moreLabel),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('About'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'GivenCompactWidthAndSevenDestinations_WhenAHiddenOneIsChosenThroughMore_ThenItsIndexIsReported',
+    (tester) async {
+      var selected = -1;
+      await pumpWith(
+        tester,
+        const Size(400, 800),
+        onSelected: (index) => selected = index,
+      );
+
+      await tester.tap(find.text(moreLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('About'));
+      await tester.pumpAndSettle();
+
+      expect(selected, 6);
+    },
+  );
+
+  testWidgets(
+    'GivenCompactWidthAndAHiddenDestinationSelected_WhenRendered_ThenMoreIsSelected',
+    (tester) async {
+      await pumpWith(tester, const Size(400, 800), selectedIndex: 6);
+
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 4);
+    },
+  );
+
+  testWidgets(
+    'GivenCompactWidthAndFiveDestinations_WhenRendered_ThenThereIsNoMore',
+    (tester) async {
+      await pumpWith(
+        tester,
+        const Size(400, 800),
+        items: admin.take(5).toList(),
+      );
+
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(find.text(moreLabel), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'GivenAWindowExactly1024Wide_WhenRendered_ThenTheRailIsCollapsed',
+    (tester) async {
+      await pumpWith(tester, const Size(1024, 800));
+
+      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(rail.extended, isFalse);
+    },
+  );
+
+  testWidgets(
+    'GivenExpandedWidth_WhenRendered_ThenTheBrandShowsTheMarkAndTheName',
+    (tester) async {
+      await pumpWith(tester, const Size(1400, 900));
+
+      final mark = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/brand/mark.png',
+      );
+      expect(mark, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.text('Heimdall'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenCompactWidthAndALeadingControl_WhenRendered_ThenBackAndActionsAreInTheAppBar',
+    (tester) async {
+      await pumpWith(
+        tester,
+        const Size(400, 800),
+        leading: const Icon(Icons.arrow_back, key: Key('back')),
+        actions: const <Widget>[Icon(Icons.search, key: Key('action'))],
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byKey(const Key('back')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byKey(const Key('action')),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenExpandedWidthAndOneDestination_WhenRendered_ThenTheContentStillFloatsOnItsPanel',
+    (tester) async {
+      final errors = await _errorsDuring(
+        () => pumpWith(
+          tester,
+          const Size(1400, 900),
+          items: admin.take(1).toList(),
+        ),
+      );
+
+      expect(errors, isEmpty);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byType(BifrostPanel), findsOneWidget);
+      expect(find.text('content'), findsOneWidget);
+    },
+  );
+
+  for (final width in <double>[400, 800, 1400]) {
+    testWidgets(
+      'GivenAnyWidthAndADeviceInset_WhenRendered_ThenTheBodyIsClearOfItAt${width.toInt()}',
+      (tester) async {
+        await pumpWith(
+          tester,
+          Size(width, 900),
+          padding: const EdgeInsets.only(top: 40),
+        );
+
+        expect(
+          tester.getTopLeft(find.text('content')).dy,
+          greaterThanOrEqualTo(40),
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenMediumWidthAndSevenDestinations_WhenRendered_ThenEveryRailLabelIsWhole',
+    (tester) async {
+      await pumpWith(tester, const Size(800, 900));
+
+      for (final destination in admin) {
+        final label = find.descendant(
+          of: find.byType(NavigationRail),
+          matching: find.text(destination.label),
+        );
+        expect(label, findsOneWidget, reason: destination.label);
+        final text = tester.renderObject<RenderParagraph>(label);
+        expect(text.didExceedMaxLines, isFalse, reason: destination.label);
+      }
+    },
   );
 }
 
