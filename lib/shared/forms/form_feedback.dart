@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Validates the form behind [formKey] and, when it refuses, brings the first
@@ -48,7 +49,7 @@ class NothingToSaveHint extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: BifrostSpace.s8),
       child: Text(
         message,
         textAlign: TextAlign.center,

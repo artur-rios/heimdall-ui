@@ -29,7 +29,7 @@ Future<void> showOneTimeSecretDialog(BuildContext context, String secret) =>
                   const SizedBox(height: 16),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(BifrostSpace.s12),
                     decoration: BoxDecoration(
                       // A fill on the dialog: the container tone.
                       color: BifrostColors.of(context).container,

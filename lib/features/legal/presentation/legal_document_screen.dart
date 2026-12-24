@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +109,9 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
                         selectable: true,
                         styleSheet: MarkdownStyleSheet(
                           a: TextStyle(color: theme.colorScheme.primary),
-                          h2Padding: const EdgeInsets.only(top: 16),
+                          h2Padding: const EdgeInsets.only(
+                            top: BifrostSpace.s16,
+                          ),
                         ),
                         onTapLink: (text, href, title) {
                           if (href != null) {

@@ -167,7 +167,7 @@ class _AccountTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: Row(
             children: <Widget>[
               // A fill on the card: the container tone, a step past it.

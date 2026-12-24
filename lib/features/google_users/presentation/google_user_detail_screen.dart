@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -152,7 +153,7 @@ class _GoogleUserDetailScreenState
             // absence of controls to be puzzled over.
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: DefaultTextStyle.merge(
                   style: theme.textTheme.bodyMedium,
                   child: Column(
@@ -228,7 +229,7 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

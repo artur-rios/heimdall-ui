@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -169,7 +170,7 @@ class _LoadedDashboard extends StatelessWidget {
         if (stats.scopes.isEmpty)
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(BifrostSpace.s24),
               child: Text(
                 mayCreateScope
                     ? 'There are no scopes yet. Create the first one to start '

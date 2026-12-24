@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -305,7 +306,7 @@ class _ApplicationDetailScreenState
             const SizedBox(height: 24),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: DefaultTextStyle.merge(
                   style: theme.textTheme.bodyMedium,
                   child: Column(
@@ -450,7 +451,7 @@ class _ApplicationDetailScreenState
         ],
       ),
       _ => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: BifrostSpace.s12),
         child: LinearProgressIndicator(),
       ),
     };
@@ -478,7 +479,7 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -512,7 +513,7 @@ class _InvitationPermissionCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(BifrostSpace.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

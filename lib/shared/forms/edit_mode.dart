@@ -105,7 +105,12 @@ class EditableSection extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(
+          BifrostSpace.s16,
+          BifrostSpace.s8,
+          BifrostSpace.s16,
+          BifrostSpace.s16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

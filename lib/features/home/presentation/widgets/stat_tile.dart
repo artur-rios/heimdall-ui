@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tile_icon.dart';
@@ -105,7 +106,7 @@ class StatTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: LayoutBuilder(
             builder: (context, constraints) => constraints.maxWidth < 200
                 ? Column(

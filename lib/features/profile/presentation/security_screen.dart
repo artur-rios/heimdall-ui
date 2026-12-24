@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -291,7 +292,7 @@ class _Settled extends StatelessWidget {
                 ? theme.colorScheme.secondaryContainer
                 : theme.colorScheme.surfaceContainerHighest,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(BifrostSpace.s16),
               child: Row(
                 children: <Widget>[
                   Icon(
@@ -487,7 +488,7 @@ class _ConfirmState extends State<_Confirm> {
             else
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(BifrostSpace.s16),
                   child: Text(
                     'The scannable code could not be drawn. Enter the setup key '
                     'below into your authenticator application by hand instead.',
@@ -557,7 +558,7 @@ class _SelectableSecret extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(BifrostSpace.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -664,7 +665,7 @@ class _RecoveryCodes extends ConsumerWidget {
             const SizedBox(height: 16),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: SelectableText(
                   asText,
                   style: theme.textTheme.bodyLarge?.copyWith(

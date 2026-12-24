@@ -392,7 +392,7 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
             const SizedBox(height: 24),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -496,7 +496,12 @@ class _ScopeId extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(
+          BifrostSpace.s16,
+          BifrostSpace.s12,
+          BifrostSpace.s8,
+          BifrostSpace.s12,
+        ),
         child: Row(
           children: <Widget>[
             Expanded(

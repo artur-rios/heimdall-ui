@@ -24,7 +24,12 @@ class ScopeBreakdown extends StatelessWidget {
             InkWell(
               onTap: () => context.go('/scopes/${summary.scope.id}'),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  BifrostSpace.s16,
+                  BifrostSpace.s12,
+                  BifrostSpace.s8,
+                  BifrostSpace.s12,
+                ),
                 child: Row(
                   children: <Widget>[
                     Expanded(
@@ -134,7 +139,10 @@ class _Badge extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: BifrostSpace.s8,
+        vertical: BifrostSpace.s4,
+      ),
       decoration: BoxDecoration(
         // A badge on the scope's card: the container tone, a step past it.
         color: BifrostColors.of(context).container,

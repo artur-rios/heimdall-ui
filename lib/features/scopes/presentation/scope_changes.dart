@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -103,7 +104,7 @@ class SuspendedScopeNotice extends ConsumerWidget {
     }
 
     return const Padding(
-      padding: EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: BifrostSpace.s16),
       child: Notice(
         suspendedScopeNotice,
         icon: Icons.pause_circle_outline,

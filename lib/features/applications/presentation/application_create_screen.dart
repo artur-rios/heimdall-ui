@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,7 +144,7 @@ class _ApplicationCreateScreenState
         ],
       ),
       _ => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: BifrostSpace.s12),
         child: LinearProgressIndicator(),
       ),
     };
