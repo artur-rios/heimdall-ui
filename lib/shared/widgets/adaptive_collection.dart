@@ -72,30 +72,8 @@ class AdaptiveCollection<T> extends StatelessWidget {
   /// the pager — which would leave the next-page control unreachable.
   final bool reservesFloatingAction;
 
-  /// The least height the collection and its pager are laid out in. A window
-  /// shorter than this (a soft keyboard over a short desktop window, under the
-  /// shell's toolbar) scrolls the collection instead of overflowing it.
-  static const double _minHeight = 240;
-
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final content = _content(context);
-
-      if (constraints.maxHeight >= _minHeight) {
-        return content;
-      }
-
-      return SingleChildScrollView(
-        // Not the route's primary controller: the table or the cards inside
-        // may want it.
-        primary: false,
-        child: SizedBox(height: _minHeight, child: content),
-      );
-    },
-  );
-
-  Widget _content(BuildContext context) => Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       Expanded(

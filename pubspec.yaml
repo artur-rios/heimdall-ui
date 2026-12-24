@@ -38,7 +38,7 @@ dependencies:
   bifrost_ui:
     git:
       url: https://github.com/artur-rios/bifrost.git
-      ref: 77fdcd430a74314bd264d0f70f768d3a84006434
+      ref: 6b6ef22041507059ced10d699f7fc785b4c7da8b
       path: packages/bifrost_ui
 
   # The following adds the Cupertino Icons font to your application.

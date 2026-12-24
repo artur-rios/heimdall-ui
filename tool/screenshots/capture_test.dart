@@ -8,6 +8,7 @@
 // normal run picks it up, and it asserts nothing about the look.
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/app/app_version.dart';
 import 'package:heimdall_ui/app/router.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/config/app_config.dart';
@@ -40,6 +41,23 @@ import '../../test/support/dashboard_fakes.dart';
 import '../../test/support/jwt.dart';
 import '../../test/support/pump_app.dart';
 import 'screenshot_support.dart';
+
+/// What `lib/app/heimdall_app.dart`'s `builder:` does around every screen: the
+/// screen in an `Expanded` with the bottom inset removed, and the version
+/// footer under it. The session is never restoring here, so the restoring
+/// screen is left out.
+Widget _appBuilder(BuildContext context, Widget? child) => Column(
+  children: <Widget>[
+    Expanded(
+      child: MediaQuery.removePadding(
+        context: context,
+        removeBottom: true,
+        child: child ?? const SizedBox(),
+      ),
+    ),
+    const AppVersionFooter(),
+  ],
+);
 
 class _MockScopeRepository extends Mock implements ScopeRepository {}
 
@@ -437,6 +455,7 @@ void main() {
                   )
                 : null,
             overrides: overrides,
+            builder: _appBuilder,
             routerFor: (container) {
               final router = container.read(routerProvider);
               if (screen.location != '/') {

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/app_version.dart';
-import 'package:heimdall_ui/app/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -41,9 +40,8 @@ void main() {
     tester,
   ) async {
     // Given
-    final footer = MaterialApp(
-      theme: buildLightTheme(),
-      home: const Scaffold(bottomNavigationBar: AppVersionFooter()),
+    const footer = MaterialApp(
+      home: Scaffold(bottomNavigationBar: AppVersionFooter()),
     );
 
     // When

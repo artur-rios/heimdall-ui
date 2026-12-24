@@ -70,6 +70,9 @@ Future<ProviderContainer> sessionContainer({
 /// [home], in a window of [size], with the session of [sessionContainer], and
 /// returns the container that holds it.
 ///
+/// [builder] is the `MaterialApp`'s own, for a caller that lays the screen out
+/// the way the application's root does.
+///
 /// [afterRestore] runs once the session is restored and before the first
 /// frame. [textScale] scales text as a user's large-text setting does. The
 /// router and the window are torn down with the test, and the tab title that
@@ -86,6 +89,7 @@ Future<ProviderContainer> pumpApp(
   ThemeData? theme,
   double? textScale,
   bool settle = true,
+  TransitionBuilder? builder,
   Future<void> Function(ProviderContainer container)? afterRestore,
 }) async {
   assert(
@@ -118,8 +122,12 @@ Future<ProviderContainer> pumpApp(
 
   final resolvedTheme = theme ?? buildLightTheme();
   final app = built == null
-      ? MaterialApp(theme: resolvedTheme, home: home)
-      : MaterialApp.router(theme: resolvedTheme, routerConfig: built);
+      ? MaterialApp(theme: resolvedTheme, builder: builder, home: home)
+      : MaterialApp.router(
+          theme: resolvedTheme,
+          builder: builder,
+          routerConfig: built,
+        );
 
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: app),

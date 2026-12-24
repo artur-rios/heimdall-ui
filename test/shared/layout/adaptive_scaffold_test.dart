@@ -348,32 +348,33 @@ void main() {
     },
   );
 
-  testWidgets(
-    'GivenCompactWidthAndALeadingControl_WhenRendered_ThenBackAndActionsAreInTheAppBar',
-    (tester) async {
-      await pumpWith(
-        tester,
-        const Size(400, 800),
-        leading: const Icon(Icons.arrow_back, key: Key('back')),
-        actions: const <Widget>[Icon(Icons.search, key: Key('action'))],
-      );
+  for (final size in <Size>[const Size(400, 800), const Size(800, 800)]) {
+    testWidgets(
+      'GivenALeadingControl_WhenRenderedAt${size.width.toInt()}_ThenBackAndActionsAreInTheAppBarInsideTheWindow',
+      (tester) async {
+        await pumpWith(
+          tester,
+          size,
+          leading: const Icon(Icons.arrow_back, key: Key('back')),
+          actions: const <Widget>[Icon(Icons.search, key: Key('action'))],
+        );
 
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byKey(const Key('back')),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byKey(const Key('action')),
-        ),
-        findsOneWidget,
-      );
-    },
-  );
+        final window = Offset.zero & size;
+        for (final key in const <Key>[Key('back'), Key('action')]) {
+          final control = find.byKey(key);
+          expect(
+            find.descendant(of: find.byType(AppBar), matching: control),
+            findsOneWidget,
+          );
+          final rect = tester.getRect(control);
+          expect(rect.left, greaterThanOrEqualTo(window.left), reason: '$key');
+          expect(rect.top, greaterThanOrEqualTo(window.top), reason: '$key');
+          expect(rect.right, lessThanOrEqualTo(window.right), reason: '$key');
+          expect(rect.bottom, lessThanOrEqualTo(window.bottom), reason: '$key');
+        }
+      },
+    );
+  }
 
   testWidgets(
     'GivenExpandedWidthAndOneDestination_WhenRendered_ThenTheContentStillFloatsOnItsPanel',
@@ -393,20 +394,106 @@ void main() {
     },
   );
 
+  // No title, leading or actions: there is no app bar, so only the shell's own
+  // SafeArea keeps the body off the device's insets.
   for (final width in <double>[400, 800, 1400]) {
     testWidgets(
       'GivenAnyWidthAndADeviceInset_WhenRendered_ThenTheBodyIsClearOfItAt${width.toInt()}',
       (tester) async {
+        const height = 900.0;
         await pumpWith(
           tester,
-          Size(width, 900),
-          padding: const EdgeInsets.only(top: 40),
+          Size(width, height),
+          title: null,
+          padding: const EdgeInsets.only(top: 40, bottom: 30),
+          body: const SizedBox.expand(key: Key('body')),
         );
 
-        expect(
-          tester.getTopLeft(find.text('content')).dy,
-          greaterThanOrEqualTo(40),
+        final body = tester.getRect(find.byKey(const Key('body')));
+        expect(body.top, greaterThanOrEqualTo(40));
+        if (width < 600) {
+          // The bar takes the bottom inset; the body stops at the bar and is
+          // not given the inset a second time.
+          final bar = tester.getRect(find.byType(NavigationBar));
+          expect(body.bottom, bar.top);
+          final item = tester.getRect(find.byType(NavigationDestination).first);
+          expect(item.bottom, lessThanOrEqualTo(height - 30));
+        } else {
+          expect(body.bottom, lessThanOrEqualTo(height - 30));
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenCompactWidthAndAVisibleDestinationSelected_WhenRendered_ThenThatOneIsSelectedAndMoreIsNot',
+    (tester) async {
+      await pumpWith(tester, const Size(400, 800), selectedIndex: 2);
+
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 2);
+    },
+  );
+
+  for (final hidden in <int>[4, 5, 6]) {
+    testWidgets(
+      'GivenCompactWidthAndSevenDestinations_WhenHiddenDestination${hidden}IsChosenThroughMore_ThenItsOriginalIndexIsReported',
+      (tester) async {
+        var selected = -1;
+        await pumpWith(
+          tester,
+          const Size(400, 800),
+          onSelected: (index) => selected = index,
         );
+
+        await tester.tap(find.text(moreLabel));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ListTile),
+            matching: find.text(admin[hidden].label),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(selected, hidden);
+      },
+    );
+  }
+
+  for (final (name, size, bar, rail) in <(String, Size, bool, bool)>[
+    ('Compact', const Size(400, 800), true, false),
+    ('Medium', const Size(800, 800), false, true),
+  ]) {
+    testWidgets(
+      'Given${name}WidthAndOneDestination_WhenRendered_ThenThereIsNoNavigationAndNothingAsserts',
+      (tester) async {
+        final errors = await _errorsDuring(
+          () => pumpWith(tester, size, items: admin.take(1).toList()),
+        );
+
+        expect(errors, isEmpty);
+        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.byType(NavigationRail), findsNothing);
+        expect(find.text(moreLabel), findsNothing);
+        expect(find.text('content'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Given${name}WidthAndTwoDestinations_WhenRendered_ThenTheRightNavigationShowsWithoutMore',
+      (tester) async {
+        final errors = await _errorsDuring(
+          () => pumpWith(tester, size, items: admin.take(2).toList()),
+        );
+
+        expect(errors, isEmpty);
+        expect(find.byType(NavigationBar), bar ? findsOneWidget : findsNothing);
+        expect(
+          find.byType(NavigationRail),
+          rail ? findsOneWidget : findsNothing,
+        );
+        expect(find.text(moreLabel), findsNothing);
       },
     );
   }
