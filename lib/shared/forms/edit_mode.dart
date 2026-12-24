@@ -9,8 +9,8 @@ import 'form_feedback.dart';
 ///
 /// A record is shown read-only until the person asks to change it, so a stray
 /// keystroke can never turn into an edit. In view mode the field drops its
-/// outline at rest (it keeps the focus ring) and its character counter and reads as a labelled value; in edit
-/// mode it is an ordinary input again.
+/// character counter, and its outline at rest (focus still shows); it reads
+/// as a labelled value. In edit mode it is an ordinary input again.
 InputDecoration recordFieldDecoration(
   BuildContext context, {
   required String label,
