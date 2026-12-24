@@ -407,6 +407,12 @@ void main() {
         testWidgets('${screen.name}_${themeName}_${size.width.round()}', (
           tester,
         ) async {
+          // flutter_test paints every elevation shadow as a solid black
+          // outline; the application draws a soft one. Put back before the
+          // framework checks its debug variables.
+          debugDisableShadows = false;
+          addTearDown(() => debugDisableShadows = true);
+
           final fakes = _Fakes();
           final overrides = <Override>[
             appConfigProvider.overrideWithValue(
