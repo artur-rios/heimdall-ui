@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/icon_fingerprints.dart';
+
 /// The icons and window titles of the Android, Linux and Windows runners.
 /// Those builds need a container (or a release run), so these tests read the
 /// files and keep them true on every pull request.
@@ -107,4 +109,48 @@ void main() {
       }
     },
   );
+
+  test('GivenTheAndroidIcons_WhenRead_ThenEachLayerHasItsDensitysSize', () {
+    // Given — legacy icons are 48 dp, adaptive layers 108 dp
+    const scale = {
+      'mdpi': 1.0,
+      'hdpi': 1.5,
+      'xhdpi': 2.0,
+      'xxhdpi': 3.0,
+      'xxxhdpi': 4.0,
+    };
+
+    for (final entry in scale.entries) {
+      for (final layer in [
+        ('ic_launcher', 48),
+        ('ic_launcher_foreground', 108),
+        ('ic_launcher_monochrome', 108),
+      ]) {
+        // Then
+        final side = (layer.$2 * entry.value).round();
+        final bytes = File('$res/mipmap-${entry.key}/${layer.$1}.png')
+            .readAsBytesSync();
+        expect(pngSize(bytes), (
+          side,
+          side,
+        ), reason: '${entry.key} ${layer.$1}');
+      }
+    }
+  });
+
+  test('GivenTheIconFiles_WhenRead_ThenEachIsTheLogoNotAPlaceholder', () {
+    // Given — the Android, Windows and Linux files of the pinned set
+    final others = iconFingerprints.entries.where(
+      (e) => !e.key.startsWith('web/'),
+    );
+
+    for (final entry in others) {
+      // Then
+      final file = File(entry.key);
+      expect(file.existsSync(), isTrue, reason: entry.key);
+      final bytes = file.readAsBytesSync();
+      expect(bytes.length, entry.value.length, reason: entry.key);
+      expect(fingerprint(bytes), entry.value.fnv, reason: entry.key);
+    }
+  });
 }

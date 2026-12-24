@@ -1172,6 +1172,8 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     test('GivenTheMark_WhenBuilt_ThenItIsTheFavicons', () {
       // Given — the tile and the two arcs of web/favicon.svg
       final favicon = File('web/favicon.svg').readAsStringSync();
+      // The compared attributes: the tile's corner radius (rx) and the path
+      // data (d) of each of the two arcs.
       final shapes = RegExp(' (d|cx|cy|r|rx)="([^"]+)"')
           .allMatches(favicon)
           .map((match) => match.group(0)!)
