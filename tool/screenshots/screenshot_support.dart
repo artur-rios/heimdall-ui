@@ -50,6 +50,7 @@ Future<void> _loadRoboto() async {
       '${Platform.environment['HOME']}/sdk/flutter';
   final directory = '$root/bin/cache/artifacts/material_fonts';
   final loader = FontLoader('Roboto');
+  ByteData? regular;
 
   for (final weight in <String>['Regular', 'Medium', 'Bold']) {
     final file = File('$directory/Roboto-$weight.ttf');
@@ -58,8 +59,12 @@ Future<void> _loadRoboto() async {
       throw StateError('The font ${file.path} is missing.');
     }
 
-    final bytes = file.readAsBytesSync();
-    loader.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
+    final data = ByteData.sublistView(file.readAsBytesSync());
+    if (weight == 'Regular') {
+      regular = data;
+    }
+
+    loader.addFont(Future<ByteData>.value(data));
   }
 
   await loader.load();
@@ -67,13 +72,7 @@ Future<void> _loadRoboto() async {
   // The screens name `monospace` (ids, codes), which the test engine has no
   // face for: Roboto stands in, so those are letters and not boxes.
   final monospace = FontLoader('monospace')
-    ..addFont(
-      Future<ByteData>.value(
-        ByteData.sublistView(
-          File('$directory/Roboto-Regular.ttf').readAsBytesSync(),
-        ),
-      ),
-    );
+    ..addFont(Future<ByteData>.value(regular));
   await monospace.load();
 }
 
@@ -87,7 +86,10 @@ Future<void> _loadRoboto() async {
 Future<void> capture(WidgetTester tester, String name) async {
   final view = tester.view;
   final size = view.physicalSize / view.devicePixelRatio;
-  final brightness = Theme.of(tester.element(find.byType(Scaffold).first))
+  // The first Theme in the tree is the application's own.
+  final brightness = tester
+      .widget<Theme>(find.byType(Theme).first)
+      .data
       .brightness;
   final theme = brightness == Brightness.dark ? 'dark' : 'light';
   final file = File(
@@ -103,6 +105,10 @@ Future<void> capture(WidgetTester tester, String name) async {
     image.dispose();
 
     file.parent.createSync(recursive: true);
-    file.writeAsBytesSync(bytes!.buffer.asUint8List());
+    if (bytes == null) {
+      throw StateError('Encoding ${file.path} as a PNG gave no bytes.');
+    }
+
+    file.writeAsBytesSync(bytes.buffer.asUint8List());
   });
 }

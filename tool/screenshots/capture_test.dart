@@ -277,14 +277,11 @@ final List<_Screen> _screens = <_Screen>[
     act: (tester) async {
       // An owner is chosen, the name is left empty: the name is the one field
       // in error.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Add owner'));
+      await tester.tap(find.text('Add owner'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Grace Hopper'));
+      await tester.tap(find.text('Grace Hopper'));
       await tester.pumpAndSettle();
-      await _tapAfterScrolling(
-        tester,
-        find.widgetWithText(FilledButton, 'Create scope'),
-      );
+      await _tapAfterScrolling(tester, find.text('Create scope'));
     },
   ),
   _Screen(
@@ -297,10 +294,7 @@ final List<_Screen> _screens = <_Screen>[
 
       return fakes.overrides;
     },
-    act: (tester) => _tapAfterScrolling(
-      tester,
-      find.widgetWithText(OutlinedButton, 'Delete scope'),
-    ),
+    act: (tester) => _tapAfterScrolling(tester, find.text('Delete scope')),
   ),
   _Screen(
     'profile',
