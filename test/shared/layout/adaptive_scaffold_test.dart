@@ -9,14 +9,15 @@ import 'package:heimdall_ui/shared/layout/adaptive_scaffold.dart';
 import 'package:heimdall_ui/shared/layout/destination.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../tool/screenshots/screenshot_support.dart';
 import '../../support/pump_app.dart';
+import '../../support/real_metrics.dart';
 
 void main() {
   // The test engine's own face is a full em wide per letter, which no rail
-  // label could fit in two lines; the real fonts are what the labels are
-  // checked with, for the whole file.
-  setUpAll(loadScreenshotFonts);
+  // label could fit in two lines; the labels are measured in the app's
+  // typeface, loaded under an alias so that no later test in the bundle is
+  // measured with it.
+  setUpAll(loadRealMetrics);
 
   const destinations = <AppDestination>[
     AppDestination(label: 'Scopes', icon: Icons.domain, route: '/scopes'),
@@ -509,7 +510,20 @@ void main() {
           matching: find.text(destination.label),
         );
         expect(label, findsOneWidget, reason: destination.label);
-        final text = tester.renderObject<RenderParagraph>(label);
+        // The label laid out again in the app's typeface, in the width, the
+        // lines and the text scale the rail gives it.
+        final drawn = tester.renderObject<RenderParagraph>(label);
+        final text = TextPainter(
+          text: TextSpan(
+            text: destination.label,
+            style: withRealMetrics(drawn.text.style!),
+          ),
+          textDirection: drawn.textDirection,
+          textAlign: drawn.textAlign,
+          textScaler: drawn.textScaler,
+          maxLines: drawn.maxLines,
+        )..layout(maxWidth: drawn.constraints.maxWidth);
+        addTearDown(text.dispose);
         expect(text.didExceedMaxLines, isFalse, reason: destination.label);
       }
     },
