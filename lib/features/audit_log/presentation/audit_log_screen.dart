@@ -503,8 +503,9 @@ class _IdCell extends StatelessWidget {
   }
 }
 
-/// The width of the Actor and Target fields: narrow enough that the bar is
-/// one line in an expanded window.
+/// The width of the Actor and Target fields: narrow enough that the dates and
+/// the three fields share a line in a 1440-wide window, where the outcome
+/// choice wraps onto the next.
 const double _fieldWidth = 200;
 
 /// The Action field is wider: its hint, "e.g. CreateScopeCommand", is about

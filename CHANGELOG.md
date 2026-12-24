@@ -21,10 +21,13 @@ build checks that Bifrost's Geist fonts are bundled.
 
 - The whole app has a new look on the Bifrost design system: the Geist typeface, a large page title, pill
   buttons, and content on floating panels from tablet width up, in light and dark, from a 360 px phone to a wide
-  desktop. Page content starts under the page title instead of being centred.
+  desktop. Page content starts under the page title instead of being centred. On the web, what is typed into the
+  sign-in's email and password fields is in Geist too.
 - On a phone the bottom bar shows at most five items; with more destinations the last is **More**, which opens
-  the rest. From tablet width up the navigation rail has labels, and on a desktop a sidebar shows the app's mark
-  and name.
+  the rest. From tablet width up the navigation rail sits on a panel of its own beside the content, and on a
+  desktop it becomes a sidebar with the app's mark and name.
+- On a phone the Home overview shows one figure per row, beside its icon (it showed two per row): two no longer
+  fit the larger type without cutting a figure such as the API's "Unreachable".
 - Tables use the width of their panel, and status values are shown as coloured pills with an icon (Active,
   Deleted, Succeeded, Refused, Expired, and so on).
 - A confirmation opens as a sheet from the bottom on a phone and as a dialog from tablet width up.

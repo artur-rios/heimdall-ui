@@ -5,8 +5,8 @@ import 'tile_icon.dart';
 
 /// One figure: what it counts, the number, and a line about it.
 ///
-/// Laid out beside its icon when there is room, and under it on a phone,
-/// where two tiles share a row.
+/// Laid out beside its icon when there is room, and under it in a tile
+/// narrower than 200 px.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,

@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The default is the width below which a tile stacks its icon over its text:
 /// a phone then shows one tile per row, in the tile's row form, rather than two
-/// squeezed tiles whose wrapped captions leave a row at uneven heights.
+/// squeezed tiles whose wrapped captions leave a row at uneven heights, and
+/// whose 126 px of text at 360 cuts a figure such as "Unreachable".
 class StatGrid extends StatelessWidget {
   const StatGrid({super.key, required this.children, this.minTileWidth = 200});
 

@@ -29,7 +29,7 @@ versions and roles are maintained in exactly one place.
 | --- | --- | --- |
 | Framework | **Flutter 3.50.1** (stable) | One codebase for every target. |
 | Language | **Dart 3.13.5+** | `pubspec.yaml` requires `sdk: ^3.13.5`; Flutter 3.47.7 and newer ship it. A Flutter whose bundled Dart is older (3.13.2, say) fails `flutter pub get`. Pattern matching, sealed classes, and exhaustive `switch` expressions are used freely, and the session and result models depend on them. |
-| Design system | **Material 3**, from `material_ui` | `useMaterial3: true`, with both schemes derived from one seed color. Imported from `package:material_ui/material_ui.dart`, which replaces the SDK's `package:flutter/material.dart`, deprecated since Flutter 3.50. |
+| Design system | **Bifrost** (`bifrost_ui`), on **Material 3** from `material_ui` | The light and dark themes are Bifrost's (`BifrostTheme.light` and `.dark`) with Heimdall's accent (`BifrostAccents.heimdall`): colours, the Geist typeface, sizes and spacing come from its tokens, none typed in the app. Material is imported from `package:material_ui/material_ui.dart`, which replaces the SDK's `package:flutter/material.dart`, deprecated since Flutter 3.50. |
 | Targets | **Web, Windows, Linux, Android** | No iOS or macOS platform folder exists. |
 | Analysis | `flutter_lints`, with `strict-casts`, `strict-raw-types` and `strict-inference` enabled, plus the lints `always_declare_return_types`, `avoid_print`, `close_sinks`, `directives_ordering`, `discarded_futures`, `prefer_const_constructors`, `prefer_final_locals`, `require_trailing_commas`, `unawaited_futures` and `unnecessary_lambdas` | Generated code is excluded from analysis. |
 
