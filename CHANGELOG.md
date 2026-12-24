@@ -7,6 +7,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+This release builds on the `bifrost_ui` package from the Bifrost repository, our design system; the web image's
+build checks that Bifrost's Geist fonts are bundled.
+
+### Added
+
+- A new logo, the bridge mark, and the icons generated from it for every platform: the web favicon (SVG and PNG),
+  the installable web app's icons, maskable ones included, an Apple touch icon, an Android adaptive icon with a
+  monochrome layer for themed icons, the Windows icon, and a window icon for the Linux app, which had none.
+- The web app's browser toolbar colour follows light and dark.
+
+### Changed
+
+- The whole app has a new look on the Bifrost design system: the Geist typeface, a large page title, pill
+  buttons, and content on floating panels from tablet width up, in light and dark, from a 360 px phone to a wide
+  desktop. Page content starts under the page title instead of being centred.
+- On a phone the bottom bar shows at most five items; with more destinations the last is **More**, which opens
+  the rest. From tablet width up the navigation rail has labels, and on a desktop a sidebar shows the app's mark
+  and name.
+- Tables use the width of their panel, and status values are shown as coloured pills with an icon (Active,
+  Deleted, Succeeded, Refused, Expired, and so on).
+- A confirmation opens as a sheet from the bottom on a phone and as a dialog from tablet width up.
+- On records and the profile, fields are at most 560 px wide, and a read-only field shows a focus outline when it
+  is reached with the keyboard.
+- The public pages (home, pricing, terms and policies, about) use the same design: Geist, the new accent, and
+  light or dark following the system setting. Their text is 15 px (it was 16).
+- The desktop window title is **Heimdall** (it was `heimdall_ui`).
+
 ## [5.0.0] - 2026-12-18
 
 Billing moves from Paddle to Moneta, our own billing system, with Stripe processing the card payment.
