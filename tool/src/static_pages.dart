@@ -361,8 +361,8 @@ String _icon(MaterialIcon icon, int size) =>
     '<svg class="icon" viewBox="0 0 24 24" width="$size" height="$size" '
     'aria-hidden="true" focusable="false"><path d="${icon.path}"/></svg>';
 
-/// Heimdall's mark, [size] pixels square: `web/favicon.svg`'s shield and
-/// keyhole on its rounded square. [kind] names where it stands (`bar`,
+/// Heimdall's mark, [size] pixels square: `web/favicon.svg`'s two arcs
+/// on its rounded square. [kind] names where it stands (`bar`,
 /// `hero`, `card` or `footer`); the stylesheet colours it for that place.
 /// Hidden from assistive technology: the name is always beside it, or it is
 /// decoration.
@@ -371,9 +371,8 @@ String _mark(String kind, int size) =>
     'height="$size" aria-hidden="true" focusable="false">'
     '<rect class="mark-square" width="64" height="64" rx="14"/>'
     '<path class="mark-shield" '
-    'd="M32 8 L52 15 V31 C52 44 43.5 53 32 57 C20.5 53 12 44 12 31 V15 Z"/>'
-    '<circle class="mark-hole" cx="32" cy="28" r="6"/>'
-    '<path class="mark-hole" d="M28.5 31 H35.5 L37.5 44 H26.5 Z"/></svg>';
+    'd="M12 42 A20 20 0 0 1 52 42"/>'
+    '<path class="mark-hole" d="M23 42 A9 9 0 0 1 41 42"/></svg>';
 
 /// A band's heading and the line beneath it, centred; [id] is the band's.
 String _sectionHeading(String id, String title, String subtitle) =>

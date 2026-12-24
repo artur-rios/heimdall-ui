@@ -1170,7 +1170,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
     });
 
     test('GivenTheMark_WhenBuilt_ThenItIsTheFavicons', () {
-      // Given — the shield and keyhole of web/favicon.svg
+      // Given — the tile and the two arcs of web/favicon.svg
       final favicon = File('web/favicon.svg').readAsStringSync();
       final shapes = RegExp(' (d|cx|cy|r|rx)="([^"]+)"')
           .allMatches(favicon)
@@ -1181,7 +1181,7 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       final page = build()['home.html']!;
 
       // Then
-      expect(shapes, hasLength(6));
+      expect(shapes, hasLength(3));
       for (final shape in shapes) {
         expect(page, contains(shape));
       }
