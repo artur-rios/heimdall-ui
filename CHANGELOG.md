@@ -15,7 +15,7 @@ build checks that Bifrost's Geist fonts are bundled.
 - A new logo, the bridge mark, and the icons generated from it for every platform: the web favicon (SVG and PNG),
   the installable web app's icons, maskable ones included, an Apple touch icon, an Android adaptive icon with a
   monochrome layer for themed icons, the Windows icon, and a window icon for the Linux app, which had none.
-- The web app's browser toolbar colour follows light and dark.
+- The web app's browser toolbar colour follows the system's light or dark setting.
 
 ### Changed
 
@@ -26,8 +26,8 @@ build checks that Bifrost's Geist fonts are bundled.
 - On a phone the bottom bar shows at most five items; with more destinations the last is **More**, which opens
   the rest. From tablet width up the navigation rail sits on a panel of its own beside the content, and on a
   desktop it becomes a sidebar with the app's mark and name.
-- On a phone the Home overview shows one figure per row, beside its icon (it showed two per row): two no longer
-  fit the larger type without cutting a figure such as the API's "Unreachable".
+- On a phone the Home overview shows one figure per row, beside its icon (it showed two per row, which cut a long
+  figure such as the API's "Unreachable").
 - Tables use the width of their panel, and status values are shown as coloured pills with an icon (Active,
   Deleted, Succeeded, Refused, Expired, and so on).
 - A confirmation opens as a sheet from the bottom on a phone and as a dialog from tablet width up.

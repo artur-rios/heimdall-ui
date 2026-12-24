@@ -18,7 +18,8 @@ class CollectionLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Card-like blocks on the page, in a card's tone.
+    // Card-like blocks a visible step from the page in both themes: a
+    // card's tone in light, the tone of a fill on a card in dark.
     final color = BifrostColors.of(context).raised;
 
     return PageColumn.list(
