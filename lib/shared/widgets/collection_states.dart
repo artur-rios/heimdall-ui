@@ -84,14 +84,12 @@ class CollectionFailed extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) =>
-      // The state's own title would be a text of its own beside the banner's,
-      // which already says what failed, so it is left empty; the banner and
-      // Heimdall's retry (visible and disabled while a retry is in flight)
-      // take the place of its message and its button.
-      BifrostErrorState(
-        title: '',
-        action: Column(
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(BifrostSpace.s24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (failure.kind == FailureKind.network)
@@ -106,5 +104,7 @@ class CollectionFailed extends StatelessWidget {
             ],
           ],
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -213,4 +213,45 @@ void main() {
       },
     );
   }
+
+  for (final unbounded in <bool>[true, false]) {
+    for (final retry in <bool>[true, false]) {
+      testWidgets(
+        'GivenA${retry ? 'Retry' : 'Error'}Banner_WhenPlacedIn${unbounded ? 'ARow' : 'A200WideBox'}_ThenItDoesNotThrowOrOverflow',
+        (tester) async {
+          final long = unbounded ? 'A short problem.' : ('word ' * 30).trim();
+          final banner = retry
+              ? RetryBanner(onRetry: () {})
+              : ErrorBanner(
+                  failure: Failure(
+                    kind: FailureKind.validation,
+                    errors: <String>[long],
+                  ),
+                );
+
+          await pump(
+            tester,
+            unbounded
+                ? SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: <Widget>[banner]),
+                  )
+                : Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(width: 200, child: banner),
+                  ),
+          );
+
+          expect(tester.takeException(), isNull);
+          if (!unbounded) {
+            expect(tester.getSize(find.byType(banner.runtimeType)).width, 200);
+            if (!retry) {
+              // The text wraps: it is taller than one line.
+              expect(tester.getSize(find.text(long)).height, greaterThan(40));
+            }
+          }
+        },
+      );
+    }
+  }
 }

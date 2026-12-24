@@ -102,11 +102,14 @@ class _WithIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    // Flexible rather than Expanded, so the row needs no bounded width: it
+    // shrinks to its text, and wraps the text when the width is bounded.
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
       ExcludeSemantics(child: Icon(Icons.error_outline, color: color)),
       const SizedBox(width: BifrostSpace.s12),
-      Expanded(child: child),
+      Flexible(child: child),
     ],
   );
 }

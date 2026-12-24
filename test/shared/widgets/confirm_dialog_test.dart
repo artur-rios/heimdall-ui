@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/shared/widgets/confirm_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -310,5 +312,108 @@ void main() {
         expect(typedAnswer, isTrue);
       },
     );
+  });
+
+  group('dismissals and touch targets', () {
+    Future<void> openBoth(
+      WidgetTester tester,
+      Size size,
+      List<bool?> answers, {
+      required bool typed,
+    }) async {
+      useWindow(tester, size);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildLightTheme(),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => answers.add(
+                typed
+                    ? await showTypeToConfirm(
+                        context: context,
+                        title: 'Delete',
+                        message: 'Gone.',
+                        confirmationValue: 'Ada',
+                        fieldLabel: 'Name',
+                        confirmLabel: 'Delete forever',
+                      )
+                    : await showConfirm(
+                        context: context,
+                        title: 'Revoke',
+                        message: 'It stops working.',
+                        confirmLabel: 'Revoke it',
+                      ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final typed in <bool>[false, true]) {
+      final name = typed ? 'showTypeToConfirm' : 'showConfirm';
+
+      testWidgets(
+        'Given${name}InACompactSheet_WhenSystemBackIsPressed_ThenItReturnsFalse',
+        (tester) async {
+          final answers = <bool?>[];
+          await openBoth(tester, const Size(360, 800), answers, typed: typed);
+          expect(find.byType(BottomSheet), findsOneWidget);
+
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+
+          expect(answers, <bool?>[false]);
+          expect(find.byType(BottomSheet), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'Given${name}InACompactSheet_WhenTheBarrierIsTapped_ThenItReturnsFalse',
+        (tester) async {
+          final answers = <bool?>[];
+          await openBoth(tester, const Size(360, 800), answers, typed: typed);
+
+          await tester.tapAt(const Offset(180, 20));
+          await tester.pumpAndSettle();
+
+          expect(answers, <bool?>[false]);
+          expect(find.byType(BottomSheet), findsNothing);
+        },
+      );
+
+      for (final size in <Size>[const Size(360, 800), const Size(800, 600)]) {
+        testWidgets(
+          'Given${name}At${size.width.toInt()}_WhenOnATouchPlatform_ThenTheButtonsAreAtLeast48High',
+          (tester) async {
+            debugDefaultTargetPlatformOverride = TargetPlatform.android;
+            addTearDown(() => debugDefaultTargetPlatformOverride = null);
+            final answers = <bool?>[];
+            await openBoth(tester, size, answers, typed: typed);
+
+            final cancel = tester.getSize(
+              find.widgetWithText(TextButton, 'Cancel'),
+            );
+            final confirm = tester.getSize(
+              find.widgetWithText(
+                FilledButton,
+                typed ? 'Delete forever' : 'Revoke it',
+              ),
+            );
+
+            // ignore: avoid_print
+            print(
+              'MEASURED $name ${size.width.toInt()}: '
+              'cancel ${cancel.height}, confirm ${confirm.height}',
+            );
+            expect(cancel.height, greaterThanOrEqualTo(48));
+            expect(confirm.height, greaterThanOrEqualTo(48));
+          },
+        );
+      }
+    }
   });
 }

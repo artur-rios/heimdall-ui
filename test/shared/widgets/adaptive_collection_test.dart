@@ -363,8 +363,15 @@ void main() {
       await pump(tester, size: const Size(1600, 900));
 
       // Then
-      final width = tester.getSize(find.byType(DataTable)).width;
-      expect(width, lessThanOrEqualTo(1200));
+      // The collection's own column, which the cap constrains; the table inside
+      // a horizontal scroll view keeps its natural width and proves nothing.
+      final column = find
+          .descendant(
+            of: find.byType(AdaptiveCollection<_Row>),
+            matching: find.byType(Column),
+          )
+          .first;
+      expect(tester.getSize(column).width, 1200);
       final pager = tester.getSize(find.byType(CollectionPager)).width;
       expect(pager, lessThanOrEqualTo(1200));
       expect(
