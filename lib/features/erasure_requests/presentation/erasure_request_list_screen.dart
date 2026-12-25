@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_scaffold.dart';
@@ -49,34 +51,46 @@ class _ErasureRequestListScreenState
       title: const Text('Erasure requests'),
       body: Column(
         children: <Widget>[
+          // The filter and the note take the listing's side margin and
+          // column, so they start under the title with the table.
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                FilterChip(
-                  label: const Text('Overdue only'),
-                  selected: state.query.overdueOnly,
-                  onSelected: _controller.setOverdueOnly,
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.restore_outlined),
-                  label: const Text('Re-apply erasures'),
-                  onPressed: () => showReconciliationDialog(context),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                'Names and email addresses are not shown: these people have '
-                'asked to be erased.',
-                style: Theme.of(context).textTheme.bodySmall,
+            padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+            child: PageColumn.list(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        FilterChip(
+                          label: const Text('Overdue only'),
+                          selected: state.query.overdueOnly,
+                          onSelected: _controller.setOverdueOnly,
+                        ),
+                        TextButton.icon(
+                          icon: const Icon(Icons.restore_outlined),
+                          label: const Text('Re-apply erasures'),
+                          onPressed: () => showReconciliationDialog(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: BifrostSpace.s8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        'Names and email addresses are not shown: these people have '
+                        'asked to be erased.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -147,11 +161,11 @@ class _ErasureRequestListScreenState
       CollectionColumn<OutstandingErasure>(
         label: 'Status',
         cell: (erasure) => erasure.overdue
-            ? Chip(
-                label: const Text('Overdue'),
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              )
-            : const Text('Within deadline'),
+            ? const BifrostStatusPill(label: 'Overdue', tone: BifrostTone.error)
+            : const BifrostStatusPill(
+                label: 'Within deadline',
+                tone: BifrostTone.success,
+              ),
       ),
       CollectionColumn<OutstandingErasure>(
         label: 'Blocked',

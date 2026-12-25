@@ -399,7 +399,10 @@ void main() {
     await pump(tester);
 
     // When
-    await tester.tap(find.widgetWithText(ListTile, 'Pending registrations'));
+    // The shell's toolbar is taller, so the tile can sit below the window.
+    final pending = find.widgetWithText(ListTile, 'Pending registrations');
+    await tester.ensureVisible(pending);
+    await tester.tap(pending);
     await tester.pumpAndSettle();
 
     // Then

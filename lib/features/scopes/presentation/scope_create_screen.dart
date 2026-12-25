@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -167,136 +168,133 @@ class _ScopeCreateScreenState extends ConsumerState<ScopeCreateScreen> {
       hasUnsavedChanges: () => _hasUnsavedInput,
       backTooltip: 'Back to scopes',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Form(
-              key: _formKey,
-              onChanged: () => setState(() {}),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text('Create a scope', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(
-                    forCustomer
-                        ? 'A scope is one tenant, billed to your account. You '
-                              'will own it; invite co-owners from it once it '
-                              'exists.'
-                        : 'A scope is one tenant. It needs a name and at least '
-                              'one owner — a Scope Admin, or you.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  if (state is ScopeCreateRejected) ...<Widget>[
-                    if (state.failure.kind == FailureKind.network)
-                      // AF-11e: nothing was created, so the same submission is
-                      // worth making again against what is still on screen.
-                      RetryBanner(onRetry: sending ? null : _submit)
-                    else
-                      // AF-11b and AF-11c: the API's own strings, as returned.
-                      ErrorBanner(failure: state.failure),
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    maxLength: nameMaxLength,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) => (value?.trim().isEmpty ?? true)
-                        ? 'Enter a name for the scope.'
-                        : null,
-                  ),
+        padding: pageInsets(context),
+        child: PageColumn.form(
+          child: Form(
+            key: _formKey,
+            onChanged: () => setState(() {}),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text('Create a scope', style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                Text(
+                  forCustomer
+                      ? 'A scope is one tenant, billed to your account. You '
+                            'will own it; invite co-owners from it once it '
+                            'exists.'
+                      : 'A scope is one tenant. It needs a name and at least '
+                            'one owner — a Scope Admin, or you.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 24),
+                if (state is ScopeCreateRejected) ...<Widget>[
+                  if (state.failure.kind == FailureKind.network)
+                    // AF-11e: nothing was created, so the same submission is
+                    // worth making again against what is still on screen.
+                    RetryBanner(onRetry: sending ? null : _submit)
+                  else
+                    // AF-11b and AF-11c: the API's own strings, as returned.
+                    ErrorBanner(failure: state.failure),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    maxLength: descriptionMaxLength,
-                    controller: _description,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  if (!forCustomer) ...<Widget>[
-                    const SizedBox(height: 24),
-                    Text('Owners', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
+                ],
+                TextFormField(
+                  maxLength: nameMaxLength,
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  validator: (value) => (value?.trim().isEmpty ?? true)
+                      ? 'Enter a name for the scope.'
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  maxLength: descriptionMaxLength,
+                  controller: _description,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+                if (!forCustomer) ...<Widget>[
+                  const SizedBox(height: 24),
+                  Text('Owners', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      OutlinedButton.icon(
+                        onPressed: sending ? null : _addOwner,
+                        icon: const Icon(Icons.person_add_alt),
+                        label: const Text('Add owner'),
+                      ),
+                      if (me != null &&
+                          !_owners.any((owner) => owner.id == me.id))
                         OutlinedButton.icon(
-                          onPressed: sending ? null : _addOwner,
-                          icon: const Icon(Icons.person_add_alt),
-                          label: const Text('Add owner'),
+                          onPressed: sending
+                              ? null
+                              : () => _changeOwners(() => _owners.add(me)),
+                          icon: const Icon(Icons.how_to_reg_outlined),
+                          label: const Text('Add me'),
                         ),
-                        if (me != null &&
-                            !_owners.any((owner) => owner.id == me.id))
-                          OutlinedButton.icon(
-                            onPressed: sending
-                                ? null
-                                : () => _changeOwners(() => _owners.add(me)),
-                            icon: const Icon(Icons.how_to_reg_outlined),
-                            label: const Text('Add me'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FormField<List<PersonSummary>>(
+                    key: _ownersField,
+                    validator: (_) => _owners.isEmpty
+                        ? 'Add at least one owner — a Scope Admin, or '
+                              'yourself.'
+                        : null,
+                    builder: (field) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (_owners.isEmpty)
+                          Text(
+                            'No owners added yet.',
+                            style: theme.textTheme.bodySmall,
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              for (final owner in _owners)
+                                InputChip(
+                                  label: Text(owner.name),
+                                  deleteIcon: const Icon(Icons.close),
+                                  deleteButtonTooltipMessage: 'Remove owner',
+                                  onDeleted: sending
+                                      ? null
+                                      : () => _changeOwners(
+                                          () => _owners.remove(owner),
+                                        ),
+                                ),
+                            ],
                           ),
+                        if (field.errorText case final error?) ...<Widget>[
+                          const SizedBox(height: 8),
+                          FormRequirementError(error),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    FormField<List<PersonSummary>>(
-                      key: _ownersField,
-                      validator: (_) => _owners.isEmpty
-                          ? 'Add at least one owner — a Scope Admin, or '
-                                'yourself.'
-                          : null,
-                      builder: (field) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          if (_owners.isEmpty)
-                            Text(
-                              'No owners added yet.',
-                              style: theme.textTheme.bodySmall,
-                            )
-                          else
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: <Widget>[
-                                for (final owner in _owners)
-                                  InputChip(
-                                    label: Text(owner.name),
-                                    deleteIcon: const Icon(Icons.close),
-                                    deleteButtonTooltipMessage: 'Remove owner',
-                                    onDeleted: sending
-                                        ? null
-                                        : () => _changeOwners(
-                                            () => _owners.remove(owner),
-                                          ),
-                                  ),
-                              ],
-                            ),
-                          if (field.errorText case final error?) ...<Widget>[
-                            const SizedBox(height: 8),
-                            FormRequirementError(error),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: sending ? null : _submit,
-                    child: sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Create scope'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: sending ? null : _cancel,
-                    child: const Text('Cancel'),
                   ),
                 ],
-              ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: sending ? null : _submit,
+                  child: sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create scope'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: sending ? null : _cancel,
+                  child: const Text('Cancel'),
+                ),
+              ],
             ),
           ),
         ),

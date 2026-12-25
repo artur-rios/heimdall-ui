@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/result/result.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../domain/session.dart';
@@ -253,7 +254,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: pageInsets(context),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Form(
@@ -264,7 +265,7 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
                       children: <Widget>[
                         Text(
                           'Two-step verification',
-                          style: theme.textTheme.headlineMedium,
+                          style: theme.textTheme.displaySmall,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -380,16 +381,19 @@ class _TwoFactorScreenState extends ConsumerState<TwoFactorScreen> {
                             ),
                           const SizedBox(height: 16),
                         ],
-                        FilledButton(
-                          onPressed: _submitting ? null : _submit,
-                          child: _submitting
-                              ? const SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Verify'),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Verify'),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         // AF-02d: available whatever the API offered, since a

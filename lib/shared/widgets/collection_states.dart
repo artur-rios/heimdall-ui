@@ -1,12 +1,16 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
+import '../layout/page_layout.dart';
 import 'failure_banner.dart';
 
 /// The placeholder a listing shows while its first page loads.
 ///
 /// FR-UX-04's AF-10e: it occupies the same space the list will, so arriving
-/// rows do not shift the layout under the user's pointer.
+/// rows do not shift the layout under the user's pointer. Like the collection,
+/// it adds no side margin of its own (the page gives it one) and takes the
+/// listing's column.
 class CollectionLoading extends StatelessWidget {
   const CollectionLoading({this.rows = 6, super.key});
 
@@ -14,17 +18,22 @@ class CollectionLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    // Card-like blocks a visible step from the page in both themes: a
+    // card's tone in light, the tone of a fill on a card in dark.
+    final color = BifrostColors.of(context).raised;
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: rows,
-      itemBuilder: (context, index) => Container(
-        height: 72,
-        margin: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(12),
+    return PageColumn.list(
+      child: ListView.builder(
+        // The collection's own space above and below its rows.
+        padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
+        itemCount: rows,
+        itemBuilder: (context, index) => Container(
+          height: 72,
+          margin: const EdgeInsets.only(bottom: BifrostSpace.s8),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(BifrostRadius.card),
+          ),
         ),
       ),
     );
@@ -52,40 +61,18 @@ class CollectionEmpty extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 48, color: theme.colorScheme.outline),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: theme.textTheme.titleLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                style: theme.textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              if (actionLabel case final String label) ...<Widget>[
-                const SizedBox(height: 24),
-                FilledButton(onPressed: onAction, child: Text(label)),
-              ],
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => BifrostEmptyState(
+    icon: icon,
+    title: title,
+    message: message,
+    action: switch (actionLabel) {
+      final String label => FilledButton(
+        onPressed: onAction,
+        child: Text(label),
       ),
-    );
-  }
+      null => null,
+    },
+  );
 }
 
 /// What a listing shows when the request failed.
@@ -107,7 +94,7 @@ class CollectionFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(BifrostSpace.s24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Column(
@@ -120,7 +107,7 @@ class CollectionFailed extends StatelessWidget {
               ErrorBanner(failure: failure)
             else ...<Widget>[
               ErrorBanner(failure: failure),
-              const SizedBox(height: 16),
+              const SizedBox(height: BifrostSpace.s16),
               FilledButton(onPressed: onRetry, child: const Text('Retry')),
             ],
           ],

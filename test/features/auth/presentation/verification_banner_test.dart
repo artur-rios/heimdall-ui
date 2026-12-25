@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,21 @@ void main() {
     when(() => repository.resendVerificationEmail())
         .thenAnswer((_) async => const Success<void>(null));
   });
+
+  testWidgets(
+    'GivenUnverifiedSessionInAWideWindow_WhenRendered_ThenItsIconStartsAtThePageInset',
+    (tester) async {
+      // Given / When
+      await pump(tester, emailVerified: false);
+
+      // Then
+      // The band spans the panel; what it says starts under the title.
+      expect(
+        tester.getTopLeft(find.byIcon(Icons.mark_email_unread_outlined)).dx,
+        BifrostSizes.pageInsetExpanded,
+      );
+    },
+  );
 
   // AF-05e — the prompt an unverified authenticated user sees.
   testWidgets('GivenUnverifiedSession_WhenRendered_ThenThePromptIsShown', (

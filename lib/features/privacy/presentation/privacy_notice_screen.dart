@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -133,7 +134,7 @@ class _PrivacyNoticeScreenState extends State<PrivacyNoticeScreen> {
       a: TextStyle(color: scheme.primary),
       // Room above each numbered section, which otherwise sits on the last
       // line of the one before.
-      h2Padding: const EdgeInsets.only(top: 16),
+      h2Padding: const EdgeInsets.only(top: BifrostSpace.s16),
       // The notice's tables have empty header rows (`| | |`). Ruling only
       // between rows turns that row into a rule above the table rather than an
       // empty box.
@@ -144,8 +145,14 @@ class _PrivacyNoticeScreenState extends State<PrivacyNoticeScreen> {
       // Three columns share a phone's width; the default 16 a side leaves the
       // middle one a few words a line.
       tableCellsPadding: compact
-          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 8)
-          : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          ? const EdgeInsets.symmetric(
+              horizontal: BifrostSpace.s8,
+              vertical: BifrostSpace.s8,
+            )
+          : const EdgeInsets.symmetric(
+              horizontal: BifrostSpace.s16,
+              vertical: BifrostSpace.s8,
+            ),
     );
   }
 }

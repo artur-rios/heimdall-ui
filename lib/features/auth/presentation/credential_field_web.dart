@@ -1,9 +1,11 @@
 import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 import 'credential_field.dart';
+import 'credential_input_font.dart';
 
 /// The `<form>` both inputs belong to, through their `form` attribute.
 ///
@@ -56,6 +58,26 @@ web.HTMLFormElement _signInForm() {
   web.document.body?.append(form);
 
   return form;
+}
+
+/// The style sheet that makes the app's typeface a CSS font for the inputs.
+const String _fontStyleId = 'heimdall-credential-font';
+
+/// Declares [font]'s face once for the page. The file is the one Flutter
+/// loads, at the address its asset manager gives (which follows the page's
+/// base and any asset base), so it is the same origin's.
+void _declareFontFace(CredentialInputFont font) {
+  if (web.document.getElementById(_fontStyleId) != null) {
+    return;
+  }
+
+  final style = web.document.createElement('style')
+    ..id = _fontStyleId
+    ..textContent = font.fontFace(
+      ui_web.assetManager.getAssetUrl(CredentialInputFont.asset),
+    );
+
+  web.document.head?.append(style);
 }
 
 String _css(Color color) =>
@@ -235,7 +257,12 @@ class _CredentialFieldState extends State<CredentialField> {
     final text = widget.enabled
         ? scheme.onSurface
         : scheme.onSurface.withValues(alpha: 0.38);
-    final fontSize = theme.textTheme.bodyLarge?.fontSize ?? 16;
+    // What a field holds is drawn in the body text's style, as in every
+    // other field.
+    final font = CredentialInputFont.of(
+      theme.textTheme.bodyLarge ?? const TextStyle(),
+    );
+    _declareFontFace(font);
 
     input.disabled = !widget.enabled;
     input.style
@@ -250,9 +277,11 @@ class _CredentialFieldState extends State<CredentialField> {
       ..background = 'transparent'
       ..color = _css(text)
       ..caretColor = _css(scheme.primary)
-      ..fontFamily = 'Roboto, system-ui, -apple-system, "Segoe UI", sans-serif'
-      ..fontSize = '${fontSize}px'
-      ..lineHeight = '24px'
+      ..fontFamily = font.family
+      ..fontSize = font.size
+      ..fontWeight = font.weight
+      ..lineHeight = font.lineHeight
+      ..letterSpacing = font.letterSpacing
       ..boxSizing = 'border-box';
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -1126,6 +1127,25 @@ void main() {
     );
     expect(find.byType(GoogleAvatar), findsOneWidget);
   });
+
+  testWidgets(
+    'GivenAGoogleSessionInAWideWindow_WhenOpened_ThenTheirFieldsAreAtMostFormMax',
+    (tester) async {
+      // Given
+      answerGoogleGetWith(const Success<GoogleUser>(_grace));
+
+      // When
+      await pump(tester, size: const Size(1440, 900), viaGoogle: true);
+
+      // Then
+      // Read-only, but laid out as the editable record's fields are.
+      final field = find.ancestor(
+        of: find.text('Grace Hopper'),
+        matching: find.byType(InputDecorator),
+      );
+      expect(tester.getSize(field).width, BifrostSizes.formMax);
+    },
+  );
 
   testWidgets('GivenAGoogleSession_WhenOpened_ThenNothingIsEditable', (
     tester,

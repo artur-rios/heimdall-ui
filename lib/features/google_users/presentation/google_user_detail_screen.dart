@@ -1,8 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/notice.dart';
@@ -115,107 +117,104 @@ class _GoogleUserDetailScreenState
     final user = state.user;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SuspendedScopeNotice(scopeId: widget.scopeId),
-              if (user.isDeleted) ...<Widget>[
-                const Notice(
-                  'This Google user is deleted. They are shown for reference.',
-                  icon: Icons.person_off_outlined,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              Row(
-                children: <Widget>[
-                  // AF-28d: the picture, or the initials when there is none.
-                  GoogleAvatar(user: user, radius: 32),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(user.name, style: theme.textTheme.headlineSmall),
-                        const SizedBox(height: 4),
-                        Text(user.email, style: theme.textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ],
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SuspendedScopeNotice(scopeId: widget.scopeId),
+            if (user.isDeleted) ...<Widget>[
+              const Notice(
+                'This Google user is deleted. They are shown for reference.',
+                icon: Icons.person_off_outlined,
+                isError: true,
               ),
-              const SizedBox(height: 24),
-              // AF-28e — read-only, and it says why rather than leaving the
-              // absence of controls to be puzzled over.
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DefaultTextStyle.merge(
-                    style: theme.textTheme.bodyMedium,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'These details come from Google and cannot be '
-                          'changed here.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 12),
-                        _Fact(label: 'Identifier', value: user.id),
-                        _Fact(
-                          label: 'Google identifier',
-                          value: user.googleId ?? 'Not reported',
-                        ),
-                        _Fact(
-                          label: 'Verified by Google',
-                          value: user.emailVerified ? 'Yes' : 'No',
-                        ),
-                        _Fact(
-                          label: 'Scope',
-                          value: user.scopeId ?? widget.scopeId,
-                        ),
-                        _Fact(
-                          label: 'State',
-                          value: user.isDeleted ? 'Deleted' : 'Active',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              // A deleted record has nothing left to delete.
-              if (!user.isDeleted) ...<Widget>[
-                const SizedBox(height: 24),
-                DeleteActions(
-                  recordName: user.name,
-                  noun: 'Google user',
-                  confirmationValue: user.email,
-                  fieldLabel: 'Email address',
-                  permanentConsequence: 'Their record is erased.',
-                  anonymises: true,
-                  // AF-29e: deleting is not a way to keep somebody out, and
-                  // saying so is what stops it being used as one.
-                  extraWarning:
-                      'While this scope has Google Sign-In on, they can sign '
-                      'in again and a new record will appear.',
-                  deleting: state.deleting,
-                  failure: state.deleteFailure,
-                  // AF-29d: a Scope Admin never sees the permanent deletion.
-                  mayDeletePermanently: _maySeeHardDelete,
-                  onDelete: () => ref
-                      .read(googleUserDetailControllerProvider(_ref).notifier)
-                      .delete(),
-                  onDeletePermanently: () => ref
-                      .read(googleUserDetailControllerProvider(_ref).notifier)
-                      .deletePermanently(),
-                ),
-              ],
+              const SizedBox(height: 16),
             ],
-          ),
+            Row(
+              children: <Widget>[
+                // AF-28d: the picture, or the initials when there is none.
+                GoogleAvatar(user: user, radius: 32),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(user.name, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 4),
+                      Text(user.email, style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // AF-28e — read-only, and it says why rather than leaving the
+            // absence of controls to be puzzled over.
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(BifrostSpace.s16),
+                child: DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'These details come from Google and cannot be '
+                        'changed here.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      _Fact(label: 'Identifier', value: user.id),
+                      _Fact(
+                        label: 'Google identifier',
+                        value: user.googleId ?? 'Not reported',
+                      ),
+                      _Fact(
+                        label: 'Verified by Google',
+                        value: user.emailVerified ? 'Yes' : 'No',
+                      ),
+                      _Fact(
+                        label: 'Scope',
+                        value: user.scopeId ?? widget.scopeId,
+                      ),
+                      _Fact(
+                        label: 'State',
+                        value: user.isDeleted ? 'Deleted' : 'Active',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // A deleted record has nothing left to delete.
+            if (!user.isDeleted) ...<Widget>[
+              const SizedBox(height: 24),
+              DeleteActions(
+                recordName: user.name,
+                noun: 'Google user',
+                confirmationValue: user.email,
+                fieldLabel: 'Email address',
+                permanentConsequence: 'Their record is erased.',
+                anonymises: true,
+                // AF-29e: deleting is not a way to keep somebody out, and
+                // saying so is what stops it being used as one.
+                extraWarning:
+                    'While this scope has Google Sign-In on, they can sign '
+                    'in again and a new record will appear.',
+                deleting: state.deleting,
+                failure: state.deleteFailure,
+                // AF-29d: a Scope Admin never sees the permanent deletion.
+                mayDeletePermanently: _maySeeHardDelete,
+                onDelete: () => ref
+                    .read(googleUserDetailControllerProvider(_ref).notifier)
+                    .delete(),
+                onDeletePermanently: () => ref
+                    .read(googleUserDetailControllerProvider(_ref).notifier)
+                    .deletePermanently(),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -230,7 +229,7 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

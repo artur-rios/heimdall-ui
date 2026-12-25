@@ -90,17 +90,20 @@ RUN api_origin="$(printf '%s' "$HEIMDALL_API_BASE_URL" \
 # --no-web-resources-cdn bundles CanvasKit and Roboto into build/web. Text that
 # Roboto has no glyphs for (emoji, CJK, Arabic...) still makes the engine fetch
 # Noto fallback fonts from fonts.gstatic.com, which the Content-Security-Policy
-# in docker/nginx.conf allows. The static pages load that Roboto from
-# assets/fonts/fallback/ (tool/src/static_pages.dart, bundledRobotoPath), so
-# the build fails if a Flutter release puts it anywhere else.
+# in docker/nginx.conf allows. The static pages draw in the Geist faces
+# bifrost_ui bundles, which they load from assets/packages/bifrost_ui/fonts/
+# (tool/src/static_pages.dart, geistFontFolder and geistFaces), so the build
+# fails if a Flutter release puts them anywhere else.
 RUN test -n "$HEIMDALL_API_BASE_URL" \
       || { echo "HEIMDALL_API_BASE_URL build argument is required" >&2; exit 1; } \
  && flutter build web --release --no-web-resources-cdn \
       --dart-define=HEIMDALL_API_BASE_URL=${HEIMDALL_API_BASE_URL} \
       --dart-define=HEIMDALL_GOOGLE_CLIENT_ID=${HEIMDALL_GOOGLE_CLIENT_ID} \
       --dart-define=HEIMDALL_SCOPE_ID=${HEIMDALL_SCOPE_ID} \
- && { test -f "build/web/assets/fonts/fallback/Roboto-Regular.ttf" \
-      || { echo "the bundled Roboto the static pages load is missing" >&2; exit 1; }; } \
+ && for face in Regular SemiBold Bold ExtraBold; do \
+      test -f "build/web/assets/packages/bifrost_ui/fonts/Geist-$face.ttf" \
+        || { echo "the bundled Geist-$face the static pages load is missing" >&2; exit 1; }; \
+    done \
  && dart run tool/build_static_pages.dart build/web "$HEIMDALL_API_BASE_URL"
 
 # ---------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -256,230 +258,222 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (scopeId != null) SuspendedScopeNotice(scopeId: scopeId),
-              // AF-18d — a deleted person says so before anything else, since
-              // everything below is read-only because of it.
-              if (state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This person is deleted. They are shown for '
-                  'reference and cannot be changed from here.',
-                  icon: Icons.person_off_outlined,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              // AF-18e — this is you. The editing is the same as UI-08's, and
-              // the role is not editable here for anyone.
-              if (_isSelf && !state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This is your own record. Your role is not '
-                  'something you can change here. Change your email '
-                  'address from your profile.',
-                  icon: Icons.person_outline,
-                ),
-                const SizedBox(height: 16),
-              ],
-              Form(
-                key: _formKey,
-                onChanged: () => setState(() {}),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (state.saveFailure
-                        case final Failure failure) ...<Widget>[
-                      if (failure.kind == FailureKind.network)
-                        RetryBanner(onRetry: state.saving ? null : _save)
-                      else
-                        // AF-18c: the API's own strings, as returned.
-                        ErrorBanner(failure: failure),
-                      const SizedBox(height: 16),
-                    ],
-                    if (state.saved) ...<Widget>[
-                      const Notice('Saved.', icon: Icons.check_circle_outline),
-                      const SizedBox(height: 16),
-                    ],
-                    EditableSection(
-                      title: 'Details',
-                      editing: editing,
-                      mayEdit: mayEdit,
-                      saving: state.saving,
-                      canSave: _differsFrom(person) && !state.deleting,
-                      onEdit: _startEditing,
-                      onCancel: _cancelEditing,
-                      onSave: _save,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          TextFormField(
-                            maxLength: nameMaxLength,
-                            controller: _name,
-                            readOnly: !editing,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Name',
-                              editing: editing,
-                            ),
-                            validator: (value) =>
-                                (value?.trim().isEmpty ?? true)
-                                ? 'Enter a name.'
-                                : null,
-                          ),
-                          const SizedBox(height: 16),
-                          // FR-AU-16: your own address is changed from your
-                          // profile, which asks for your password and signs
-                          // you in again; this screen asks for neither.
-                          TextFormField(
-                            controller: _email,
-                            readOnly: !editing || _isSelf,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration:
-                                recordFieldDecoration(
-                                  context,
-                                  label: 'Email',
-                                  editing: editing && !_isSelf,
-                                ).copyWith(
-                                  helperText: editing && _isSelf
-                                      ? 'Change your own email from your '
-                                            'profile.'
-                                      : null,
-                                ),
-                            validator: (value) {
-                              final email = value?.trim() ?? '';
-
-                              if (email.isEmpty) {
-                                return 'Enter an email address.';
-                              }
-
-                              return isPlausibleEmail(email)
-                                  ? null
-                                  : 'Enter a valid email address.';
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (scopeId != null) SuspendedScopeNotice(scopeId: scopeId),
+            // AF-18d — a deleted person says so before anything else, since
+            // everything below is read-only because of it.
+            if (state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This person is deleted. They are shown for '
+                'reference and cannot be changed from here.',
+                icon: Icons.person_off_outlined,
+                isError: true,
               ),
-              const SizedBox(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: DefaultTextStyle.merge(
-                    style: theme.textTheme.bodyMedium,
+              const SizedBox(height: 16),
+            ],
+            // AF-18e — this is you. The editing is the same as UI-08's, and
+            // the role is not editable here for anyone.
+            if (_isSelf && !state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This is your own record. Your role is not '
+                'something you can change here. Change your email '
+                'address from your profile.',
+                icon: Icons.person_outline,
+              ),
+              const SizedBox(height: 16),
+            ],
+            Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (state.saveFailure case final Failure failure) ...<Widget>[
+                    if (failure.kind == FailureKind.network)
+                      RetryBanner(onRetry: state.saving ? null : _save)
+                    else
+                      // AF-18c: the API's own strings, as returned.
+                      ErrorBanner(failure: failure),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.saved) ...<Widget>[
+                    const Notice('Saved.', icon: Icons.check_circle_outline),
+                    const SizedBox(height: 16),
+                  ],
+                  EditableSection(
+                    title: 'Details',
+                    editing: editing,
+                    mayEdit: mayEdit,
+                    saving: state.saving,
+                    canSave: _differsFrom(person) && !state.deleting,
+                    onEdit: _startEditing,
+                    onCancel: _cancelEditing,
+                    onSave: _save,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        _Fact(label: 'Role', value: roleLabel(person.role)),
-                        _Fact(
-                          label: 'Email verified',
-                          value: person.emailVerified ? 'Yes' : 'No',
+                        TextFormField(
+                          maxLength: nameMaxLength,
+                          controller: _name,
+                          readOnly: !editing,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Name',
+                            editing: editing,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Enter a name.'
+                              : null,
                         ),
-                        _Fact(
-                          label: 'Two-factor authentication',
-                          value: person.twoFactorEnabled ? 'On' : 'Off',
-                        ),
-                        _Fact(
-                          label: 'Scope',
-                          value: person.scopeId ?? 'Not a member of a scope',
-                        ),
-                        _Fact(
-                          label: 'Owned scopes',
-                          value: person.ownedScopeIds.isEmpty
-                              ? 'None'
-                              : person.ownedScopeIds.join(', '),
+                        const SizedBox(height: 16),
+                        // FR-AU-16: your own address is changed from your
+                        // profile, which asks for your password and signs
+                        // you in again; this screen asks for neither.
+                        TextFormField(
+                          controller: _email,
+                          readOnly: !editing || _isSelf,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration:
+                              recordFieldDecoration(
+                                context,
+                                label: 'Email',
+                                editing: editing && !_isSelf,
+                              ).copyWith(
+                                helperText: editing && _isSelf
+                                    ? 'Change your own email from your '
+                                          'profile.'
+                                    : null,
+                              ),
+                          validator: (value) {
+                            final email = value?.trim() ?? '';
+
+                            if (email.isEmpty) {
+                              return 'Enter an email address.';
+                            }
+
+                            return isPlausibleEmail(email)
+                                ? null
+                                : 'Enter a valid email address.';
+                          },
                         ),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(BifrostSpace.s16),
+                child: DefaultTextStyle.merge(
+                  style: theme.textTheme.bodyMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      _Fact(label: 'Role', value: roleLabel(person.role)),
+                      _Fact(
+                        label: 'Email verified',
+                        value: person.emailVerified ? 'Yes' : 'No',
+                      ),
+                      _Fact(
+                        label: 'Two-factor authentication',
+                        value: person.twoFactorEnabled ? 'On' : 'Off',
+                      ),
+                      _Fact(
+                        label: 'Scope',
+                        value: person.scopeId ?? 'Not a member of a scope',
+                      ),
+                      _Fact(
+                        label: 'Owned scopes',
+                        value: person.ownedScopeIds.isEmpty
+                            ? 'None'
+                            : person.ownedScopeIds.join(', '),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              // UI-36 — people use the profile screen for their own account,
-              // and a deleted person has no account left to email.
-              if (!state.isReadOnly &&
-                  !_isSelf &&
-                  mayChange &&
-                  _mayEmail(person)) ...<Widget>[
-                const SizedBox(height: 24),
-                AccountEmailsCard(
-                  person: person,
-                  onVerificationRefused: () => ref
-                      .read(
-                        personDetailControllerProvider(widget.personId)
-                            .notifier,
-                      )
-                      .refresh(),
-                ),
-              ],
-              // AF-19d — the controls are disabled on your own record, and
-              // AF-18d leaves a deleted person nothing left to delete.
-              if (!state.isReadOnly && _mayDelete(person)) ...<Widget>[
-                const SizedBox(height: 24),
-                DeleteActions(
-                  recordName: person.name,
-                  noun: 'person',
-                  confirmationValue: person.email,
-                  fieldLabel: 'Email address',
-                  permanentConsequence:
-                      'Their record, the applications they own, their tokens, '
-                      'and their scope membership are all erased.',
-                  anonymises: true,
-                  deleting: state.deleting || state.saving,
-                  failure: state.deleteFailure,
-                  // AF-19d: you cannot delete yourself from here. The API
-                  // refuses it too; this stops the interface offering it.
-                  blockedReason: _isSelf
-                      ? 'You cannot delete your own account from here.'
-                      : null,
-                  // AF-19e: a Scope Admin never sees the permanent deletion.
-                  mayDeletePermanently: _maySeeHardDelete,
-                  // FR-BI-07: a System Admin is told the scopes a customer's
-                  // deletion takes. The preview is theirs alone, and a
-                  // Scope Admin deletes only users, who hold no account.
-                  details: _maySeeHardDelete
-                      ? () async => deletionConfirmDetails(
-                          await ref
-                              .read(customerAccountRepositoryProvider)
-                              .deletionImpact(personId: widget.personId),
-                          self: false,
-                        )
-                      : null,
-                  // UC-10's purge also takes the logically deleted billed
-                  // scopes they alone own, with every member.
-                  permanentDetails: _maySeeHardDelete
-                      ? () async => deletionConfirmDetails(
-                          await ref
-                              .read(customerAccountRepositoryProvider)
-                              .deletionImpact(
-                                personId: widget.personId,
-                                permanent: true,
-                              ),
-                          self: false,
-                        )
-                      : null,
-                  onDelete: () => ref
-                      .read(
-                        personDetailControllerProvider(widget.personId)
-                            .notifier,
-                      )
-                      .delete(),
-                  onDeletePermanently: () => ref
-                      .read(
-                        personDetailControllerProvider(widget.personId)
-                            .notifier,
-                      )
-                      .deletePermanently(),
-                ),
-              ],
+            ),
+            // UI-36 — people use the profile screen for their own account,
+            // and a deleted person has no account left to email.
+            if (!state.isReadOnly &&
+                !_isSelf &&
+                mayChange &&
+                _mayEmail(person)) ...<Widget>[
+              const SizedBox(height: 24),
+              AccountEmailsCard(
+                person: person,
+                onVerificationRefused: () => ref
+                    .read(
+                      personDetailControllerProvider(widget.personId).notifier,
+                    )
+                    .refresh(),
+              ),
             ],
-          ),
+            // AF-19d — the controls are disabled on your own record, and
+            // AF-18d leaves a deleted person nothing left to delete.
+            if (!state.isReadOnly && _mayDelete(person)) ...<Widget>[
+              const SizedBox(height: 24),
+              DeleteActions(
+                recordName: person.name,
+                noun: 'person',
+                confirmationValue: person.email,
+                fieldLabel: 'Email address',
+                permanentConsequence:
+                    'Their record, the applications they own, their tokens, '
+                    'and their scope membership are all erased.',
+                anonymises: true,
+                deleting: state.deleting || state.saving,
+                failure: state.deleteFailure,
+                // AF-19d: you cannot delete yourself from here. The API
+                // refuses it too; this stops the interface offering it.
+                blockedReason: _isSelf
+                    ? 'You cannot delete your own account from here.'
+                    : null,
+                // AF-19e: a Scope Admin never sees the permanent deletion.
+                mayDeletePermanently: _maySeeHardDelete,
+                // FR-BI-07: a System Admin is told the scopes a customer's
+                // deletion takes. The preview is theirs alone, and a
+                // Scope Admin deletes only users, who hold no account.
+                details: _maySeeHardDelete
+                    ? () async => deletionConfirmDetails(
+                        await ref
+                            .read(customerAccountRepositoryProvider)
+                            .deletionImpact(personId: widget.personId),
+                        self: false,
+                      )
+                    : null,
+                // UC-10's purge also takes the logically deleted billed
+                // scopes they alone own, with every member.
+                permanentDetails: _maySeeHardDelete
+                    ? () async => deletionConfirmDetails(
+                        await ref
+                            .read(customerAccountRepositoryProvider)
+                            .deletionImpact(
+                              personId: widget.personId,
+                              permanent: true,
+                            ),
+                        self: false,
+                      )
+                    : null,
+                onDelete: () => ref
+                    .read(
+                      personDetailControllerProvider(widget.personId).notifier,
+                    )
+                    .delete(),
+                onDeletePermanently: () => ref
+                    .read(
+                      personDetailControllerProvider(widget.personId).notifier,
+                    )
+                    .deletePermanently(),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -494,7 +488,7 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

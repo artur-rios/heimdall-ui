@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../../shared/widgets/record_state_pill.dart';
 import '../../scopes/presentation/scope_changes.dart';
 import '../domain/scope_permission.dart';
 import 'permission_list_controller.dart';
@@ -123,7 +124,7 @@ class _PermissionListScreenState extends ConsumerState<PermissionListScreen> {
                       CollectionColumn<ScopePermission>(
                         label: 'State',
                         cell: (permission) =>
-                            Text(permission.isDeleted ? 'Deleted' : 'Active'),
+                            RecordStatePill(isDeleted: permission.isDeleted),
                       ),
                     ],
                   ),

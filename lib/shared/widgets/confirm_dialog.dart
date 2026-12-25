@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// More for a confirmation to show — what else the action takes, say — read
@@ -32,38 +33,38 @@ Future<bool> showConfirm({
   bool destructive = false,
   ConfirmDetails? details,
 }) async {
-  final confirmed = await showDialog<bool>(
+  // From medium up an AlertDialog, in a compact window a bottom sheet; the
+  // buttons, their order and what they return are the same in both. Barrier
+  // tap, back and swipe-down pop null, which is a "no" below.
+  final confirmed = await showBifrostDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      // Scrolls rather than overflowing when a phone's keyboard is open.
-      scrollable: true,
-      title: Text(title),
-      content: details == null
-          ? Text(message)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                details.content,
-                const SizedBox(height: 16),
-                Text(message),
-              ],
-            ),
-      actions: <Widget>[
-        TextButton(
-          autofocus: destructive,
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancelLabel),
-        ),
-        FilledButton(
-          style: confirmButtonStyle(context, destructive),
-          onPressed: details?.blocksConfirm ?? false
-              ? null
-              : () => Navigator.of(context).pop(true),
-          child: Text(confirmLabel),
-        ),
-      ],
-    ),
+    size: BifrostDialogSize.confirmation,
+    title: title,
+    content: (context) => details == null
+        ? Text(message)
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              details.content,
+              const SizedBox(height: BifrostSpace.s16),
+              Text(message),
+            ],
+          ),
+    actions: (context) => <Widget>[
+      TextButton(
+        autofocus: destructive,
+        onPressed: () => Navigator.of(context).pop(false),
+        child: Text(cancelLabel),
+      ),
+      FilledButton(
+        style: confirmButtonStyle(context, destructive),
+        onPressed: details?.blocksConfirm ?? false
+            ? null
+            : () => Navigator.of(context).pop(true),
+        child: Text(confirmLabel),
+      ),
+    ],
   );
 
   return confirmed ?? false;
@@ -90,8 +91,9 @@ Future<bool> showTypeToConfirm({
   bool destructive = false,
   ConfirmDetails? details,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showBifrostDialogRoute<bool>(
     context: context,
+    size: BifrostDialogSize.confirmation,
     builder: (context) => _TypeToConfirmDialog(
       title: title,
       message: message,
@@ -150,22 +152,21 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AlertDialog(
-      // Scrolls rather than overflowing when a phone's keyboard is open.
-      scrollable: true,
-      title: Text(widget.title),
+    return BifrostDialogLayout(
+      size: BifrostDialogSize.confirmation,
+      title: widget.title,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (widget.details case final details?) ...<Widget>[
             details.content,
-            const SizedBox(height: 16),
+            const SizedBox(height: BifrostSpace.s16),
           ],
           Text(widget.message),
-          const SizedBox(height: 16),
+          const SizedBox(height: BifrostSpace.s16),
           Text(widget.confirmationValue, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: BifrostSpace.s8),
           TextField(
             controller: _typed,
             autofocus: true,

@@ -1,11 +1,12 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tile_icon.dart';
 
 /// One figure: what it counts, the number, and a line about it.
 ///
-/// Laid out beside its icon when there is room, and under it on a phone,
-/// where two tiles share a row.
+/// Laid out beside its icon when there is room, and under it when its
+/// content is narrower than 200 px.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -53,10 +54,7 @@ class StatTile extends StatelessWidget {
       value,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: valueColor,
-      ),
+      style: theme.textTheme.headlineMedium?.copyWith(color: valueColor),
     );
 
     if (tooltip case final message?) {
@@ -108,7 +106,7 @@ class StatTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: LayoutBuilder(
             builder: (context, constraints) => constraints.maxWidth < 200
                 ? Column(

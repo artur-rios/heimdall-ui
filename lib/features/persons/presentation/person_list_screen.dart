@@ -9,6 +9,7 @@ import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/list_filters.dart';
 import '../../../shared/widgets/list_scaffold.dart';
+import '../../../shared/widgets/record_state_pill.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../scopes/presentation/scope_changes.dart';
 import '../domain/person.dart';
@@ -132,7 +133,7 @@ class _PersonListScreenState extends ConsumerState<PersonListScreen> {
                   CollectionColumn<Person>(
                     label: 'State',
                     cell: (person) =>
-                        Text(person.isDeleted ? 'Deleted' : 'Active'),
+                        RecordStatePill(isDeleted: person.isDeleted),
                   ),
                 ],
               ),

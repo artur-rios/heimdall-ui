@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/core/network/envelope.dart' as envelope;
 import 'package:heimdall_ui/core/result/result.dart';
 import 'package:heimdall_ui/shared/paging/list_state.dart';
+import 'package:heimdall_ui/shared/widgets/adaptive_collection.dart';
 import 'package:heimdall_ui/shared/widgets/collection_states.dart';
 import 'package:heimdall_ui/shared/widgets/list_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../support/pump_app.dart';
 
 class _Loading implements ListLoading<String, int> {
   @override
@@ -207,4 +211,58 @@ void main() {
     // Then
     expect(find.text('rows 1,2'), findsOneWidget);
   });
+
+  for (final width in <double>[800, 1600]) {
+    testWidgets(
+      'GivenAWindow${width.round()}Wide_WhenThePlaceholderGivesWayToTheTable_ThenBothHaveTheSameEdges',
+      (tester) async {
+        // Given
+        useWindow(tester, Size(width, 900));
+        Widget listing(ListState<String, int> state) => MaterialApp(
+          theme: buildLightTheme(),
+          home: Scaffold(
+            body: ListScaffold<String, int, _Loaded>(
+              state: state,
+              onRetry: () {},
+              empty: (query) => Text('empty for $query'),
+              loaded: (loaded) => AdaptiveCollection<int>(
+                items: loaded.items,
+                pageNumber: 1,
+                totalPages: 1,
+                totalItems: loaded.items.length,
+                onPageChanged: (_) {},
+                title: (item) => 'Row $item',
+                columns: <CollectionColumn<int>>[
+                  CollectionColumn<int>(
+                    label: 'Number',
+                    cell: (item) => Text('$item'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpWidget(listing(_Loading()));
+        final bar = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(CollectionLoading),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+
+        // When
+        await tester.pumpWidget(listing(_Loaded(const <int>[1, 2])));
+        await tester.pumpAndSettle();
+
+        // Then
+        // FR-UX-04's AF-10e: the placeholder occupies the space the rows
+        // will, so nothing moves sideways when they arrive.
+        final table = tester.getRect(find.byType(DataTable));
+        expect(bar.left, table.left);
+        expect(bar.right, table.right);
+      },
+    );
+  }
 }

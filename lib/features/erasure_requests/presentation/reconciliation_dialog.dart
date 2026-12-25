@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -158,10 +159,7 @@ class _ReconciliationDialogState extends ConsumerState<_ReconciliationDialog> {
         Text('Not found: ${notFound.length}'),
         if (notFound.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
-          SelectableText(
-            notFound.join('\n'),
-            style: const TextStyle(fontFamily: 'monospace'),
-          ),
+          SelectableText(notFound.join('\n'), style: BifrostTextStyles.mono),
           TextButton.icon(
             icon: const Icon(Icons.copy_outlined),
             label: const Text('Copy'),

@@ -10,6 +10,7 @@ import '../../../core/result/result.dart';
 import '../../../core/scope/scope_source.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/navigation/public_home.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/notice.dart';
@@ -125,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Form(
@@ -138,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Text('Heimdall', style: theme.textTheme.headlineMedium),
+                        Text('Heimdall', style: theme.textTheme.displaySmall),
                         const SizedBox(height: 8),
                         Text(
                           'Sign in to continue',
@@ -249,16 +250,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               : null,
                         ),
                         const SizedBox(height: 24),
-                        FilledButton(
-                          onPressed: _submitting ? null : _submit,
-                          child: _submitting
-                              ? const SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Sign in'),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Sign in'),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         // UI-03 step 1: the recovery screen is reached from here,

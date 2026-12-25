@@ -243,9 +243,9 @@ hero, the features, how it works, the plans, the waiting list and a footer, in t
 medium below 960) and in its light and dark colours. The app has no public page of its own: `/welcome`, where it
 was, answers a 301 to `/`. The feature, badge, documentation and check icons are Material icons, drawn as inline
 SVG from the glyphs of the font Flutter bundles
-(`tool/src/material_icons.dart`, Apache 2.0), and the mark is `web/favicon.svg`'s. The text is the Roboto the image
-bundles for the app (`/assets/fonts/fallback/Roboto-Regular.ttf`, there because the Dockerfile builds with
-`--no-web-resources-cdn`), loaded from the same origin. The plans' prices come from the pricing page's script, and a
+(`tool/src/material_icons.dart`, Apache 2.0), and the mark is `web/favicon.svg`'s. The text is Geist, from the faces
+the `bifrost_ui` package bundles for the app (`/assets/packages/bifrost_ui/fonts/`, where the Flutter build puts
+them), loaded from the same origin. The plans' prices come from the pricing page's script, and a
 pair of radio buttons chooses monthly or yearly without a script where the browser supports `:has()`; elsewhere the
 monthly prices show, without the choice. The waiting list's form is hidden in the page and shown by its script,
 `/static-pages/waiting-list.js`, which sends it to `POST /api/waiting-list` on `HEIMDALL_API_BASE_URL` (in
@@ -333,7 +333,7 @@ their stylesheet is inline (`'unsafe-inline'` in `style-src`), the pricing and h
 | `style-src` | `'self' 'unsafe-inline' https://accounts.google.com/gsi/style` | The engine and Google Sign-In inject `<style>` elements and style attributes; Google Sign-In's stylesheet |
 | `connect-src` | `'self'`, the API's origin, `https://accounts.google.com/gsi/`, `https://*.googleusercontent.com`, `https://fonts.gstatic.com` | API calls; Google Sign-In's endpoints; Google profile pictures, which the engine fetches; the Noto fallback fonts the engine fetches for text the bundled Roboto has no glyphs for (emoji, CJK, Arabic and other scripts). The engine registers those bytes itself, so `font-src` needs no entry for them |
 | `img-src` | `'self' data: https://*.googleusercontent.com` | Inline images; Google profile pictures shown as images |
-| `font-src`, `manifest-src` | `'self'` | The bundled fonts (`--no-web-resources-cdn` bundles CanvasKit and Roboto) and the manifest |
+| `font-src`, `manifest-src` | `'self'` | The fonts loaded as CSS fonts, all from the build: the Geist faces of the public pages and of the sign-in page's two HTML inputs (`/assets/packages/bifrost_ui/fonts/`); and the manifest |
 | `frame-src` | `https://accounts.google.com/gsi/` | The Google Sign-In button and its prompts |
 | `object-src`, `base-uri`, `form-action`, `frame-ancestors` | `'none'`, `'self'`, `'self'`, `'none'` | Nothing else may embed, re-base, post from or frame the page |
 

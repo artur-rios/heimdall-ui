@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
+import '../layout/page_layout.dart';
 import '../paging/list_state.dart';
 import 'collection_states.dart';
 
@@ -65,7 +66,14 @@ class ListScaffold<Q, T, L extends ListLoaded<Q, T>> extends StatelessWidget {
   final ListForbidden? forbidden;
 
   @override
-  Widget build(BuildContext context) => switch (state) {
+  Widget build(BuildContext context) => Padding(
+    // The page's side margin, which the filters above share, so the two line
+    // up under the title.
+    padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+    child: _content(),
+  );
+
+  Widget _content() => switch (state) {
     ListFailed(:final failure)
         when failure.kind == FailureKind.forbidden && forbidden != null =>
       CollectionEmpty(

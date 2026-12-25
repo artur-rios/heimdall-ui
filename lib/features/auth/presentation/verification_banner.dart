@@ -1,6 +1,8 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/layout/page_layout.dart';
 import '../domain/session.dart';
 import 'email_verification_controller.dart';
 import 'session_controller.dart';
@@ -52,7 +54,15 @@ class VerificationBanner extends ConsumerWidget {
     return Material(
       color: scheme.secondaryContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        // The band spans the panel, and what it holds lines up with the
+        // page: its start at the page inset, and its last button's label or
+        // glyph ending at it, as the toolbar's actions do.
+        padding: EdgeInsets.fromLTRB(
+          pagePadding(context),
+          BifrostSpace.s12,
+          pagePadding(context) - BifrostSpace.s12,
+          BifrostSpace.s12,
+        ),
         child: Row(
           children: <Widget>[
             Icon(

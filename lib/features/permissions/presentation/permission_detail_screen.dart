@@ -7,6 +7,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -223,144 +224,138 @@ class _PermissionDetailScreenState
     final editing = _editing && !state.isReadOnly && mayChange;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SuspendedScopeNotice(scopeId: widget.scopeId),
-              // AF-26d — a deleted permission says so before anything else.
-              if (state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This permission is deleted. It is shown for '
-                  'reference and cannot be changed from here.',
-                  icon: Icons.delete_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              Form(
-                key: _formKey,
-                onChanged: () => setState(() {}),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (state.saveFailure
-                        case final Failure failure) ...<Widget>[
-                      if (failure.kind == FailureKind.network)
-                        RetryBanner(onRetry: state.saving ? null : _save)
-                      else
-                        // AF-26c: the API's own strings, as returned.
-                        ErrorBanner(failure: failure),
-                      const SizedBox(height: 16),
-                    ],
-                    if (state.saved) ...<Widget>[
-                      Notice(
-                        state.claimChanged
-                            ? (permission.includeAsJwtClaim
-                                  ? 'Saved. Tokens this scope issues from now '
-                                        'on carry this permission; tokens '
-                                        'already issued do not.'
-                                  : 'Saved. Tokens this scope issues from now '
-                                        'on omit this permission; tokens '
-                                        'already issued still carry it until '
-                                        'they expire.')
-                            : 'Saved.',
-                        icon: Icons.check_circle_outline,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    EditableSection(
-                      title: 'Details',
-                      editing: editing,
-                      mayEdit: !state.isReadOnly && mayChange,
-                      saving: state.saving,
-                      canSave: _differsFrom(permission) && !state.deleting,
-                      onEdit: _startEditing,
-                      onCancel: _cancelEditing,
-                      onSave: _save,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          TextFormField(
-                            maxLength: nameMaxLength,
-                            controller: _name,
-                            readOnly: !editing,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Name',
-                              editing: editing,
-                            ),
-                            validator: (value) =>
-                                (value?.trim().isEmpty ?? true)
-                                ? 'Enter a name for the permission.'
-                                : null,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            maxLength: descriptionMaxLength,
-                            controller: _description,
-                            readOnly: !editing,
-                            minLines: 2,
-                            maxLines: 4,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Description',
-                              editing: editing,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // FR-PM-04 — what the flag means, wherever it is
-                          // shown.
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Include in tokens'),
-                            subtitle: const Text(
-                              'Every token this scope issues from now on '
-                              'carries this permission as a claim. Tokens '
-                              'already issued are unaffected until they '
-                              'expire.',
-                            ),
-                            value: _includeAsJwtClaim,
-                            onChanged: (state.saving || !editing)
-                                ? null
-                                : (value) => setState(
-                                    () => _includeAsJwtClaim = value,
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SuspendedScopeNotice(scopeId: widget.scopeId),
+            // AF-26d — a deleted permission says so before anything else.
+            if (state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This permission is deleted. It is shown for '
+                'reference and cannot be changed from here.',
+                icon: Icons.delete_outline,
+                isError: true,
               ),
-              // AF-26d leaves a deleted permission nothing left to delete.
-              if (!state.isReadOnly) ...<Widget>[
-                const SizedBox(height: 24),
-                DeleteActions(
-                  recordName: permission.name,
-                  noun: 'permission',
-                  confirmationValue: permission.name,
-                  fieldLabel: 'Permission name',
-                  permanentConsequence:
-                      'The permission is erased. Tokens already issued that '
-                      'carry it keep doing so until they expire.',
-                  deleting: state.deleting || state.saving,
-                  failure: state.deleteFailure,
-                  // AF-27d: a Scope Admin never sees the permanent deletion.
-                  mayDeletePermanently: _maySeeHardDelete,
-                  onDelete: () => ref
-                      .read(permissionDetailControllerProvider(_ref).notifier)
-                      .delete(),
-                  onDeletePermanently: () => ref
-                      .read(permissionDetailControllerProvider(_ref).notifier)
-                      .deletePermanently(),
-                ),
-              ],
+              const SizedBox(height: 16),
             ],
-          ),
+            Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (state.saveFailure case final Failure failure) ...<Widget>[
+                    if (failure.kind == FailureKind.network)
+                      RetryBanner(onRetry: state.saving ? null : _save)
+                    else
+                      // AF-26c: the API's own strings, as returned.
+                      ErrorBanner(failure: failure),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.saved) ...<Widget>[
+                    Notice(
+                      state.claimChanged
+                          ? (permission.includeAsJwtClaim
+                                ? 'Saved. Tokens this scope issues from now '
+                                      'on carry this permission; tokens '
+                                      'already issued do not.'
+                                : 'Saved. Tokens this scope issues from now '
+                                      'on omit this permission; tokens '
+                                      'already issued still carry it until '
+                                      'they expire.')
+                          : 'Saved.',
+                      icon: Icons.check_circle_outline,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  EditableSection(
+                    title: 'Details',
+                    editing: editing,
+                    mayEdit: !state.isReadOnly && mayChange,
+                    saving: state.saving,
+                    canSave: _differsFrom(permission) && !state.deleting,
+                    onEdit: _startEditing,
+                    onCancel: _cancelEditing,
+                    onSave: _save,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        TextFormField(
+                          maxLength: nameMaxLength,
+                          controller: _name,
+                          readOnly: !editing,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Name',
+                            editing: editing,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Enter a name for the permission.'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          maxLength: descriptionMaxLength,
+                          controller: _description,
+                          readOnly: !editing,
+                          minLines: 2,
+                          maxLines: 4,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Description',
+                            editing: editing,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // FR-PM-04 — what the flag means, wherever it is
+                        // shown.
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Include in tokens'),
+                          subtitle: const Text(
+                            'Every token this scope issues from now on '
+                            'carries this permission as a claim. Tokens '
+                            'already issued are unaffected until they '
+                            'expire.',
+                          ),
+                          value: _includeAsJwtClaim,
+                          onChanged: (state.saving || !editing)
+                              ? null
+                              : (value) =>
+                                    setState(() => _includeAsJwtClaim = value),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // AF-26d leaves a deleted permission nothing left to delete.
+            if (!state.isReadOnly) ...<Widget>[
+              const SizedBox(height: 24),
+              DeleteActions(
+                recordName: permission.name,
+                noun: 'permission',
+                confirmationValue: permission.name,
+                fieldLabel: 'Permission name',
+                permanentConsequence:
+                    'The permission is erased. Tokens already issued that '
+                    'carry it keep doing so until they expire.',
+                deleting: state.deleting || state.saving,
+                failure: state.deleteFailure,
+                // AF-27d: a Scope Admin never sees the permanent deletion.
+                mayDeletePermanently: _maySeeHardDelete,
+                onDelete: () => ref
+                    .read(permissionDetailControllerProvider(_ref).notifier)
+                    .delete(),
+                onDeletePermanently: () => ref
+                    .read(permissionDetailControllerProvider(_ref).notifier)
+                    .deletePermanently(),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_pager.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -179,7 +181,12 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
       body: switch (state) {
-        ScopeOwnersLoading() => const CollectionLoading(rows: 4),
+        // The page's side margin and the owners' reading column, where the
+        // list will be.
+        ScopeOwnersLoading() => Padding(
+          padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+          child: const PageColumn.reading(child: CollectionLoading(rows: 4)),
+        ),
         // A Scope Admin who has just removed their own ownership is refused
         // the scope from then on; retrying would only be refused again.
         ScopeOwnersUnavailable(:final failure)
@@ -206,138 +213,144 @@ class _ScopeOwnersScreenState extends ConsumerState<ScopeOwnersScreen> {
     final theme = Theme.of(context);
     final mayChange = scopeOffersChanges(ref, widget.scopeId);
 
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: <Widget>[
-        SuspendedScopeNotice(scopeId: widget.scopeId),
-        // AF-14a to AF-14d: whatever the API refused, in its own words.
-        if (state.failure case final failure?) ...<Widget>[
-          ErrorBanner(failure: failure),
-          const SizedBox(height: 16),
-        ],
-        // AF-14h: an add that invited rather than added says so.
-        if (state.notice case final notice?) ...<Widget>[
-          Notice(notice),
-          const SizedBox(height: 16),
-        ],
-        // A Wrap rather than a Row: on a narrow window the heading and the two
-        // controls do not fit on one line, and an overflowing header hides the
-        // control that adds an owner.
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            Text('Owners', style: theme.textTheme.titleLarge),
-            if (mayChange) ...<Widget>[
-              TextButton.icon(
-                onPressed: state.busy ? null : _addExisting,
-                icon: const Icon(Icons.person_add_alt),
-                label: const Text('Add existing'),
-              ),
-              FilledButton.icon(
-                onPressed: state.busy ? null : _createNew,
-                icon: const Icon(Icons.person_add),
-                label: const Text('Create owner'),
-              ),
-            ],
+    return LayoutBuilder(
+      // A reading column at the start edge; the list keeps the full
+      // width, so its scroll bar stays at the page's edge.
+      builder: (context, constraints) => ListView(
+        padding: readingListInsets(context, constraints.maxWidth),
+        children: <Widget>[
+          SuspendedScopeNotice(scopeId: widget.scopeId),
+          // AF-14a to AF-14d: whatever the API refused, in its own words.
+          if (state.failure case final failure?) ...<Widget>[
+            ErrorBanner(failure: failure),
+            const SizedBox(height: 16),
           ],
-        ),
-        const SizedBox(height: 8),
-        Column(
-          key: const Key('owners-section'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            if (state.owners.isEmpty)
-              const CollectionEmpty(
-                title: 'No owners recorded',
-                message: 'The API reports no owners for this scope.',
-                icon: Icons.shield_outlined,
-              )
-            else
-              Card(
-                child: Column(
-                  children: <Widget>[
-                    for (final owner in state.owners)
-                      ListTile(
-                        leading: const Icon(Icons.shield_outlined),
-                        title: Text(owner.name),
-                        subtitle: Text(owner.email),
-                        // Removing an owner is a change: the API refuses it
-                        // on a suspended scope.
-                        trailing: mayChange
-                            ? IconButton(
-                                tooltip: state.canRemove
-                                    ? 'Remove owner'
-                                    : 'A scope must keep at least one owner',
-                                icon: const Icon(Icons.person_remove_outlined),
-                                // AF-14a: the only owner cannot be removed.
-                                onPressed: (state.busy || !state.canRemove)
-                                    ? null
-                                    : () => _remove(owner),
-                              )
-                            : null,
-                      ),
-                  ],
+          // AF-14h: an add that invited rather than added says so.
+          if (state.notice case final notice?) ...<Widget>[
+            Notice(notice),
+            const SizedBox(height: 16),
+          ],
+          // A Wrap rather than a Row: on a narrow window the heading and the two
+          // controls do not fit on one line, and an overflowing header hides the
+          // control that adds an owner.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text('Owners', style: theme.textTheme.titleLarge),
+              if (mayChange) ...<Widget>[
+                TextButton.icon(
+                  onPressed: state.busy ? null : _addExisting,
+                  icon: const Icon(Icons.person_add_alt),
+                  label: const Text('Add existing'),
                 ),
-              ),
-            // #159: a scope can have more owners than one page.
-            if (state.ownersPage.totalPages > 1)
-              CollectionPager(
-                pageNumber: state.ownersPage.pageNumber,
-                totalPages: state.ownersPage.totalPages,
-                totalItems: state.ownersPage.totalItems,
-                onPageChanged: state.busy ? null : _controller.goToOwnersPage,
-              ),
-          ],
-        ),
-        if (state.invitations.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 24),
-          Text('Pending invitations', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'They become owners only once they accept, signed in as '
-            'themselves.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: <Widget>[
-                for (final invitation in state.invitations)
-                  ListTile(
-                    leading: const Icon(Icons.schedule_send_outlined),
-                    title: Text(invitation.inviteeName),
-                    subtitle: Text(_invitationLine(invitation)),
-                    trailing: TextButton(
-                      onPressed: state.busy
-                          ? null
-                          : () => _withdraw(invitation),
-                      child: const Text('Withdraw'),
-                    ),
-                  ),
+                FilledButton.icon(
+                  onPressed: state.busy ? null : _createNew,
+                  icon: const Icon(Icons.person_add),
+                  label: const Text('Create owner'),
+                ),
               ],
-            ),
-          ),
-        ],
-        if (mayChange) ...<Widget>[
-          const SizedBox(height: 24),
-          Text('Promote a user', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'A user of this scope can be promoted to Scope Admin, which makes '
-            'them a co-owner.',
-            style: theme.textTheme.bodyMedium,
+            ],
           ),
           const SizedBox(height: 8),
-          _PromotionSection(
-            scopeId: widget.scopeId,
-            ownerIds: state.ownerIds,
-            busy: state.busy,
-            onPromote: _promote,
+          Column(
+            key: const Key('owners-section'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (state.owners.isEmpty)
+                const CollectionEmpty(
+                  title: 'No owners recorded',
+                  message: 'The API reports no owners for this scope.',
+                  icon: Icons.shield_outlined,
+                )
+              else
+                Card(
+                  child: Column(
+                    children: <Widget>[
+                      for (final owner in state.owners)
+                        ListTile(
+                          leading: const Icon(Icons.shield_outlined),
+                          title: Text(owner.name),
+                          subtitle: Text(owner.email),
+                          // Removing an owner is a change: the API refuses it
+                          // on a suspended scope.
+                          trailing: mayChange
+                              ? IconButton(
+                                  tooltip: state.canRemove
+                                      ? 'Remove owner'
+                                      : 'A scope must keep at least one owner',
+                                  icon: const Icon(
+                                    Icons.person_remove_outlined,
+                                  ),
+                                  // AF-14a: the only owner cannot be removed.
+                                  onPressed: (state.busy || !state.canRemove)
+                                      ? null
+                                      : () => _remove(owner),
+                                )
+                              : null,
+                        ),
+                    ],
+                  ),
+                ),
+              // #159: a scope can have more owners than one page.
+              if (state.ownersPage.totalPages > 1)
+                CollectionPager(
+                  pageNumber: state.ownersPage.pageNumber,
+                  totalPages: state.ownersPage.totalPages,
+                  totalItems: state.ownersPage.totalItems,
+                  onPageChanged: state.busy ? null : _controller.goToOwnersPage,
+                ),
+            ],
           ),
+          if (state.invitations.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 24),
+            Text('Pending invitations', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'They become owners only once they accept, signed in as '
+              'themselves.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: <Widget>[
+                  for (final invitation in state.invitations)
+                    ListTile(
+                      leading: const Icon(Icons.schedule_send_outlined),
+                      title: Text(invitation.inviteeName),
+                      subtitle: Text(_invitationLine(invitation)),
+                      trailing: TextButton(
+                        onPressed: state.busy
+                            ? null
+                            : () => _withdraw(invitation),
+                        child: const Text('Withdraw'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (mayChange) ...<Widget>[
+            const SizedBox(height: 24),
+            Text('Promote a user', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'A user of this scope can be promoted to Scope Admin, which makes '
+              'them a co-owner.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            _PromotionSection(
+              scopeId: widget.scopeId,
+              ownerIds: state.ownerIds,
+              busy: state.busy,
+              onPromote: _promote,
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -415,7 +428,7 @@ class _PromotionSectionState extends ConsumerState<_PromotionSection> {
         const SizedBox(height: 8),
         switch (state) {
           ScopeUsersLoading() => const Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(BifrostSpace.s16),
             child: LinearProgressIndicator(),
           ),
           ScopeUsersFailed(:final failure) => CollectionFailed(
@@ -631,14 +644,26 @@ class _CreateOwnerDialogState extends State<_CreateOwnerDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(96, 40)),
         onPressed: _sending ? null : _submit,
-        child: _sending
-            ? const SizedBox.square(
+        // The label keeps its room while the spinner stands in for it, so
+        // the button keeps its width and the action row does not jump.
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Visibility(
+              visible: !_sending,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: const Text('Create'),
+            ),
+            if (_sending)
+              const SizedBox.square(
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Text('Create'),
+              ),
+          ],
+        ),
       ),
     ],
   );

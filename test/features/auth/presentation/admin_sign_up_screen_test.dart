@@ -13,6 +13,7 @@ import 'package:heimdall_ui/core/scope/scope_source.dart';
 import 'package:heimdall_ui/features/auth/domain/auth_repository.dart';
 import 'package:heimdall_ui/features/auth/domain/google_sign_in_gateway.dart';
 import 'package:heimdall_ui/features/auth/presentation/admin_sign_up_screen.dart';
+import 'package:heimdall_ui/features/auth/presentation/auth_heading.dart';
 import 'package:heimdall_ui/features/auth/presentation/login_screen.dart';
 import 'package:heimdall_ui/features/auth/presentation/session_controller.dart';
 import 'package:heimdall_ui/features/registration/domain/registration_mode.dart';
@@ -147,6 +148,18 @@ void main() {
       const Success<RegistrationMode>(RegistrationMode.inviteOnly),
     );
     answerCheckWith(const InvitationCodeCheck(valid: true));
+  });
+
+  testWidgets('GivenTheForm_WhenOpened_ThenItsTitleIsAnAuthHeading', (
+    tester,
+  ) async {
+    // Given / When
+    await pump(tester);
+
+    // Then
+    // The heading that steps down where its display size would take three
+    // lines on a phone, as this long one does.
+    expect(find.widgetWithText(AuthHeading, _title), findsOneWidget);
   });
 
   testWidgets('GivenHeimdallInviteOnly_WhenOpened_ThenTheFormIsShown', (

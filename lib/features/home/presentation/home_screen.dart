@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/layout/app_shell.dart';
-import '../../../shared/layout/breakpoints.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../profile/presentation/profile_controller.dart';
@@ -94,50 +94,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: () => _refresh(force: true),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.all(
-            context.breakpoint == Breakpoint.compact ? 16 : 24,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1080),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Greeting(principal: principal),
-                  const SizedBox(height: 24),
-                  // UI-39: shown only while there is something to answer.
-                  if (principal.administersAnything)
-                    ScopeInvitationsCard(
-                      onAccepted: () {
-                        // The answer can arrive after Home was left.
-                        if (!mounted) {
-                          return;
-                        }
+          // The page's own margin and column, so the dashboard starts under
+          // the title as a listing does.
+          padding: pageInsets(context),
+          child: PageColumn.list(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Greeting(principal: principal),
+                const SizedBox(height: 24),
+                // UI-39: shown only while there is something to answer.
+                if (principal.administersAnything)
+                  ScopeInvitationsCard(
+                    onAccepted: () {
+                      // The answer can arrive after Home was left.
+                      if (!mounted) {
+                        return;
+                      }
 
-                        unawaited(
-                          ref
-                              .read(dashboardControllerProvider.notifier)
-                              .load(force: true),
-                        );
-                      },
-                    ),
-                  if (dashboard != null) ...<Widget>[
-                    AdminDashboard(
-                      state: dashboard,
-                      isSystemAdmin: principal.isSystemAdmin,
-                      mayCreateScope: principal.mayCreateScopes,
-                      onRetry: () => _refresh(force: true),
-                    ),
-                    const SizedBox(height: 32),
-                  ],
-                  const SectionTitle('Your account'),
-                  const SizedBox(height: 12),
-                  AccountSummary(
-                    principal: principal,
-                    viaGoogle: session.token.viaGoogle,
+                      unawaited(
+                        ref
+                            .read(dashboardControllerProvider.notifier)
+                            .load(force: true),
+                      );
+                    },
                   ),
+                if (dashboard != null) ...<Widget>[
+                  AdminDashboard(
+                    state: dashboard,
+                    isSystemAdmin: principal.isSystemAdmin,
+                    mayCreateScope: principal.mayCreateScopes,
+                    onRetry: () => _refresh(force: true),
+                  ),
+                  const SizedBox(height: 32),
                 ],
-              ),
+                const SectionTitle('Your account'),
+                const SizedBox(height: 12),
+                AccountSummary(
+                  principal: principal,
+                  viaGoogle: session.token.viaGoogle,
+                ),
+              ],
             ),
           ),
         ),

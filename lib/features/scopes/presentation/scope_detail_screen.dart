@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/delete_actions.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -305,174 +307,169 @@ class _ScopeDetailScreenState extends ConsumerState<ScopeDetailScreen> {
     final editing = _editing && mayEdit;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              // AF-12d — a deleted scope says so before anything else, since
-              // everything below it is read-only because of it.
-              if (state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This scope is deleted. It is shown for reference and cannot be '
-                  'changed from here.',
-                  icon: Icons.delete_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              SuspendedScopeNotice(scopeId: scope.id, scope: scope),
-              _ScopeId(scopeId: scope.id),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // AF-12d — a deleted scope says so before anything else, since
+            // everything below it is read-only because of it.
+            if (state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This scope is deleted. It is shown for reference and cannot be '
+                'changed from here.',
+                icon: Icons.delete_outline,
+                isError: true,
+              ),
               const SizedBox(height: 16),
-              Form(
-                key: _formKey,
-                onChanged: () => setState(() {}),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (state.saveFailure
-                        case final Failure failure) ...<Widget>[
-                      if (failure.kind == FailureKind.network)
-                        RetryBanner(onRetry: state.saving ? null : _save)
-                      else
-                        // AF-12c: the API's own strings, as returned.
-                        ErrorBanner(failure: failure),
-                      const SizedBox(height: 16),
-                    ],
-                    if (state.saved) ...<Widget>[
-                      const Notice('Saved.'),
-                      const SizedBox(height: 16),
-                    ],
-                    EditableSection(
-                      title: 'Details',
-                      editing: editing,
-                      mayEdit: mayEdit,
-                      saving: state.saving,
-                      // AF-12e: nothing to save is not an action.
-                      canSave: _differsFrom(scope) && !state.deleting,
-                      onEdit: _startEditing,
-                      onCancel: _cancelEditing,
-                      onSave: _save,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          TextFormField(
-                            maxLength: nameMaxLength,
-                            controller: _name,
-                            readOnly: !editing,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Name',
-                              editing: editing,
-                            ),
-                            validator: (value) =>
-                                (value?.trim().isEmpty ?? true)
-                                ? 'Enter a name for the scope.'
-                                : null,
+            ],
+            SuspendedScopeNotice(scopeId: scope.id, scope: scope),
+            _ScopeId(scopeId: scope.id),
+            const SizedBox(height: 16),
+            Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (state.saveFailure case final Failure failure) ...<Widget>[
+                    if (failure.kind == FailureKind.network)
+                      RetryBanner(onRetry: state.saving ? null : _save)
+                    else
+                      // AF-12c: the API's own strings, as returned.
+                      ErrorBanner(failure: failure),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.saved) ...<Widget>[
+                    const Notice('Saved.'),
+                    const SizedBox(height: 16),
+                  ],
+                  EditableSection(
+                    title: 'Details',
+                    editing: editing,
+                    mayEdit: mayEdit,
+                    saving: state.saving,
+                    // AF-12e: nothing to save is not an action.
+                    canSave: _differsFrom(scope) && !state.deleting,
+                    onEdit: _startEditing,
+                    onCancel: _cancelEditing,
+                    onSave: _save,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        TextFormField(
+                          maxLength: nameMaxLength,
+                          controller: _name,
+                          readOnly: !editing,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Name',
+                            editing: editing,
                           ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            maxLength: descriptionMaxLength,
-                            controller: _description,
-                            readOnly: !editing,
-                            minLines: 2,
-                            maxLines: 4,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Description',
-                              editing: editing,
-                            ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Enter a name for the scope.'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          maxLength: descriptionMaxLength,
+                          controller: _description,
+                          readOnly: !editing,
+                          minLines: 2,
+                          maxLines: 4,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Description',
+                            editing: editing,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(BifrostSpace.s16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Owners', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    // Identifiers mean nothing to a reader; the Owners
+                    // screen linked below names each one.
+                    Text(switch (scope.ownerCount) {
+                      0 => 'No owners recorded.',
+                      1 => '1 owner. Open Owners below to see who.',
+                      final count =>
+                        '$count owners. Open Owners below to see who.',
+                    }),
+                    // UC-82: the account paying for this scope is frozen,
+                    // its holder deleted; a System Admin bills it to an
+                    // owner's.
+                    if (_isSystemAdmin &&
+                        !state.isReadOnly &&
+                        scope.customerAccountFrozen) ...<Widget>[
+                      const SizedBox(height: 12),
+                      const Notice(
+                        'The holder of the account paying for this scope is '
+                        'deleted. Its users keep signing in, but it takes no '
+                        "new users until it is moved to an owner's account.",
+                        isError: true,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: ScopeDetailScreen.moveKey,
+                        icon: const Icon(Icons.swap_horiz),
+                        label: const Text('Move to account'),
+                        onPressed: () => _moveToAccount(scope),
+                      ),
+                    ],
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 24),
+            Text('In this scope', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _Links(
+              scope: scope,
+              // A deleted scope has no registrations to manage: the API
+              // answers 404 for them.
+              showPendingRegistrations:
+                  !state.isReadOnly && _mayManageRegistrations(scope),
+            ),
+            // AF-13e — any other Scope Admin sees neither control, and the
+            // paying customer only the logical deletion. The API refuses
+            // the rest; showing it would promise what cannot happen.
+            if (_maySeeDeletion(scope) && !state.isReadOnly) ...<Widget>[
               const SizedBox(height: 24),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text('Owners', style: theme.textTheme.labelLarge),
-                      const SizedBox(height: 4),
-                      // Identifiers mean nothing to a reader; the Owners
-                      // screen linked below names each one.
-                      Text(switch (scope.ownerCount) {
-                        0 => 'No owners recorded.',
-                        1 => '1 owner. Open Owners below to see who.',
-                        final count =>
-                          '$count owners. Open Owners below to see who.',
-                      }),
-                      // UC-82: the account paying for this scope is frozen,
-                      // its holder deleted; a System Admin bills it to an
-                      // owner's.
-                      if (_isSystemAdmin &&
-                          !state.isReadOnly &&
-                          scope.customerAccountFrozen) ...<Widget>[
-                        const SizedBox(height: 12),
-                        const Notice(
-                          'The holder of the account paying for this scope is '
-                          'deleted. Its users keep signing in, but it takes no '
-                          "new users until it is moved to an owner's account.",
-                          isError: true,
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: ScopeDetailScreen.moveKey,
-                          icon: const Icon(Icons.swap_horiz),
-                          label: const Text('Move to account'),
-                          onPressed: () => _moveToAccount(scope),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              DeleteActions(
+                noun: 'scope',
+                confirmationValue: scope.name,
+                fieldLabel: 'Scope name',
+                permanentConsequence:
+                    'The scope and everything in it — its persons, '
+                    'applications, permissions, and Google users — are '
+                    'erased.',
+                deleting: state.deleting || state.saving,
+                failure: state.deleteFailure,
+                mayDeletePermanently: _isSystemAdmin,
+                onDelete: () => ref
+                    .read(
+                      scopeDetailControllerProvider(widget.scopeId).notifier,
+                    )
+                    .delete(),
+                onDeletePermanently: () => ref
+                    .read(
+                      scopeDetailControllerProvider(widget.scopeId).notifier,
+                    )
+                    .deletePermanently(),
               ),
-              const SizedBox(height: 24),
-              Text('In this scope', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              _Links(
-                scope: scope,
-                // A deleted scope has no registrations to manage: the API
-                // answers 404 for them.
-                showPendingRegistrations:
-                    !state.isReadOnly && _mayManageRegistrations(scope),
-              ),
-              // AF-13e — any other Scope Admin sees neither control, and the
-              // paying customer only the logical deletion. The API refuses
-              // the rest; showing it would promise what cannot happen.
-              if (_maySeeDeletion(scope) && !state.isReadOnly) ...<Widget>[
-                const SizedBox(height: 24),
-                DeleteActions(
-                  noun: 'scope',
-                  confirmationValue: scope.name,
-                  fieldLabel: 'Scope name',
-                  permanentConsequence:
-                      'The scope and everything in it — its persons, '
-                      'applications, permissions, and Google users — are '
-                      'erased.',
-                  deleting: state.deleting || state.saving,
-                  failure: state.deleteFailure,
-                  mayDeletePermanently: _isSystemAdmin,
-                  onDelete: () => ref
-                      .read(
-                        scopeDetailControllerProvider(widget.scopeId).notifier,
-                      )
-                      .delete(),
-                  onDeletePermanently: () => ref
-                      .read(
-                        scopeDetailControllerProvider(widget.scopeId).notifier,
-                      )
-                      .deletePermanently(),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -499,7 +496,12 @@ class _ScopeId extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(
+          BifrostSpace.s16,
+          BifrostSpace.s12,
+          BifrostSpace.s8,
+          BifrostSpace.s12,
+        ),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -508,12 +510,7 @@ class _ScopeId extends StatelessWidget {
                 children: <Widget>[
                   Text('Scope ID', style: theme.textTheme.labelLarge),
                   const SizedBox(height: 4),
-                  SelectableText(
-                    scopeId,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: 'monospace',
-                    ),
-                  ),
+                  SelectableText(scopeId, style: BifrostTextStyles.mono),
                   const SizedBox(height: 4),
                   Text(
                     'Applications using this scope pass it to Heimdall to '

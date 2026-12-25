@@ -161,4 +161,39 @@ void main() {
     // Then
     expect(name.text, 'abc');
   });
+
+  testWidgets(
+    'GivenAnExpandedWindow_WhenRendered_ThenTheFirstFieldStartsAtThePagePadding',
+    (tester) async {
+      // Given
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      // When
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                ListFilters(
+                  fields: one(),
+                  includeDeleted: false,
+                  onSearch: () => searches++,
+                  onIncludeDeletedChanged: toggles.add,
+                ),
+                // The listing under the row, which takes the full width.
+                const SizedBox(width: double.infinity, height: 10),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // Then
+      // Placed in a screen's column, the row still starts at the page's
+      // edge, where the listing under it starts, rather than in the middle.
+      expect(tester.getTopLeft(find.byType(TextField)).dx, 40);
+    },
+  );
 }

@@ -681,4 +681,20 @@ void main() {
       expect(find.text('Growth, free'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'GivenInvitations_WhenOpenedWide_ThenTheRowsAboveAndTheTableShareALeftEdge',
+    (tester) async {
+      // Given
+      answerListWith(Success<envelope.Page<RegistrationInvitation>>(_page()));
+
+      // When
+      await pump(tester);
+
+      // Then
+      final table = tester.getTopLeft(find.byType(DataTable)).dx;
+      expect(tester.getTopLeft(find.byType(ChoiceChip).first).dx, table);
+      expect(tester.getTopLeft(find.byType(TextField).first).dx, table);
+    },
+  );
 }

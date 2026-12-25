@@ -33,6 +33,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
+  bifrost_ui:
+    dependency: "direct main"
+    description:
+      path: "packages/bifrost_ui"
+      ref: "0.1.0"
+      resolved-ref: "2008161b6e79b6faab14fdeff7b9afd5b7f5b827"
+      url: "https://github.com/artur-rios/bifrost.git"
+    source: git
+    version: "0.1.0"
   boolean_selector:
     dependency: transitive
     description:
@@ -1083,4 +1092,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.13.5 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

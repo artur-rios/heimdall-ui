@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -143,45 +145,57 @@ class _CustomerAccountsScreenState
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // The filters and the notices take the listing's side margin and
+          // column, so they start under the title with the table.
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                for (final (label, status)
-                    in <(String, CustomerAccountStatus?)>[
-                      ('All', null),
-                      for (final status in CustomerAccountStatus.values)
-                        (status.label, status),
-                    ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: state.query.status == status,
-                    onSelected: busy
-                        ? null
-                        : (_) => _controller.setStatus(status),
+            padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+            child: PageColumn.list(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        for (final (label, status)
+                            in <(String, CustomerAccountStatus?)>[
+                              ('All', null),
+                              for (final status in CustomerAccountStatus.values)
+                                (status.label, status),
+                            ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: state.query.status == status,
+                            onSelected: busy
+                                ? null
+                                : (_) => _controller.setStatus(status),
+                          ),
+                        FilledButton.icon(
+                          key: CustomerAccountsScreen.openKey,
+                          icon: const Icon(Icons.person_add_alt_outlined),
+                          label: const Text('Open an account'),
+                          onPressed: busy ? null : _open,
+                        ),
+                      ],
+                    ),
                   ),
-                FilledButton.icon(
-                  key: CustomerAccountsScreen.openKey,
-                  icon: const Icon(Icons.person_add_alt_outlined),
-                  label: const Text('Open an account'),
-                  onPressed: busy ? null : _open,
-                ),
-              ],
+                  if (loaded?.notice case final notice?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                      child: Notice(notice, icon: Icons.check_circle_outline),
+                    ),
+                  if (loaded?.actionFailure case final failure?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                      child: Notice(failure.displayMessage, isError: true),
+                    ),
+                ],
+              ),
             ),
           ),
-          if (loaded?.notice case final notice?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Notice(notice, icon: Icons.check_circle_outline),
-            ),
-          if (loaded?.actionFailure case final failure?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Notice(failure.displayMessage, isError: true),
-            ),
           const SizedBox(height: 12),
           Expanded(
             child: ListScaffold(

@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -166,13 +167,14 @@ class _AccountTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(BifrostSpace.s16),
           child: Row(
             children: <Widget>[
+              // A fill on the card: the container tone, a step past it.
               TileIcon(
                 icon: icon,
-                background: scheme.secondaryContainer,
-                foreground: scheme.onSecondaryContainer,
+                background: BifrostColors.of(context).container,
+                foreground: BifrostColors.of(context).text,
               ),
               const SizedBox(width: 16),
               Expanded(

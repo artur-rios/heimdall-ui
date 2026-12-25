@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/entry/entry_link.dart';
 import '../../../core/result/result.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../domain/session.dart';
@@ -76,7 +77,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
@@ -104,7 +105,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                       VerifyRejected(:final failure) => <Widget>[
                         Text(
                           'That link did not work',
-                          style: theme.textTheme.headlineMedium,
+                          style: theme.textTheme.displaySmall,
                         ),
                         const SizedBox(height: 16),
                         if (failure.kind == FailureKind.network)
@@ -122,7 +123,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                       VerifyIdle() => <Widget>[
                         Text(
                           'This link is incomplete',
-                          style: theme.textTheme.headlineMedium,
+                          style: theme.textTheme.displaySmall,
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -165,7 +166,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       color: theme.colorScheme.primary,
     ),
     const SizedBox(height: 16),
-    Text('Your email is verified', style: theme.textTheme.headlineMedium),
+    Text('Your email is verified', style: theme.textTheme.displaySmall),
     const SizedBox(height: 8),
     for (final message in messages)
       Text(message, style: theme.textTheme.bodyMedium),
@@ -178,9 +179,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     // Onward to the home screen when a session exists, and to sign-in
     // otherwise — someone following a link from their mail client usually
     // holds neither.
-    FilledButton(
-      onPressed: () => context.go(authenticated ? '/' : '/login'),
-      child: Text(authenticated ? 'Continue' : 'Sign in'),
+    SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: () => context.go(authenticated ? '/' : '/login'),
+        child: Text(authenticated ? 'Continue' : 'Sign in'),
+      ),
     ),
   ];
 }
@@ -211,9 +215,12 @@ class _ResendSection extends ConsumerWidget {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => context.go('/login'),
-            child: const Text('Sign in'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => context.go('/login'),
+              child: const Text('Sign in'),
+            ),
           ),
         ],
       );
@@ -238,19 +245,22 @@ class _ResendSection extends ConsumerWidget {
               ErrorBanner(failure: failure),
             const SizedBox(height: 16),
           ],
-          FilledButton(
-            // AF-05f: held back while the API's wait runs.
-            onPressed: resend is Resending || verification.resendPaused
-                ? null
-                : () => ref
-                      .read(emailVerificationControllerProvider.notifier)
-                      .resend(),
-            child: resend is Resending
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Send a new email'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              // AF-05f: held back while the API's wait runs.
+              onPressed: resend is Resending || verification.resendPaused
+                  ? null
+                  : () => ref
+                        .read(emailVerificationControllerProvider.notifier)
+                        .resend(),
+              child: resend is Resending
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Send a new email'),
+            ),
           ),
         ],
       ),

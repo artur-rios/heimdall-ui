@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -367,6 +368,29 @@ void main() {
       expect(
         router.routeInformationProvider.value.uri.path,
         '/system-settings/customer-accounts',
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAWideWindow_WhenShown_ThenTheSettingsStartUnderTheTitleAndTheChoiceIsAFormsWidth',
+    (tester) async {
+      // Given
+      answerModeIs(RegistrationMode.inviteOnly);
+
+      // When
+      await pump(tester, size: const Size(1440, 900));
+
+      // Then
+      // Like its sibling pages, the column starts under the page title rather
+      // than sitting centred, and is at most a reading page's width.
+      final title = tester.getTopLeft(find.text('System settings').last).dx;
+      final card = tester.getRect(find.byType(Card).first);
+      expect(card.left, title);
+      expect(card.width, lessThanOrEqualTo(BifrostSizes.readingMax));
+      expect(
+        tester.getSize(find.byType(SegmentedButton<RegistrationMode>)).width,
+        lessThanOrEqualTo(BifrostSizes.formMax),
       );
     },
   );

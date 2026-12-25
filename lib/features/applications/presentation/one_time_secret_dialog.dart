@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,16 +29,15 @@ Future<void> showOneTimeSecretDialog(BuildContext context, String secret) =>
                   const SizedBox(height: 16),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(BifrostSpace.s12),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      // A fill on the dialog: the container tone.
+                      color: BifrostColors.of(context).container,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: SelectableText(
                       secret,
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: BifrostTextStyles.mono,
                     ),
                   ),
                   const SizedBox(height: 8),

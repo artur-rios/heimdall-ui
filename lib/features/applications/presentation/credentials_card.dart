@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,7 +107,7 @@ class _CredentialsCardState extends ConsumerState<CredentialsCard> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(BifrostSpace.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -175,14 +176,14 @@ class _CredentialsCardState extends ConsumerState<CredentialsCard> {
 
     if (credentials == null) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: BifrostSpace.s12),
         child: LinearProgressIndicator(),
       );
     }
 
     if (credentials.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: BifrostSpace.s12),
         child: Text('This application has no credentials yet.'),
       );
     }
@@ -234,7 +235,7 @@ class _CredentialsCardState extends ConsumerState<CredentialsCard> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

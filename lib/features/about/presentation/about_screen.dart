@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_version.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/page_title.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -47,7 +48,8 @@ class AboutScreen extends ConsumerWidget {
         currentRoute: '/about',
         title: const Text('About'),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          // The page's insets, so the content starts under the title.
+          padding: pageInsets(context),
           child: Align(alignment: Alignment.topLeft, child: content),
         ),
       );

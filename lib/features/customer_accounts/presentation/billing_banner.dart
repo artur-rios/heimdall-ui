@@ -1,8 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/date_time_format.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../auth/domain/session.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../welcome/domain/product.dart' show contactEmail;
@@ -48,7 +50,15 @@ class BillingBanner extends ConsumerWidget {
       child: Material(
         color: scheme.errorContainer,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          // The band spans the panel, and what it holds lines up with the
+          // page: its start at the page inset, and its last button's label or
+          // glyph ending at it, as the toolbar's actions do.
+          padding: EdgeInsets.fromLTRB(
+            pagePadding(context),
+            BifrostSpace.s12,
+            pagePadding(context) - BifrostSpace.s12,
+            BifrostSpace.s12,
+          ),
           child: Row(
             children: <Widget>[
               Icon(

@@ -1,5 +1,7 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../layout/page_layout.dart';
 import '../widgets/confirm_dialog.dart';
 import 'form_feedback.dart';
 
@@ -7,8 +9,8 @@ import 'form_feedback.dart';
 ///
 /// A record is shown read-only until the person asks to change it, so a stray
 /// keystroke can never turn into an edit. In view mode the field drops its
-/// outline and its character counter and reads as a labelled value; in edit
-/// mode it is an ordinary input again.
+/// character counter, and its outline at rest (focus still shows); it reads
+/// as a labelled value. In edit mode it is an ordinary input again.
 InputDecoration recordFieldDecoration(
   BuildContext context, {
   required String label,
@@ -19,16 +21,24 @@ InputDecoration recordFieldDecoration(
     return InputDecoration(labelText: label, helperText: helperText);
   }
 
-  final scheme = Theme.of(context).colorScheme;
+  final theme = Theme.of(context);
+  // The theme outlines a field in each of its states, so every resting state
+  // the theme draws is overridden here, not only the fallback border. The
+  // focused state is left to the theme: a read-only field is still reached
+  // with Tab, and focus must show.
+  const none = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(BifrostRadius.field)),
+    borderSide: BorderSide.none,
+  );
 
   return InputDecoration(
     labelText: label,
     filled: true,
-    fillColor: scheme.surfaceContainerLow,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide.none,
-    ),
+    // The value sits on its section's card, in the card's tone.
+    fillColor: theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow,
+    border: none,
+    enabledBorder: none,
+    disabledBorder: none,
     // The counter is about typing, and nothing is being typed.
     counterText: '',
   );
@@ -95,7 +105,12 @@ class EditableSection extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(
+          BifrostSpace.s16,
+          BifrostSpace.s8,
+          BifrostSpace.s16,
+          BifrostSpace.s16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -123,37 +138,46 @@ class EditableSection extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            child,
-            if (editing) ...<Widget>[
-              const SizedBox(height: 16),
-              Row(
+            // The card spans the page's column; its fields and the controls
+            // that end the edit are a form's width.
+            FieldColumn(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      onPressed: saving ? null : onCancel,
-                      child: const Text('Cancel'),
+                  child,
+                  if (editing) ...<Widget>[
+                    const SizedBox(height: 16),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          // The theme's height, the same as Save beside it.
+                          child: OutlinedButton(
+                            onPressed: saving ? null : onCancel,
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: (saving || !canSave) ? null : onSave,
+                            child: saving
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Save changes'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: (saving || !canSave) ? null : onSave,
-                      child: saving
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Save changes'),
-                    ),
-                  ),
+                    // Says why Save is disabled.
+                    if (!saving && !canSave) const NothingToSaveHint(),
+                  ],
                 ],
               ),
-              // Says why Save is disabled.
-              if (!saving && !canSave) const NothingToSaveHint(),
-            ],
+            ),
           ],
         ),
       ),

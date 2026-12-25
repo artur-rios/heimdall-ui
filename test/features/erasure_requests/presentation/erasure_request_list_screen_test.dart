@@ -285,4 +285,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'GivenRequests_WhenOpenedWide_ThenTheFilterTheNoteAndTheTableShareALeftEdge',
+    (tester) async {
+      // Given
+      answerListWith(Success<envelope.Page<OutstandingErasure>>(_page()));
+
+      // When
+      await pump(tester);
+
+      // Then
+      final table = tester.getTopLeft(find.byType(DataTable)).dx;
+      expect(tester.getTopLeft(find.byType(FilterChip)).dx, table);
+      expect(
+        tester.getTopLeft(find.textContaining('Names and email')).dx,
+        table,
+      );
+    },
+  );
 }

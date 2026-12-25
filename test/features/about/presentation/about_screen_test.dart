@@ -171,6 +171,31 @@ void main() {
     );
   }
 
+  for (final size in <Size>[mediumWindow, expandedWindow]) {
+    testWidgets(
+      'GivenSignedIn_WhenAboutIsOpened_ThenItsContentStartsUnderTheTitle: $size',
+      (tester) async {
+        // Given
+        apiAnswers();
+
+        // When
+        await pump(tester, size: size, signedIn: true);
+
+        // Then
+        final title = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('About'),
+        );
+        // The sidebar's brand is a "Heimdall" too: the page's own is read.
+        final heading = find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: find.text('Heimdall'),
+        );
+        expect(tester.getTopLeft(heading).dx, tester.getTopLeft(title).dx);
+      },
+    );
+  }
+
   testWidgets('GivenTheDarkTheme_WhenAboutIsOpened_ThenItShows', (
     tester,
   ) async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -166,7 +167,7 @@ class _GoogleSignInControlState extends ConsumerState<GoogleSignInControl> {
         if (_exchanging)
           const Center(
             child: Padding(
-              padding: EdgeInsets.all(8),
+              padding: EdgeInsets.all(BifrostSpace.s8),
               child: SizedBox.square(
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),

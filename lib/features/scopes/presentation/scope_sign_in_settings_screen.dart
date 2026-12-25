@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../../shared/forms/edit_mode.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
 import '../../../shared/layout/breakpoints.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
@@ -355,225 +357,222 @@ class _ScopeSignInSettingsScreenState
         scope.registrationMode != RegistrationMode.closed;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SuspendedScopeNotice(scopeId: scope.id, scope: scope),
-              // AF-31b — everything below is read-only because of it.
-              if (state.isReadOnly) ...<Widget>[
-                const Notice(
-                  'This scope is deleted. Its settings are shown for reference '
-                  'and cannot be changed.',
-                  icon: Icons.delete_outline,
-                  isError: true,
-                ),
-                const SizedBox(height: 16),
-              ],
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text('Ways in', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Google Sign-In'),
-                        subtitle: Text(
-                          scope.googleSignInEnabled
-                              ? 'People may sign in to this scope with Google.'
-                              : googleBlocked
-                              ? _googleBlockedByClosedReason
-                              : 'Google sign-in is off for this scope.',
-                        ),
-                        value: scope.googleSignInEnabled,
-                        // AF-15c: disabled while a request is outstanding;
-                        // AF-41b: and while the scope is Closed.
-                        onChanged: locked || googleBlocked
-                            ? null
-                            : _toggleGoogleSignIn,
-                      ),
-                      // AF-15a: the API's own strings, as returned.
-                      if (state.googleSignInFailure
-                          case final refusal?) ...<Widget>[
-                        const SizedBox(height: 8),
-                        ErrorBanner(failure: refusal),
-                      ],
-                      const SizedBox(height: 16),
-                      Text('Registration', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 8),
-                      _RegistrationModeChoice(
-                        selected: scope.registrationMode,
-                        closedBlocked: closedBlocked,
-                        onChosen: locked
-                            ? null
-                            : (mode) => _chooseMode(scope, mode),
-                      ),
-                      // AF-41a
-                      if (closedBlocked) ...<Widget>[
-                        const SizedBox(height: 8),
-                        Text(
-                          _closedBlockedByGoogleReason,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      // AF-41c and AF-41e: the API's own strings.
-                      if (state.registrationModeFailure
-                          case final refusal?) ...<Widget>[
-                        const SizedBox(height: 8),
-                        ErrorBanner(failure: refusal),
-                      ],
-                    ],
-                  ),
-                ),
+      padding: pageInsets(context),
+      child: PageColumn.reading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SuspendedScopeNotice(scopeId: scope.id, scope: scope),
+            // AF-31b — everything below is read-only because of it.
+            if (state.isReadOnly) ...<Widget>[
+              const Notice(
+                'This scope is deleted. Its settings are shown for reference '
+                'and cannot be changed.',
+                icon: Icons.delete_outline,
+                isError: true,
               ),
-              const SizedBox(height: 24),
-              Form(
-                key: _formKey,
-                onChanged: () => setState(() {}),
+              const SizedBox(height: 16),
+            ],
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    if (_bannerFailure(state.linksFailure)
-                        case final Failure failure) ...<Widget>[
-                      // AF-31i: a transport failure can be tried again;
-                      // AF-31d: a refusal carries the API's own strings.
-                      if (failure.kind == FailureKind.network)
-                        RetryBanner(
-                          onRetry:
-                              state.inFlight == SignInSettingsAction.emailLinks
-                              ? null
-                              : _save,
-                        )
-                      else
-                        ErrorBanner(failure: failure),
-                      const SizedBox(height: 16),
-                    ],
-                    if (state.linksSaved) ...<Widget>[
-                      const Notice('Saved.'),
-                      const SizedBox(height: 16),
-                    ],
-                    EditableSection(
-                      title: 'Email links',
-                      editing: editing,
-                      mayEdit: !state.isReadOnly && mayChange,
-                      saving: state.inFlight == SignInSettingsAction.emailLinks,
-                      canSave: _differsFrom(scope) && !state.isBusy,
-                      onEdit: _startEditing,
-                      onCancel: _cancelEditing,
-                      onSave: _save,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          TextFormField(
-                            controller: _verification,
-                            readOnly: !editing,
-                            maxLength: emailLinkMaxLength,
-                            maxLengthEnforcement: MaxLengthEnforcement.none,
-                            keyboardType: TextInputType.url,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Verification link',
-                              editing: editing,
-                              helperText:
-                                  'Sign-up confirmation and email '
-                                  "verification. Leave empty to use Heimdall's "
-                                  'default.',
-                            ).copyWith(helperMaxLines: 3),
-                            validator: validateEmailLink,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _reset,
-                            readOnly: !editing,
-                            maxLength: emailLinkMaxLength,
-                            maxLengthEnforcement: MaxLengthEnforcement.none,
-                            keyboardType: TextInputType.url,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Password-reset link',
-                              editing: editing,
-                              helperText:
-                                  "Password recovery. Leave empty to use Heimdall's "
-                                  'default.',
-                            ).copyWith(helperMaxLines: 3),
-                            validator: validateEmailLink,
-                          ),
-                          const SizedBox(height: 16),
-                          // FR-RG-06
-                          TextFormField(
-                            controller: _invitation,
-                            readOnly: !editing,
-                            maxLength: emailLinkMaxLength,
-                            maxLengthEnforcement: MaxLengthEnforcement.none,
-                            keyboardType: TextInputType.url,
-                            decoration: recordFieldDecoration(
-                              context,
-                              label: 'Invitation link',
-                              editing: editing,
-                              helperText:
-                                  "Invitation emails. Leave empty to use Heimdall's "
-                                  'default.',
-                            ).copyWith(helperMaxLines: 3),
-                            validator: validateEmailLink,
-                          ),
-                          const SizedBox(height: 16),
-                          // FR-SR-16
-                          TextFormField(
-                            controller: _senderAddress,
-                            readOnly: !editingSender,
-                            maxLength: senderAddressMaxLength,
-                            maxLengthEnforcement: MaxLengthEnforcement.none,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration:
-                                recordFieldDecoration(
-                                  context,
-                                  label: 'Sender address',
-                                  editing: editingSender,
-                                  helperText: _senderHelp,
-                                ).copyWith(
-                                  helperText: senderLocked,
-                                  helperMaxLines: 3,
-                                  // The API's refusal of the address belongs to
-                                  // the field it is about.
-                                  errorText: _senderRefusal(state.linksFailure),
-                                  errorMaxLines: 3,
-                                ),
-                            validator: validateSenderAddress,
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _senderName,
-                            readOnly: !editingSender,
-                            maxLength: senderNameMaxLength,
-                            maxLengthEnforcement: MaxLengthEnforcement.none,
-                            decoration:
-                                recordFieldDecoration(
-                                  context,
-                                  label: 'Sender name',
-                                  editing: editingSender,
-                                  helperText: _senderHelp,
-                                ).copyWith(
-                                  helperText: senderLocked,
-                                  helperMaxLines: 3,
-                                ),
-                            validator: validateSenderName,
-                          ),
-                        ],
+                    Text('Ways in', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Google Sign-In'),
+                      subtitle: Text(
+                        scope.googleSignInEnabled
+                            ? 'People may sign in to this scope with Google.'
+                            : googleBlocked
+                            ? _googleBlockedByClosedReason
+                            : 'Google sign-in is off for this scope.',
                       ),
+                      value: scope.googleSignInEnabled,
+                      // AF-15c: disabled while a request is outstanding;
+                      // AF-41b: and while the scope is Closed.
+                      onChanged: locked || googleBlocked
+                          ? null
+                          : _toggleGoogleSignIn,
                     ),
+                    // AF-15a: the API's own strings, as returned.
+                    if (state.googleSignInFailure
+                        case final refusal?) ...<Widget>[
+                      const SizedBox(height: 8),
+                      ErrorBanner(failure: refusal),
+                    ],
+                    const SizedBox(height: 16),
+                    Text('Registration', style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    _RegistrationModeChoice(
+                      selected: scope.registrationMode,
+                      closedBlocked: closedBlocked,
+                      onChosen: locked
+                          ? null
+                          : (mode) => _chooseMode(scope, mode),
+                    ),
+                    // AF-41a
+                    if (closedBlocked) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        _closedBlockedByGoogleReason,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    // AF-41c and AF-41e: the API's own strings.
+                    if (state.registrationModeFailure
+                        case final refusal?) ...<Widget>[
+                      const SizedBox(height: 8),
+                      ErrorBanner(failure: refusal),
+                    ],
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            Form(
+              key: _formKey,
+              onChanged: () => setState(() {}),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (_bannerFailure(state.linksFailure)
+                      case final Failure failure) ...<Widget>[
+                    // AF-31i: a transport failure can be tried again;
+                    // AF-31d: a refusal carries the API's own strings.
+                    if (failure.kind == FailureKind.network)
+                      RetryBanner(
+                        onRetry:
+                            state.inFlight == SignInSettingsAction.emailLinks
+                            ? null
+                            : _save,
+                      )
+                    else
+                      ErrorBanner(failure: failure),
+                    const SizedBox(height: 16),
+                  ],
+                  if (state.linksSaved) ...<Widget>[
+                    const Notice('Saved.'),
+                    const SizedBox(height: 16),
+                  ],
+                  EditableSection(
+                    title: 'Email links',
+                    editing: editing,
+                    mayEdit: !state.isReadOnly && mayChange,
+                    saving: state.inFlight == SignInSettingsAction.emailLinks,
+                    canSave: _differsFrom(scope) && !state.isBusy,
+                    onEdit: _startEditing,
+                    onCancel: _cancelEditing,
+                    onSave: _save,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        TextFormField(
+                          controller: _verification,
+                          readOnly: !editing,
+                          maxLength: emailLinkMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          keyboardType: TextInputType.url,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Verification link',
+                            editing: editing,
+                            helperText:
+                                'Sign-up confirmation and email '
+                                "verification. Leave empty to use Heimdall's "
+                                'default.',
+                          ).copyWith(helperMaxLines: 3),
+                          validator: validateEmailLink,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _reset,
+                          readOnly: !editing,
+                          maxLength: emailLinkMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          keyboardType: TextInputType.url,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Password-reset link',
+                            editing: editing,
+                            helperText:
+                                "Password recovery. Leave empty to use Heimdall's "
+                                'default.',
+                          ).copyWith(helperMaxLines: 3),
+                          validator: validateEmailLink,
+                        ),
+                        const SizedBox(height: 16),
+                        // FR-RG-06
+                        TextFormField(
+                          controller: _invitation,
+                          readOnly: !editing,
+                          maxLength: emailLinkMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          keyboardType: TextInputType.url,
+                          decoration: recordFieldDecoration(
+                            context,
+                            label: 'Invitation link',
+                            editing: editing,
+                            helperText:
+                                "Invitation emails. Leave empty to use Heimdall's "
+                                'default.',
+                          ).copyWith(helperMaxLines: 3),
+                          validator: validateEmailLink,
+                        ),
+                        const SizedBox(height: 16),
+                        // FR-SR-16
+                        TextFormField(
+                          controller: _senderAddress,
+                          readOnly: !editingSender,
+                          maxLength: senderAddressMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration:
+                              recordFieldDecoration(
+                                context,
+                                label: 'Sender address',
+                                editing: editingSender,
+                                helperText: _senderHelp,
+                              ).copyWith(
+                                helperText: senderLocked,
+                                helperMaxLines: 3,
+                                // The API's refusal of the address belongs to
+                                // the field it is about.
+                                errorText: _senderRefusal(state.linksFailure),
+                                errorMaxLines: 3,
+                              ),
+                          validator: validateSenderAddress,
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _senderName,
+                          readOnly: !editingSender,
+                          maxLength: senderNameMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          decoration:
+                              recordFieldDecoration(
+                                context,
+                                label: 'Sender name',
+                                editing: editingSender,
+                                helperText: _senderHelp,
+                              ).copyWith(
+                                helperText: senderLocked,
+                                helperMaxLines: 3,
+                              ),
+                          validator: validateSenderName,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

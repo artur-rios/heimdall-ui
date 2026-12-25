@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../auth/domain/session.dart';
@@ -148,108 +149,104 @@ class _PersonCreateScreenState extends ConsumerState<PersonCreateScreen> {
       hasUnsavedChanges: () => _hasUnsavedInput,
       backTooltip: 'Back to the listing',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Form(
-              key: _formKey,
-              onChanged: () => setState(() {}),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text('Create a person', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(
-                    'The API sends them a verification email as soon as the '
-                    'record exists.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  if (state is PersonCreateRejected) ...<Widget>[
-                    if (state.failure.kind == FailureKind.network)
-                      RetryBanner(onRetry: sending ? null : _submit)
-                    else
-                      // AF-17b, AF-17c, AF-17d: the API's own strings, as
-                      // returned.
-                      ErrorBanner(failure: state.failure),
-                    const SizedBox(height: 16),
-                  ],
-                  TextFormField(
-                    maxLength: nameMaxLength,
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) => (value?.trim().isEmpty ?? true)
-                        ? 'Enter a name.'
-                        : null,
-                  ),
+        padding: pageInsets(context),
+        child: PageColumn.form(
+          child: Form(
+            key: _formKey,
+            onChanged: () => setState(() {}),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text('Create a person', style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                Text(
+                  'The API sends them a verification email as soon as the '
+                  'record exists.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 24),
+                if (state is PersonCreateRejected) ...<Widget>[
+                  if (state.failure.kind == FailureKind.network)
+                    RetryBanner(onRetry: sending ? null : _submit)
+                  else
+                    // AF-17b, AF-17c, AF-17d: the API's own strings, as
+                    // returned.
+                    ErrorBanner(failure: state.failure),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-
-                      if (email.isEmpty) {
-                        return 'Enter an email address.';
-                      }
-
-                      return isPlausibleEmail(email)
-                          ? null
-                          : 'Enter a valid email address.';
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: true,
-                    autofillHints: const <String>[AutofillHints.newPassword],
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    validator: (value) => validateNewPassword(
-                      value,
-                      emptyMessage: 'Enter a password.',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<Role>(
-                    initialValue: _role,
-                    decoration: const InputDecoration(labelText: 'Role'),
-                    items: <DropdownMenuItem<Role>>[
-                      for (final role in roles)
-                        DropdownMenuItem<Role>(
-                          value: role,
-                          child: Text(roleLabel(role)),
-                        ),
-                    ],
-                    onChanged: sending
-                        ? null
-                        : (role) => setState(() => _role = role ?? Role.user),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _role == Role.user
-                        ? 'A user belongs to this scope.'
-                        : 'An administrator belongs to no scope.',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: sending ? null : _submit,
-                    child: sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Create person'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: sending ? null : _cancel,
-                    child: const Text('Cancel'),
-                  ),
                 ],
-              ),
+                TextFormField(
+                  maxLength: nameMaxLength,
+                  controller: _name,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                  validator: (value) =>
+                      (value?.trim().isEmpty ?? true) ? 'Enter a name.' : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+
+                    if (email.isEmpty) {
+                      return 'Enter an email address.';
+                    }
+
+                    return isPlausibleEmail(email)
+                        ? null
+                        : 'Enter a valid email address.';
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _password,
+                  obscureText: true,
+                  autofillHints: const <String>[AutofillHints.newPassword],
+                  decoration: const InputDecoration(labelText: 'Password'),
+                  validator: (value) => validateNewPassword(
+                    value,
+                    emptyMessage: 'Enter a password.',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<Role>(
+                  initialValue: _role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: <DropdownMenuItem<Role>>[
+                    for (final role in roles)
+                      DropdownMenuItem<Role>(
+                        value: role,
+                        child: Text(roleLabel(role)),
+                      ),
+                  ],
+                  onChanged: sending
+                      ? null
+                      : (role) => setState(() => _role = role ?? Role.user),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _role == Role.user
+                      ? 'A user belongs to this scope.'
+                      : 'An administrator belongs to no scope.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: sending ? null : _submit,
+                  child: sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Create person'),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: sending ? null : _cancel,
+                  child: const Text('Cancel'),
+                ),
+              ],
             ),
           ),
         ),

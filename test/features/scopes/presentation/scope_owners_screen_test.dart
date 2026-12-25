@@ -630,6 +630,59 @@ void main() {
     ).called(1);
   });
 
+  testWidgets(
+    'GivenTheCreateDialog_WhenSending_ThenTheCreateButtonKeepsItsWidth',
+    (tester) async {
+      // Given
+      final release = Completer<Result<Person>>();
+      when(
+        () => repository.createScopeOwner(
+          scopeId: any(named: 'scopeId'),
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) => release.future);
+      await pump(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Create owner'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Grace',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'grace@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'secret-pass',
+      );
+      final create = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      );
+      final idle = tester.getSize(create);
+
+      // When
+      await tester.tap(create);
+      await tester.pump();
+
+      // Then
+      // The label gives way to a spinner; the action row does not jump.
+      expect(
+        find.descendant(
+          of: create,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getSize(create), idle);
+      release.complete(const Success<Person>(_grace));
+      await tester.pumpAndSettle();
+    },
+  );
+
   // AF-14d — what the client can tell is wrong never reaches the API.
   testWidgets('GivenAnEmptyName_WhenCreated_ThenNoRequestIsMade', (
     tester,

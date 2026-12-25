@@ -6,6 +6,7 @@ import '../../../core/entry/entry_link.dart';
 import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import 'password_reset_controller.dart';
@@ -98,7 +99,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: switch (state) {
@@ -132,7 +133,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('Set a new password', style: theme.textTheme.headlineMedium),
+          Text('Set a new password', style: theme.textTheme.displaySmall),
           const SizedBox(height: 8),
           Text(
             'Choose a new password for your account.',
@@ -173,14 +174,17 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
                 value == _password.text ? null : 'The passwords do not match.',
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: submitting ? null : _submit,
-            child: submitting
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Set password'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: submitting ? null : _submit,
+              child: submitting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Set password'),
+            ),
           ),
           // AF-04b: a token the API will not accept cannot be corrected here,
           // so the way forward is a new link rather than another attempt.
@@ -218,7 +222,7 @@ class _IncompleteLink extends StatelessWidget {
       children: <Widget>[
         Icon(Icons.link_off_outlined, size: 48, color: theme.colorScheme.error),
         const SizedBox(height: 16),
-        Text('This link is incomplete', style: theme.textTheme.headlineMedium),
+        Text('This link is incomplete', style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'It carries no reset token, so there is nothing to set a password '
@@ -227,9 +231,12 @@ class _IncompleteLink extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/password-recovery'),
-          child: const Text('Request a new link'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/password-recovery'),
+            child: const Text('Request a new link'),
+          ),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -259,16 +266,19 @@ class _Confirmation extends StatelessWidget {
           color: theme.colorScheme.primary,
         ),
         const SizedBox(height: 16),
-        Text('Your password is set', style: theme.textTheme.headlineMedium),
+        Text('Your password is set', style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'Sign in with your new password to continue.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Sign in'),
+          ),
         ),
       ],
     );

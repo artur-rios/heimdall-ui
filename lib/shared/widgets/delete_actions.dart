@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/result/result.dart';
@@ -144,22 +145,21 @@ class DeleteActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = BifrostColors.of(context);
     final blocked = deleting || blockedReason != null;
 
     return Card(
-      color: theme.colorScheme.errorContainer,
+      color: colors.tint(colors.error),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(BifrostSpace.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
               'Delete this $noun',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
+              style: theme.textTheme.titleMedium?.copyWith(color: colors.error),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: BifrostSpace.s8),
             Text(
               blockedReason ??
                   <String>[
@@ -167,16 +167,16 @@ class DeleteActions extends StatelessWidget {
                         'restore it. Deleting permanently erases it.',
                     ?extraWarning,
                   ].join(' '),
-              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+              style: TextStyle(color: colors.error),
             ),
             if (failure case final refusal?) ...<Widget>[
-              const SizedBox(height: 16),
+              const SizedBox(height: BifrostSpace.s16),
               ErrorBanner(failure: refusal),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: BifrostSpace.s16),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: BifrostSpace.s8,
+              runSpacing: BifrostSpace.s8,
               children: <Widget>[
                 OutlinedButton.icon(
                   onPressed: blocked ? null : () => _confirmDelete(context),
@@ -185,6 +185,9 @@ class DeleteActions extends StatelessWidget {
                 ),
                 if (mayDeletePermanently)
                   FilledButton.icon(
+                    // Erasing is destructive: the error fill its confirmation
+                    // uses, not the accent of a primary action.
+                    style: confirmButtonStyle(context, true),
                     onPressed: blocked
                         ? null
                         : () => _confirmDeletePermanently(context),

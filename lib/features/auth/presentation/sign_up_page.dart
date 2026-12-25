@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/entry/entry_link.dart';
 import '../../../core/result/result.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
+import 'auth_heading.dart';
 import 'sign_up_controller.dart';
 import 'sign_up_form.dart';
 
@@ -105,7 +108,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: target == null
@@ -133,7 +136,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     return switch (state.availability) {
       SignUpAvailability.checking => const Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: EdgeInsets.all(BifrostSpace.s24),
           child: CircularProgressIndicator(),
         ),
       ),
@@ -160,7 +163,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(widget.title, style: theme.textTheme.headlineMedium),
+        AuthHeading(widget.title),
         const SizedBox(height: 8),
         Text(
           'Use the invitation code you were sent.',
@@ -222,9 +225,12 @@ class _Unavailable extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Back to sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Back to sign in'),
+          ),
         ),
       ],
     );

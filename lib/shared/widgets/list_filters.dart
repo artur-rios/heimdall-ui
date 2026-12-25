@@ -1,4 +1,7 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../layout/page_layout.dart';
 
 /// One search box of [ListFilters]: the field's label and icon, and the
 /// controller the screen keeps so the box can show the filter a listing still
@@ -43,47 +46,57 @@ class ListFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final single = fields.length == 1;
 
+    final side = pagePadding(context);
+
+    // The listing under the row starts at the page's side margin and is at
+    // most a list wide, so the row takes the same column and starts where the
+    // listing does rather than sitting centred over it.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: <Widget>[
-          for (final field in fields)
-            SizedBox(
-              width: single ? 320 : 260,
-              child: TextField(
-                controller: field.controller,
-                decoration: InputDecoration(
-                  labelText: field.label,
-                  prefixIcon: Icon(field.icon),
-                  suffixIcon: single
-                      ? IconButton(
-                          tooltip: 'Search',
-                          icon: const Icon(Icons.arrow_forward),
-                          onPressed: onSearch,
-                        )
-                      : null,
+      padding: EdgeInsets.fromLTRB(side, BifrostSpace.s12, side, 0),
+      child: PageColumn.list(
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: BifrostSpace.s16,
+            runSpacing: BifrostSpace.s8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              for (final field in fields)
+                SizedBox(
+                  width: single ? 320 : 260,
+                  child: TextField(
+                    controller: field.controller,
+                    decoration: InputDecoration(
+                      labelText: field.label,
+                      prefixIcon: Icon(field.icon),
+                      suffixIcon: single
+                          ? IconButton(
+                              tooltip: 'Search',
+                              icon: const Icon(Icons.arrow_forward),
+                              onPressed: onSearch,
+                            )
+                          : null,
+                    ),
+                    onSubmitted: (_) => onSearch(),
+                  ),
                 ),
-                onSubmitted: (_) => onSearch(),
+              if (!single)
+                FilledButton.tonal(
+                  onPressed: onSearch,
+                  child: const Text('Search'),
+                ),
+              SizedBox(
+                width: 220,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Include deleted'),
+                  value: includeDeleted,
+                  onChanged: onIncludeDeletedChanged,
+                ),
               ),
-            ),
-          if (!single)
-            FilledButton.tonal(
-              onPressed: onSearch,
-              child: const Text('Search'),
-            ),
-          SizedBox(
-            width: 220,
-            child: SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Include deleted'),
-              value: includeDeleted,
-              onChanged: onIncludeDeletedChanged,
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

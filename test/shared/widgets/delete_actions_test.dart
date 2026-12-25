@@ -218,6 +218,26 @@ void main() {
     },
   );
 
+  testWidgets(
+    'GivenThePanel_WhenShown_ThenDeletePermanentlyIsFilledInTheErrorColour',
+    (tester) async {
+      // Given / When
+      await pump(tester);
+
+      // Then
+      // Erasing is destructive, so its button does not borrow the accent of
+      // a primary action.
+      final scheme = Theme.of(tester.element(find.byType(DeleteActions)))
+          .colorScheme;
+      final style = tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Delete permanently'),
+          )
+          .style;
+      expect(style?.backgroundColor?.resolve(<WidgetState>{}), scheme.error);
+    },
+  );
+
   testWidgets('GivenThePermanentDelete_WhenTheValueIsTyped_ThenItIsSent', (
     tester,
   ) async {

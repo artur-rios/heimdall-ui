@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -217,7 +218,30 @@ void main() {
       expect(find.text('Attempts left'), findsOneWidget);
       expect(find.text('Expires'), findsOneWidget);
       expect(find.text('Signed up'), findsOneWidget);
-      expect(find.widgetWithText(Chip, 'Expired'), findsOneWidget);
+      expect(find.widgetWithText(BifrostStatusPill, 'Expired'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GivenAnExpiredRegistration_WhenOpened_ThenItIsAWarningStatusPill',
+    (tester) async {
+      // Given
+      answerListWith(
+        Success<envelope.Page<PendingRegistration>>(
+          _page(items: <PendingRegistration>[_ada, _stale]),
+        ),
+      );
+
+      // When
+      await pump(tester);
+
+      // Then
+      // The listings' other states are status pills; "Expired" is one too.
+      final pill = tester.widget<BifrostStatusPill>(
+        find.widgetWithText(BifrostStatusPill, 'Expired'),
+      );
+      expect(pill.tone, BifrostTone.warning);
+      expect(find.byType(Chip), findsNothing);
     },
   );
 
@@ -545,4 +569,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'GivenRegistrations_WhenOpenedWide_ThenTheNoteAndTheTableShareALeftEdge',
+    (tester) async {
+      // Given
+      answerListWith(Success<envelope.Page<PendingRegistration>>(_page()));
+
+      // When
+      await pump(tester);
+      await tester.pumpAndSettle();
+
+      // Then
+      expect(
+        tester.getTopLeft(find.textContaining('These people signed up')).dx,
+        tester.getTopLeft(find.byType(DataTable)).dx,
+      );
+    },
+  );
 }

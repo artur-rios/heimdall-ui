@@ -35,6 +35,11 @@ dependencies:
   # Material Design: Flutter 3.50 deprecates package:flutter/material.dart
   # in favour of this package.
   material_ui: ^1.11.0
+  bifrost_ui:
+    git:
+      url: https://github.com/artur-rios/bifrost.git
+      ref: 0.1.0
+      path: packages/bifrost_ui
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -94,6 +99,7 @@ flutter:
     - assets/privacy/privacy_notice.md
     - assets/legal/terms_of_service.md
     - assets/legal/refund_policy.md
+    - assets/brand/mark.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

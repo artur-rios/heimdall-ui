@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bifrost_ui/static.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/core/storage/token_store.dart';
 import 'package:heimdall_ui/features/welcome/domain/plans.dart';
@@ -253,35 +254,88 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
         }
       });
 
-      test('Given${paths[file]}_WhenBuilt_ThenItsFontIsTheAppsRoboto', () {
+      test('Given${paths[file]}_WhenBuilt_ThenItsFontIsBifrostsGeist', () {
         // When
         final page = build()[file]!;
 
-        // Then — the Roboto the web image bundles for the app, from this
-        // origin, before the system's fonts
-        expect(
-          page,
-          contains(
-            '@font-face{font-family:"Heimdall Roboto";'
-            'src:url(/$bundledRobotoPath) format("truetype");'
-            'font-display:swap}',
-          ),
-        );
-        expect(page, contains('font:1rem/1.6 "Heimdall Roboto",Roboto,'));
+        // Then — the Geist the Flutter build bundles for the app, from this
+        // origin, with the system's fonts behind it (bifrostCss's stack)
+        for (final face in geistFaces.entries) {
+          expect(
+            page,
+            contains(
+              '@font-face{font-family:"Geist";'
+              'src:url(/$geistFontFolder/${face.value}) format("truetype");'
+              'font-weight:${face.key};font-display:swap}',
+            ),
+          );
+        }
+        expect(page, contains('font:var(--bf-type-body-weight)'));
+        expect(page, contains('var(--bf-font-sans)'));
+      });
+
+      test(
+        'Given${paths[file]}_WhenBuilt_ThenItsColoursAreBifrostsVariables',
+        () {
+          // When
+          final page = build()[file]!;
+
+          // Then — the design system's CSS and Heimdall's accent, in the
+          // page's own stylesheet, and none of the old palette
+          expect(page, contains(bifrostCss));
+          expect(page, contains(bifrostAccentCss['heimdall']!));
+          for (final old in <String>[
+            '#38608f',
+            '#a2c9fe',
+            '#d2e4ff',
+            '#1c4875',
+          ]) {
+            expect(page.toLowerCase(), isNot(contains(old)));
+          }
+          for (final name in <String>{
+            ...RegExp(r'var\((--bf-[a-z0-9-]+)')
+                .allMatches(page)
+                .map((match) => match.group(1)!),
+          }) {
+            expect(
+              page,
+              contains('$name:'),
+              reason:
+                  '$name is used but the design system has no such variable',
+            );
+          }
+        },
+      );
+
+      test('Given${paths[file]}_WhenBuilt_ThenItFollowsTheSystemScheme', () {
+        // When
+        final page = build()[file]!;
+
+        // Then — Bifrost's dark values apply when the system asks for dark;
+        // the page has no switch of its own
+        expect(page, contains('prefers-color-scheme: dark'));
+        expect(page, contains('color-scheme:light dark'));
       });
     }
 
-    test('GivenTheImage_WhenBuilt_ThenItBundlesTheRobotoThePagesLoad', () {
-      // Given — Flutter copies its Roboto into the web build at
-      // bundledRobotoPath only when it is told not to use the CDN
+    test('GivenTheImage_WhenBuilt_ThenItBundlesTheGeistThePagesLoad', () {
+      // Given — the Geist faces ship in bifrost_ui's assets, whichever way
+      // the build treats Flutter's own web resources
       final dockerfile = File('Dockerfile').readAsStringSync();
+      final faces = geistFaces.values.map(
+        (file) => RegExp(r'^Geist-(.+)\.ttf$').firstMatch(file)!.group(1)!,
+      );
 
-      // Then — and the build fails if a Flutter release moves it
+      // Then — the build fails if a Flutter release moves one the pages load
       expect(
         dockerfile,
         contains('flutter build web --release --no-web-resources-cdn'),
       );
-      expect(dockerfile, contains('test -f "build/web/$bundledRobotoPath"'));
+      expect(dockerfile, contains('for face in ${faces.join(' ')}; do'));
+      expect(
+        dockerfile,
+        contains('test -f "build/web/$geistFontFolder/Geist-\$face.ttf"'),
+      );
     });
 
     test('GivenTheToolsImports_WhenRead_ThenTheImageBuildContextHasThem', () {
@@ -1169,22 +1223,51 @@ See the [Data Protection Document](Data%20Protection%20Document.md) and the
       expect(page, contains('prefers-reduced-motion'));
     });
 
-    test('GivenTheMark_WhenBuilt_ThenItIsTheFavicons', () {
-      // Given — the shield and keyhole of web/favicon.svg
-      final favicon = File('web/favicon.svg').readAsStringSync();
-      final shapes = RegExp(' (d|cx|cy|r|rx)="([^"]+)"')
-          .allMatches(favicon)
-          .map((match) => match.group(0)!)
-          .toList();
+    test('GivenTheMark_WhenBuilt_ThenItIsTheBridgeOfTheFavicon', () {
+      // Given — the tile and the two stroked arcs of web/favicon.svg, each
+      // element with every attribute it draws by: shape, fill, stroke, its
+      // width, caps and joins
+      Map<String, String> attributes(String element) => {
+        for (final match in RegExp(r' ([a-z-]+)="([^"]*)"').allMatches(element))
+          if (match.group(1) != 'class') match.group(1)!: match.group(2)!,
+      };
+      List<Map<String, String>> shapes(String svg) =>
+          RegExp('<(?:rect|path)[^>]*>')
+              .allMatches(svg)
+              .map((match) => attributes(match.group(0)!))
+              .toList();
+      final favicon = shapes(File('web/favicon.svg').readAsStringSync());
 
       // When
       final page = build()['home.html']!;
+      final marks = RegExp('<svg class="mark [^>]*>([\\s\\S]*?)</svg>')
+          .allMatches(page)
+          .toList();
 
-      // Then
-      expect(shapes, hasLength(6));
-      for (final shape in shapes) {
-        expect(page, contains(shape));
+      // Then — every mark on the page draws as the favicon does
+      expect(favicon, hasLength(3));
+      expect(favicon[1], containsPair('stroke-width', '6'));
+      expect(marks, isNotEmpty);
+      for (final mark in marks) {
+        expect(shapes(mark.group(0)!), favicon, reason: mark.group(0));
       }
+      // and no rule paints over them: a rule that sets fill or stroke may
+      // only match the pages' icons (`.icon`, drawn by `fill`), never a
+      // selector able to match the mark's tile or arcs
+      final css = RegExp('<style>([\\s\\S]*?)</style>')
+          .firstMatch(page)!
+          .group(1)!;
+      var painting = 0;
+      for (final rule in RegExp(r'([^{}]+)\{([^{}]*)\}').allMatches(css)) {
+        if (!RegExp(r'(^|;)\s*(fill|stroke)\s*:').hasMatch(rule.group(2)!)) {
+          continue;
+        }
+        painting++;
+        for (final selector in rule.group(1)!.split(',')) {
+          expect(selector, contains('.icon'), reason: rule.group(0));
+        }
+      }
+      expect(painting, greaterThan(0), reason: 'the icons are painted by CSS');
     });
 
     test('GivenTheSeller_WhenBuilt_ThenThePageNamesItAndMoneta', () {

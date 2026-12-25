@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/result/result.dart';
 import '../../../shared/formatting/date_time_format.dart';
 import '../../../shared/layout/app_shell.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/adaptive_collection.dart';
 import '../../../shared/widgets/collection_states.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -90,75 +92,88 @@ class _PendingRegistrationListScreenState
       title: const Text('Pending registrations'),
       backRoute: '/scopes/${widget.scopeId}',
       backTooltip: 'Back to the scope',
-      body: switch (state) {
-        PendingRegistrationListLoading() => const CollectionLoading(),
-        // AF-35b — the scope is not one this admin owns; retrying would only
-        // be refused again.
-        PendingRegistrationListFailed(:final failure)
-            when failure.kind == FailureKind.forbidden =>
-          CollectionEmpty(
-            title: 'Not available for your role',
-            message:
-                'This scope is not one you administer. Nothing is wrong '
-                'with your session.',
-            icon: Icons.lock_person_outlined,
-            actionLabel: 'Back to scopes',
-            onAction: () => context.go('/scopes'),
+      // The page's side margin, round whatever the state shows, as a
+      // listing's scaffold gives it: the rows above the list and the list
+      // start under the title together.
+      body: Padding(
+        padding: EdgeInsets.symmetric(horizontal: pagePadding(context)),
+        child: switch (state) {
+          PendingRegistrationListLoading() => const CollectionLoading(),
+          // AF-35b — the scope is not one this admin owns; retrying would only
+          // be refused again.
+          PendingRegistrationListFailed(:final failure)
+              when failure.kind == FailureKind.forbidden =>
+            CollectionEmpty(
+              title: 'Not available for your role',
+              message:
+                  'This scope is not one you administer. Nothing is wrong '
+                  'with your session.',
+              icon: Icons.lock_person_outlined,
+              actionLabel: 'Back to scopes',
+              onAction: () => context.go('/scopes'),
+            ),
+          // AF-35c — the scope itself is gone.
+          PendingRegistrationListFailed(:final failure)
+              when failure.kind == FailureKind.notFound =>
+            CollectionEmpty(
+              title: 'Scope not found.',
+              message: 'It may have been deleted.',
+              actionLabel: 'Back to scopes',
+              onAction: () => context.go('/scopes'),
+            ),
+          // AF-35f — the returned errors, with a retry.
+          PendingRegistrationListFailed(:final failure) => CollectionFailed(
+            failure: failure,
+            onRetry: _controller.load,
           ),
-        // AF-35c — the scope itself is gone.
-        PendingRegistrationListFailed(:final failure)
-            when failure.kind == FailureKind.notFound =>
-          CollectionEmpty(
-            title: 'Scope not found.',
-            message: 'It may have been deleted.',
-            actionLabel: 'Back to scopes',
-            onAction: () => context.go('/scopes'),
-          ),
-        // AF-35f — the returned errors, with a retry.
-        PendingRegistrationListFailed(:final failure) => CollectionFailed(
-          failure: failure,
-          onRetry: _controller.load,
-        ),
-        final PendingRegistrationListLoaded loaded => _loaded(loaded),
-      },
+          final PendingRegistrationListLoaded loaded => _loaded(loaded),
+        },
+      ),
     );
   }
 
   Widget _loaded(PendingRegistrationListLoaded loaded) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
-      // Discard stays on a suspended scope (it is a Delete in the API), but
-      // the scope's state is said here as on its sibling screens.
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: SuspendedScopeNotice(scopeId: widget.scopeId),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: Text(
-          _scopeLabel(),
-          style: Theme.of(context).textTheme.titleSmall,
+      PageColumn.list(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            // Discard stays on a suspended scope (it is a Delete in the API),
+            // but the scope's state is said here as on its sibling screens.
+            Padding(
+              padding: const EdgeInsets.only(top: BifrostSpace.s12),
+              child: SuspendedScopeNotice(scopeId: widget.scopeId),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: BifrostSpace.s12),
+              child: Text(
+                _scopeLabel(),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: BifrostSpace.s4),
+              child: Text(
+                'These people signed up but have not confirmed yet. Discarding a '
+                'registration makes its emailed link stop working; the person may '
+                'sign up again.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            if (loaded.discardFailure case final failure?)
+              Padding(
+                padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                child: ErrorBanner(failure: failure),
+              ),
+            if (loaded.notice case final notice?)
+              Padding(
+                padding: const EdgeInsets.only(top: BifrostSpace.s12),
+                child: Notice(notice, icon: Icons.check_circle_outline),
+              ),
+          ],
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-        child: Text(
-          'These people signed up but have not confirmed yet. Discarding a '
-          'registration makes its emailed link stop working; the person may '
-          'sign up again.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
-      if (loaded.discardFailure case final failure?)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: ErrorBanner(failure: failure),
-        ),
-      if (loaded.notice case final notice?)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: Notice(notice, icon: Icons.check_circle_outline),
-        ),
       Expanded(
         child: loaded.page.items.isEmpty
             // AF-35a.
@@ -213,9 +228,9 @@ class _PendingRegistrationListScreenState
           children: <Widget>[
             Text(when(registration.expiresAt)),
             if (registration.expired)
-              Chip(
-                label: const Text('Expired'),
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
+              const BifrostStatusPill(
+                label: 'Expired',
+                tone: BifrostTone.warning,
               ),
           ],
         ),

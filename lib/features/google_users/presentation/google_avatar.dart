@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/google_user.dart';
@@ -16,14 +17,15 @@ class GoogleAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = BifrostColors.of(context);
     final url = user.profilePictureUrl;
     final picture = (url == null || url.isEmpty) ? null : NetworkImage(url);
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: scheme.secondaryContainer,
-      foregroundColor: scheme.onSecondaryContainer,
+      // A fill on a card or a row: the container tone, a step past the card.
+      backgroundColor: colors.container,
+      foregroundColor: colors.text,
       // The initials sit underneath: `foregroundImage` draws over them when it
       // loads and leaves them alone when it fails, so an unreachable picture
       // needs no error handling of its own.

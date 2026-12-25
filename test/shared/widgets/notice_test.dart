@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:heimdall_ui/app/theme.dart';
 import 'package:heimdall_ui/shared/widgets/notice.dart';
@@ -81,11 +82,9 @@ void main() {
     // Then
     final box = tester.widget<Container>(find.byType(Container).first);
     final decoration = box.decoration! as BoxDecoration;
-    expect(decoration.color, theme.colorScheme.errorContainer);
-    expect(
-      tester.widget<Icon>(find.byType(Icon)).color,
-      theme.colorScheme.onErrorContainer,
-    );
+    final colors = theme.extension<BifrostColors>()!;
+    expect(decoration.color, colors.tint(colors.error));
+    expect(tester.widget<Icon>(find.byType(Icon)).color, colors.error);
     expect(find.byIcon(Icons.delete_outline), findsOneWidget);
   });
 
@@ -100,9 +99,10 @@ void main() {
 
     // Then
     final box = tester.widget<Container>(find.byType(Container).first);
+    final colors = theme.extension<BifrostColors>()!;
     expect(
       (box.decoration! as BoxDecoration).color,
-      theme.colorScheme.secondaryContainer,
+      colors.tint(colors.success),
     );
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
   });

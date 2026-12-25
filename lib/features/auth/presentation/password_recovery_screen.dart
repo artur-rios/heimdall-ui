@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/result/result.dart';
 import '../../../shared/forms/field_rules.dart';
 import '../../../shared/forms/form_feedback.dart';
+import '../../../shared/layout/page_layout.dart';
 import '../../../shared/widgets/failure_banner.dart';
 import '../../../shared/widgets/page_title.dart';
 import 'password_recovery_controller.dart';
@@ -80,7 +81,7 @@ class _PasswordRecoveryScreenState
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: pageInsets(context),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: state is RecoverySent
@@ -93,7 +94,7 @@ class _PasswordRecoveryScreenState
                           children: <Widget>[
                             Text(
                               'Forgot your password?',
-                              style: theme.textTheme.headlineMedium,
+                              style: theme.textTheme.displaySmall,
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -134,16 +135,19 @@ class _PasswordRecoveryScreenState
                               },
                             ),
                             const SizedBox(height: 24),
-                            FilledButton(
-                              onPressed: sending ? null : _submit,
-                              child: sending
-                                  ? const SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text('Send reset link'),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: sending ? null : _submit,
+                                child: sending
+                                    ? const SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Text('Send reset link'),
+                              ),
                             ),
                             const SizedBox(height: 8),
                             TextButton(
@@ -187,7 +191,7 @@ class _Confirmation extends StatelessWidget {
           color: theme.colorScheme.primary,
         ),
         const SizedBox(height: 16),
-        Text('Check your inbox', style: theme.textTheme.headlineMedium),
+        Text('Check your inbox', style: theme.textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
           'If that address belongs to an account, a link to set a new password '
@@ -195,9 +199,12 @@ class _Confirmation extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: onBackToSignIn,
-          child: const Text('Back to sign in'),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: onBackToSignIn,
+            child: const Text('Back to sign in'),
+          ),
         ),
       ],
     );
