@@ -1,23 +1,53 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>artur-rios/yggdrasil//renovate/default"],
-  "enabledManagers": ["pub", "github-actions", "dockerfile", "docker-compose", "custom.regex"],
+  "extends": [
+    "local>artur-rios/yggdrasil//renovate/default"
+  ],
+  "enabledManagers": [
+    "pub",
+    "github-actions",
+    "dockerfile",
+    "docker-compose",
+    "custom.regex",
+    "gradle",
+    "gradle-wrapper"
+  ],
   "packageRules": [
     {
       "description": "pub weekly, as Dependabot did.",
-      "matchManagers": ["pub"],
-      "schedule": ["on monday"]
+      "matchManagers": [
+        "pub"
+      ],
+      "schedule": [
+        "on monday"
+      ]
     },
     {
       "description": "packages/*_api_client is generated (tool/generate_api_client.dart) and pins what the generator emits, so only the application pubspec is updated.",
-      "matchManagers": ["pub"],
-      "matchFileNames": ["packages/**"],
+      "matchManagers": [
+        "pub"
+      ],
+      "matchFileNames": [
+        "packages/**"
+      ],
       "enabled": false
     },
     {
       "description": "The workflow actions in one pull request, as Dependabot grouped them.",
-      "matchManagers": ["github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
       "groupName": "github-actions"
+    },
+    {
+      "description": "The Android build (Gradle plugins, libraries and the wrapper) had no Renovate manager. Weekly, like the preset's nuget and npm.",
+      "matchManagers": [
+        "gradle",
+        "gradle-wrapper"
+      ],
+      "schedule": [
+        "on monday"
+      ]
     }
   ]
 }
