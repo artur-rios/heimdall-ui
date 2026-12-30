@@ -232,7 +232,7 @@ carries the web bundle, the Linux bundle and the Android package from Jenkins, a
 
 ## Container image (web)
 
-`Dockerfile` builds the web target into a production image: a pinned Flutter SDK (3.50.1, the
+`Dockerfile` builds the web target into a production image: a pinned Flutter SDK (3.50.4, the
 version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged:alpine` serves it as a
 non-root user on port **8080**, with a deep-link fallback to `index.html` and a `/healthz` probe.
 `/` (the home page), `/pricing`, `/legal`, `/terms`, `/privacy` and `/refunds` are plain HTML pages of their own,

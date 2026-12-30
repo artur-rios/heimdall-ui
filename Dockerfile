@@ -13,11 +13,11 @@
 # Build stage: a pinned Flutter SDK compiles the web bundle.
 #
 # The SDK comes from Flutter's official release archive rather than
-# ghcr.io/cirruslabs/flutter, because that image publishes no tag for 3.50.1
+# ghcr.io/cirruslabs/flutter, because that image publishes no tag for 3.50.4
 # (its newest versioned tag is 3.44.0). The archive is x64-only, and the output
 # is platform-independent static files, so this stage always runs as amd64.
 # ---------------------------------------------------------------------------
-FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+FROM --platform=linux/amd64 debian:13.8-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS build
 
 # Keep in step with FLUTTER_VERSION and FLUTTER_SHA256 in ci/flutter-env.sh (and
 # FLUTTER_VERSION in .github/workflows/release-windows.yml). FLUTTER_SHA256 is the
@@ -25,8 +25,8 @@ FROM --platform=linux/amd64 debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json;
 # override it together with FLUTTER_VERSION (Renovate bumps the version, not the checksum).
 # renovate: datasource=github-tags depName=flutter/flutter versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
-ARG FLUTTER_VERSION=3.50.1
-ARG FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+ARG FLUTTER_VERSION=3.50.4
+ARG FLUTTER_SHA256=42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils \
