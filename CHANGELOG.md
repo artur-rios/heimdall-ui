@@ -37,6 +37,15 @@ build checks that Bifrost's Geist fonts are bundled.
   light or dark following the system setting. Their text is 15 px (it was 16).
 - The desktop window title is **Heimdall** (it was `heimdall_ui`).
 
+### Fixed
+
+- The README names the specification's use cases as UI-01 … UI-51 (it stopped at UI-46), and its tracker lists
+  UI-47 to UI-51: the customer sign-up, Billing, the withdrawn checkout, Customer accounts and an application's
+  permission to send registration invitations. The Development Workflow Document names the same range.
+- The System Requirements Document's authorization matrix says a customer updates and logically deletes the scopes
+  their own account pays for, as FR-CA-10 and the scope page do (it said read-only and hidden for every Scope
+  Admin).
+
 ## [5.0.0] - 2026-12-18
 
 Billing moves from Paddle to Moneta, our own billing system, with Stripe processing the card payment.
